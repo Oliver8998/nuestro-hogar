@@ -6,14 +6,14 @@ const COSTE_PIEZAS = { raro: 8, epico: 18, legendario: 35 };
 const TAREAS_PASE = [
   { id: 'limpiar', icono: '🧹', texto: 'Limpiad', meta: 40, premio: { monedas: 80 } },
   { id: 'regar', icono: '💧', texto: 'Regad plantas', meta: 20, premio: { monedas: 60 } },
-  { id: 'encargo', icono: '📞', texto: 'Ayudad con encargos', meta: 5, premio: { tickets: 1 } },
+  { id: 'encargo', icono: '📞', texto: 'Ayudad con encargos', meta: 8, premio: { tickets: 1 } },
   { id: 'colocar', icono: '🛋️', texto: 'Colocad muebles', meta: 30, premio: { monedas: 60 } },
   { id: 'mimos', icono: '🥰', texto: 'Dad mimos', meta: 30, premio: { monedas: 60 } },
   { id: 'cosechar', icono: '🍅', texto: 'Cosechad', meta: 5, premio: { monedas: 100 } },
   { id: 'trabajar', icono: '💼', texto: 'Cobrad trabajos', meta: 5, premio: { monedas: 100 } },
-  { id: 'ruleta', icono: '🎡', texto: 'Tirad en la ruleta', meta: 10, premio: { tickets: 1 } },
+  { id: 'ruleta', icono: '🎡', texto: 'Tirad en la ruleta', meta: 10, premio: { monedas: 150 } },
   { id: 'visita', icono: '🚪', texto: 'Atended visitas', meta: 3, premio: { monedas: 80 } },
-  { id: 'reto', icono: '🎨', texto: 'Haced retos de decoración', meta: 2, premio: { tickets: 2 } }
+  { id: 'reto', icono: '🎨', texto: 'Haced retos de decoración', meta: 2, premio: { tickets: 1 } }
 ];
 
 function semilla(texto) {
@@ -101,10 +101,10 @@ export class Economia {
       this.estado.monedas += paga(t.premio.monedas || 0);
       this.estado.tickets += t.premio.tickets || 0;
       if (p.reclamados.length === TAREAS_PASE.length) {
-        this.estado.tickets += 3;
+        this.estado.tickets += 1;
         this.ctx.inventario.anadir('acc-corona', null);
         this.ctx.ui.pintarInventario(this.ctx.inventario);
-        ui.aviso('👑 ¡Pase completo! Corona real y 3 tickets');
+        ui.aviso('👑 ¡Pase completo! Corona real y 1 ticket');
         this.ctx.recordar(null, '👑', `Completamos el pase de ${new Date().toLocaleDateString('es-ES', { month: 'long' })}`);
       }
       this.ctx.sonido.premio();

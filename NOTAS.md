@@ -843,3 +843,20 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - **js/ruleta3d.js** (nuevo): la rueda es 3D con Three.js en su propio renderer dentro de `.rueda-marco` (clase `en3d`). Tiene disco con la cara de `#rueda` (el canvas 2D de siempre, ahora oculto) como `CanvasTexture`, clavijas doradas entre premios, buje, aro dorado con 24 bombillas que parpadean (más rápido al girar), puntero 3D que se mueve en cada tic, y soporte de patas y base rosa/dorada. Usa entorno `RoomEnvironment` para los reflejos del oro, y la rueda queda un poco girada para que se vea en perspectiva.
   - `ui.tirar` llama a `r3d.angulo(ang)` y `r3d.golpe()`. Solo pinta mientras la hoja de la ruleta está abierta. Si WebGL falla, se queda la rueda 2D.
   - El disco va girado `rotation.y = PI/2` para que el premio que marca el puntero sea el mismo que calcula el código.
+
+## Adivina el dibujo escrito, trabajo de dos y tickets más difíciles (v128)
+- **Adivina el dibujo:** ya no hay opciones para elegir. El que adivina escribe la palabra (`.di-adivina`) y debajo ve sus intentos.
+  - Comprobación (`parecido`): sin tildes, mayúsculas ni artículos; acepta plurales y 1 letra mal en palabras de 5 o más letras. `casiCasi` marca 🔥 «¡Casi!».
+  - Pista con huecos por letra: al 40 % del tiempo se ve la primera letra y al 75 % la última.
+  - El que dibuja ve lo que escribe el otro.
+  - `JUEGOS` de duo.js se exporta como `PARTIDAS_DUO` para poder probarlo.
+- **Trabajo de dos:** con la casa conectada, la 3.ª oferta de Trabajar es el juego a dúo del día (rota por fecha entre dibujo, cocina y sofá). Lleva la etiqueta «👫 De 2» y lanza `duo.invitar`. Se quita «Jugar juntos» de Más (las invitaciones siguen llegando igual).
+- **Tickets mucho más difíciles:**
+  - Subir de nivel solo da ticket cada 3 niveles.
+  - Ruleta: el ticket pesa 5 en vez de 12.
+  - Colecciones: 0 o 1 ticket (más monedas). Álbum: menos tickets (más monedas).
+  - Racha: un solo premio con 1 ticket.
+  - Pase: la tarea de la ruleta da monedas, encargos piden 8, completarlo da 1 ticket.
+  - Misiones: menos tickets.
+  - Acogedor: solo el de 90 da ticket. Reto: sin ticket.
+  - Reforma, cumple y volver tras días: 1 ticket. Temporada: ninguno. Casa soñada: 3.

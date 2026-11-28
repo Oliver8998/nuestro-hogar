@@ -29,8 +29,40 @@ const INGREDIENTES = [
 ];
 const ICONO_ING = Object.fromEntries(INGREDIENTES);
 
+const normalizar = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zñ0-9 ]/g, '').replace(/^(el|la|los|las|un|una|unos|unas) /, '').replace(/\s+/g, ' ').trim();
+
+function distancia(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+
+function parecido(texto, palabra) {
+  const a = normalizar(texto);
+  const b = normalizar(palabra);
+  if (!a) return false;
+  if (a === b || a === `${b}s` || `${a}s` === b || a === `${b}es`) return true;
+  return b.length >= 5 && distancia(a, b) <= 1;
+}
+
+function casiCasi(texto, palabra) {
+  const a = normalizar(texto);
+  const b = normalizar(palabra);
+  return a.length >= 3 && (distancia(a, b) <= 2 || b.includes(a) || a.includes(b));
+}
+
+function pista(palabra, nivel) {
+  const letras = [...palabra];
+  return letras.map((c, i) => {
+    if (c === ' ') return '<i class="hueco"></i>';
+    const ver = (nivel >= 1 && i === 0) || (nivel >= 2 && i === letras.length - 1);
+    return `<i>${ver ? c.toUpperCase() : ''}</i>`;
+  }).join('') + `<small>${letras.filter(c => c !== ' ').length} letras</small>`;
+}
+
 export const JUEGOS_DUO = {
-  dibujo: { icono: '✏️', nombre: 'Adivina el dibujo', texto: 'Uno dibuja y el otro adivina. 4 rondas, os turnáis.', duracion: '3 min' },
+  dibujo: { icono: '✏️', nombre: 'Adivina el dibujo', texto: 'Uno dibuja y el otro escribe qué es. 4 rondas, os turnáis.', duracion: '3 min' },
   cocina: { icono: '🍳', nombre: 'Cocina a dúo', texto: 'Quien invita es el chef y ve las comandas. El pinche tiene los ingredientes. ¡Coordinaos!', duracion: '1 min' },
   sofa: { icono: '🛋️', nombre: 'Subir el sofá', texto: 'Cada uno levanta una punta del sofá. Subidlo por la escalera sin darle a las vigas.', duracion: '45 s' }
 };
@@ -331,7 +363,7 @@ const JUEGOS = {
         ${dibujo ? `<div class="di-palabra">${R.palabra}</div>` : ''}
         <canvas class="di-lienzo ${dibujo ? 'mio' : ''}"></canvas>
         ${dibujo ? `<div class="di-colores">${COLORES.map(c => `<button style="--c:${c}" data-c="${c}" class="${c === color ? 'activo' : ''}"></button>`).join('')}<button class="di-borrar">🧽</button></div>`
-          : `<div class="di-opciones">${R.opciones.map((o, i) => `<button data-i="${i}">${o}</button>`).join('')}</div>`}</div>`;
+          : `<div class="di-pista">${pista(R.palabra, 0)}</div><form class="di-adivina"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="¿Qué es? Escríbelo…"><button class="primario">Probar</button></form><div class="di-intentos"></div>`}</div>`;
       lienzo = j.cuerpo.querySelector('.di-lienzo');
       const rect = lienzo.getBoundingClientRect();
       lienzo.width = Math.round(rect.width);
@@ -371,22 +403,35 @@ const JUEGOS = {
           api.mandar('borra', { r: ronda });
         });
       } else {
-        j.cuerpo.querySelectorAll('.di-opciones button').forEach(b => b.addEventListener('click', () => {
-          if (b.disabled) return;
-          const i = Number(b.dataset.i);
-          if (R.opciones[i] === R.palabra) {
-            b.classList.add('bien');
+        const form = j.cuerpo.querySelector('.di-adivina');
+        const input = form.querySelector('input');
+        const intentos = j.cuerpo.querySelector('.di-intentos');
+        setTimeout(() => input.focus(), 150);
+        form.addEventListener('submit', e => {
+          e.preventDefault();
+          const texto = input.value.trim();
+          if (!texto || cerradas.has(ronda) || acertado) return;
+          input.value = '';
+          if (parecido(texto, R.palabra)) {
+            acertado = true;
+            input.disabled = true;
+            form.classList.add('bien');
             api.sonido.arreglo();
             api.mandar('acierto', { r: ronda });
             if (api.host) cerrarRonda(true);
           } else {
-            b.disabled = true;
-            b.classList.add('mal');
+            const casi = casiCasi(texto, R.palabra);
+            const b = document.createElement('span');
+            b.textContent = casi ? `🔥 ${texto}` : `❌ ${texto}`;
+            b.className = casi ? 'casi' : '';
+            intentos.prepend(b);
+            form.classList.remove('mal');
+            void form.offsetWidth;
+            form.classList.add('mal');
             api.sonido.error();
-            penal += 4;
-            api.mandar('fallo', { r: ronda, i });
+            api.mandar('fallo', { r: ronda, t: texto.slice(0, 30), casi });
           }
-        }));
+        });
       }
     };
     const enviarTrazos = setInterval(() => {
@@ -402,10 +447,12 @@ const JUEGOS = {
     }, 90);
     const previo = j.alTerminar;
     j.alTerminar = () => { clearInterval(enviarTrazos); if (pararReloj) pararReloj(); if (previo) previo(); };
+    let acertado = false;
     const siguiente = n => {
       if (pararReloj) pararReloj();
       ronda = n;
       penal = 0;
+      acertado = false;
       cola = [];
       inicioRonda = performance.now();
       if (ronda >= RONDAS) {
@@ -415,6 +462,11 @@ const JUEGOS = {
       }
       pintar();
       pararReloj = cronometro(j, SEG, t => {
+        const el = j.cuerpo.querySelector('.di-pista');
+        if (el) {
+          const nivel = t > SEG * 0.75 ? 2 : t > SEG * 0.4 ? 1 : 0;
+          if (el.dataset.n !== String(nivel)) { el.dataset.n = nivel; el.innerHTML = pista(rondas[ronda].palabra, nivel); }
+        }
         if (t + penal >= SEG && api.host) cerrarRonda(false);
       }, null);
     };
@@ -445,13 +497,11 @@ const JUEGOS = {
       if (d.k === 'borra' && d.r === ronda && g) g.clearRect(0, 0, lienzo.width, lienzo.height);
       if (d.k === 'acierto' && api.host && d.r === ronda) cerrarRonda(true);
       if (d.k === 'fallo' && d.r === ronda && yoDibujo()) {
-        penal += 4;
-        const R = rondas[ronda];
         const caja = j.cuerpo.querySelector('.t2-dibujo');
         if (caja) {
           const b = document.createElement('div');
           b.className = 'di-fallo';
-          b.textContent = `❌ ¿${R.opciones[d.i]}?`;
+          b.textContent = `${d.casi ? '🔥 ¡Casi!' : '❌'} ¿${d.t || ''}?`;
           caja.appendChild(b);
           setTimeout(() => b.remove(), 1500);
         }
@@ -715,3 +765,4 @@ const JUEGOS = {
     });
   }
 };
+export { JUEGOS as PARTIDAS_DUO };

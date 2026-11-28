@@ -42,18 +42,18 @@ export const EXTERIORES = {
 };
 
 export const COLECCIONES = [
-  { id: 'verde', nombre: 'Rincón verde', icono: '🌿', items: ['planta', 'cactus', 'jarron', 'huerto'], premio: { monedas: 150, tickets: 1 } },
-  { id: 'dormir', nombre: 'Dormir bien', icono: '🛏️', items: ['cama', 'mesita', 'lampara-mesa', 'alfombra'], premio: { monedas: 200, tickets: 1 } },
-  { id: 'salon', nombre: 'Salón de revista', icono: '🛋️', items: ['sofa', 'tele', 'mesa', 'lampara', 'estanteria'], premio: { monedas: 250, tickets: 1 } },
-  { id: 'mascotero', nombre: 'Paraíso mascotero', icono: '🐾', items: ['cama-mascota', 'comedero', 'rascador', 'pelota'], premio: { monedas: 200, tickets: 1 } },
-  { id: 'gamer', nombre: 'Gamer', icono: '🎮', items: ['arcade', 'ordenador', 'tele', 'puff'], premio: { monedas: 300, tickets: 2 } },
-  { id: 'retro', nombre: 'Retro', icono: '📻', items: ['radio', 'lampara-lava', 'globo', 'piano'], premio: { monedas: 400, tickets: 2 } },
-  { id: 'navidad', nombre: 'Navidad', icono: '🎄', items: ['arbol-navidad', 'muneco-nieve', 'regalos'], premio: { monedas: 250, tickets: 2 } },
-  { id: 'halloween', nombre: 'Halloween', icono: '🎃', items: ['calabaza', 'fantasma', 'caldero'], premio: { monedas: 250, tickets: 2 } },
-  { id: 'terraceo', nombre: 'Tardes de terraza', icono: '🌇', items: ['barbacoa', 'tumbona', 'sombrilla', 'maceta-grande'], premio: { monedas: 400, tickets: 2 } },
-  { id: 'verano', nombre: 'Verano en el jardín', icono: '🏖️', items: ['columpio', 'piscina-hinchable', 'mesa-picnic'], premio: { monedas: 500, tickets: 2 } },
-  { id: 'lujo', nombre: 'Vida de lujo', icono: '💎', items: ['piscina', 'fuente'], premio: { monedas: 800, tickets: 3 } },
-  { id: 'amor', nombre: 'San Valentín', icono: '💘', items: ['lampara-corazon', 'rosas', 'cojin-corazon'], premio: { monedas: 250, tickets: 2 } }
+  { id: 'verde', nombre: 'Rincón verde', icono: '🌿', items: ['planta', 'cactus', 'jarron', 'huerto'], premio: { monedas: 250, tickets: 0 } },
+  { id: 'dormir', nombre: 'Dormir bien', icono: '🛏️', items: ['cama', 'mesita', 'lampara-mesa', 'alfombra'], premio: { monedas: 300, tickets: 0 } },
+  { id: 'salon', nombre: 'Salón de revista', icono: '🛋️', items: ['sofa', 'tele', 'mesa', 'lampara', 'estanteria'], premio: { monedas: 350, tickets: 0 } },
+  { id: 'mascotero', nombre: 'Paraíso mascotero', icono: '🐾', items: ['cama-mascota', 'comedero', 'rascador', 'pelota'], premio: { monedas: 300, tickets: 0 } },
+  { id: 'gamer', nombre: 'Gamer', icono: '🎮', items: ['arcade', 'ordenador', 'tele', 'puff'], premio: { monedas: 400, tickets: 1 } },
+  { id: 'retro', nombre: 'Retro', icono: '📻', items: ['radio', 'lampara-lava', 'globo', 'piano'], premio: { monedas: 500, tickets: 1 } },
+  { id: 'navidad', nombre: 'Navidad', icono: '🎄', items: ['arbol-navidad', 'muneco-nieve', 'regalos'], premio: { monedas: 350, tickets: 1 } },
+  { id: 'halloween', nombre: 'Halloween', icono: '🎃', items: ['calabaza', 'fantasma', 'caldero'], premio: { monedas: 350, tickets: 1 } },
+  { id: 'terraceo', nombre: 'Tardes de terraza', icono: '🌇', items: ['barbacoa', 'tumbona', 'sombrilla', 'maceta-grande'], premio: { monedas: 500, tickets: 1 } },
+  { id: 'verano', nombre: 'Verano en el jardín', icono: '🏖️', items: ['columpio', 'piscina-hinchable', 'mesa-picnic'], premio: { monedas: 600, tickets: 1 } },
+  { id: 'lujo', nombre: 'Vida de lujo', icono: '💎', items: ['piscina', 'fuente'], premio: { monedas: 900, tickets: 1 } },
+  { id: 'amor', nombre: 'San Valentín', icono: '💘', items: ['lampara-corazon', 'rosas', 'cojin-corazon'], premio: { monedas: 350, tickets: 1 } }
 ];
 
 export const LOGROS = [

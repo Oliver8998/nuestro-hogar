@@ -4077,3 +4077,17 @@ body:has(> #inicio:not(.fuera)) #dialogo { z-index: 100; }
 body:has(#barra:not(.cerrado)) #btn-ruleta, body.colgando #btn-ruleta, body.modo-foto #btn-ruleta { opacity: 0; pointer-events: none; }
 @keyframes ruleta-gira { to { transform: rotate(360deg); } }
 body:has(.hoja.abierta) #btn-ruleta { opacity: 0; pointer-events: none; }
+.di-pista { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 5px; min-height: 30px; }
+.di-pista i { font-style: normal; width: 20px; height: 26px; border-bottom: 3px solid var(--texto); text-align: center; font-weight: 900; font-size: 18px; line-height: 26px; }
+.di-pista i.hueco { border: none; width: 10px; }
+.di-pista small { width: 100%; text-align: center; font-size: 11px; font-weight: 800; opacity: .6; }
+.di-adivina { display: flex; gap: 8px; width: 100%; }
+.di-adivina input { flex: 1; min-width: 0; border: 2px solid var(--borde); border-radius: 14px; padding: 12px 14px; font: inherit; font-size: 16px; font-weight: 800; background: #fff; color: var(--texto); }
+.di-adivina button { border: none; border-radius: 14px; padding: 0 18px; font: inherit; font-weight: 900; }
+.di-adivina.mal input { animation: j3-tiembla .35s; border-color: #e57373; }
+.di-adivina.bien input { border-color: #6cc08a; background: #e8f7ec; }
+.di-intentos { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; min-height: 22px; }
+.di-intentos span { font-size: 12.5px; font-weight: 800; background: #f7e6e6; border-radius: 10px; padding: 3px 8px; }
+.di-intentos span.casi { background: #ffe9c4; }
+.tr-oferta { position: relative; }
+.tr-de-dos { position: absolute; top: -7px; right: 10px; background: var(--rosa); color: #fff; font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 10px; box-shadow: 0 0 0 2px #fff; }

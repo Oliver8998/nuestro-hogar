@@ -138,7 +138,7 @@ const PASOS_TARDE = [
     icono: '💕',
     titulo: () => 'Y sobre todo, juntos',
     html: n => `<ul class="gt-lista">
-      <li><b>✨ Más → Jugar juntos</b>: minijuegos a dúo, cada uno con su móvil.</li>
+      <li><b>💼 Trabajar</b>: cada día uno de los trabajos es de dos, para hacerlo juntos cada uno con su móvil.</li>
       <li><b>💕 Nosotros</b>: notas, regalos, preguntas y el libro de recuerdos.</li>
       <li>El <b>💗</b> de arriba le manda un beso a ${n.otro}.</li></ul>`
   }

@@ -50,7 +50,7 @@ import { CASAS, COLECCIONES, LOGROS, EXTERIORES, OBRAS, calcularAcogedor, colecc
 import { Experiencia, NIVEL_OBJETO } from './experiencia.js';
 import { abrirBano } from './bano.js';
 import { Album } from './album.js';
-import { Duo } from './duo.js';
+import { Duo, JUEGOS_DUO } from './duo.js';
 import { Sueno } from './sueno.js';
 import { separar } from './choques.js';
 import { Edificio } from './edificio.js';
@@ -794,12 +794,12 @@ function refrescarHud() {
       ui.dialogo({
         imagen: miniaturas.personaje('lola'), personaje: true,
         titulo: '¡Habitación reformada!',
-        texto: 'Ha quedado preciosa. Os habéis ganado un regalo: 100 monedas y 2 tickets.',
+        texto: 'Ha quedado preciosa. Os habéis ganado un regalo: 100 monedas y 1 ticket.',
         confeti: true,
         botones: [{ texto: '¡Gracias, Pilar!', tipo: 'primario' }]
       });
       estado.monedas += 100;
-      estado.tickets += 2;
+      estado.tickets += 1;
       refrescarHud();
       guardar();
     }, 1200);
@@ -1857,7 +1857,7 @@ function htmlColecciones() {
   const hechas = estado.colecciones || [];
   return `<p class="gen-intro">Colocad en casa todas las piezas de una colección para ganar el premio.</p>
     ${COLECCIONES.map(c => `<div class="coleccion ${hechas.includes(c.id) ? 'hecha' : ''}">
-      <div class="col-cab"><b>${c.icono} ${c.nombre}</b><em>${hechas.includes(c.id) ? '✅ Completa' : `🪙 ${paga(c.premio.monedas)} · 🎟️ ${c.premio.tickets}`}</em></div>
+      <div class="col-cab"><b>${c.icono} ${c.nombre}</b><em>${hechas.includes(c.id) ? '✅ Completa' : `🪙 ${paga(c.premio.monedas)}${c.premio.tickets ? ` · 🎟️ ${c.premio.tickets}` : ''}`}</em></div>
       <div class="col-items">${c.items.map(id => `<div class="${ids.includes(id) ? 'tiene' : ''}"><img src="${miniaturas.item(id, 0)}" alt=""><small>${infoItem(id).nombre}</small></div>`).join('')}</div>
     </div>`).join('')}`;
 }
@@ -1905,7 +1905,7 @@ function revisarProgreso() {
     sonido.premio();
     ui.dialogo({
       titulo: `📚 ¡Colección completa! ${col.icono}`,
-      texto: `${col.nombre}: +${paga(col.premio.monedas)} monedas y ${col.premio.tickets} ticket${col.premio.tickets > 1 ? 's' : ''}.`,
+      texto: `${col.nombre}: +${paga(col.premio.monedas)} monedas${col.premio.tickets ? ` y ${col.premio.tickets} ticket${col.premio.tickets > 1 ? 's' : ''}` : ''}.`,
       confeti: true,
       botones: [{ texto: '¡Toma ya!', tipo: 'primario' }]
     });
@@ -1916,11 +1916,12 @@ function revisarProgreso() {
   for (const umbral of [50, 70, 90]) {
     if (a >= umbral && !estado.acogedorPremios.includes(umbral)) {
       estado.acogedorPremios.push(umbral);
-      estado.tickets += 1;
+      if (umbral === 90) estado.tickets += 1;
+      else estado.monedas += 80;
       refrescarHud();
       guardar();
       sonido.premio();
-      ui.aviso(`🕯️ ¡${umbral} de acogedor! +1 ticket`);
+      ui.aviso(umbral === 90 ? `🕯️ ¡${umbral} de acogedor! +1 ticket` : `🕯️ ¡${umbral} de acogedor! +80 🪙`);
       return;
     }
   }
@@ -1991,7 +1992,7 @@ const RETOS_SEMANA = [
   { id: 'limpiar', icono: '🧹', texto: 'Limpiad 15 cosas entre los dos', meta: 15, valor: s => s.limpiar || 0 },
   { id: 'dias', icono: '💑', texto: 'Entrad los dos 4 días esta semana', meta: 4, valor: s => (sync && sync.activo ? Math.min((s.dias[0] || []).length, (s.dias[1] || []).length) : (s.dias[0] || []).length) }
 ];
-const PREMIO_RETO = { monedas: 120, tickets: 2 };
+const PREMIO_RETO = { monedas: 150, tickets: 0 };
 
 function claveSemana(t = Date.now()) {
   const d = new Date(t);
@@ -2636,6 +2637,14 @@ function abrirTrabajar() {
     }
   } catch (e) {}
   const ofertas = trabajos.ofertasDia();
+  if (sync && sync.activo) {
+    const ids = Object.keys(JUEGOS_DUO);
+    const hoy = new Date();
+    const id = ids[(hoy.getFullYear() * 400 + hoy.getMonth() * 31 + hoy.getDate()) % ids.length];
+    const g = JUEGOS_DUO[id];
+    const nombres = (estado.pareja && estado.pareja.nombres) || [];
+    ofertas[2] = { duo: id, id: `duo-${id}`, icono: g.icono, nombre: g.nombre, texto: `👫 Trabajo de dos: con ${nombres[1 - sync.yo] || 'tu pareja'}, cada uno desde su móvil. ${g.texto}`, pago: 160 };
+  }
   const hechos = trabajos.turnosHoy();
   const quedan = Math.max(0, 3 - hechos);
   const pendientes = encargos.datos().activos.length;
@@ -2647,13 +2656,17 @@ function abrirTrabajar() {
       <button class="tr-oferta" data-i="${i}">
         <span class="tr-ico">${t.icono}</span>
         <div><b>${t.nombre}</b><small>${t.texto}</small>${mejor[t.id] ? `<em>🏅 Vuestro mejor: ${Math.round(mejor[t.id] * 100)}%</em>` : '<em>✨ Nuevo para vosotros</em>'}</div>
-        <i>🪙 ${paga(quedan ? t.pago : Math.round(t.pago * 0.3))}</i>
+        <i>🪙 ${paga(t.duo ? t.pago : quedan ? t.pago : Math.round(t.pago * 0.3))}</i>${t.duo ? '<b class="tr-de-dos">👫 De 2</b>' : ''}
       </button>`).join('')}</div>
     <h4 class="gen-sub">Más formas de ganar</h4>
     <div class="tr-otros">
       <button data-a="encargos" class="${pendientes ? 'destacado' : ''}"><span>📞</span><b>Encargos</b><small>${pendientes ? `${pendientes} ${pendientes === 1 ? 'favor pendiente' : 'favores pendientes'}` : 'Os llamarán para pedir favores'}</small></button>
     </div>`);
-  cuerpo.querySelectorAll('.tr-oferta').forEach(b => b.addEventListener('click', () => trabajos.trabajar(ofertas[Number(b.dataset.i)])));
+  cuerpo.querySelectorAll('.tr-oferta').forEach(b => b.addEventListener('click', () => {
+    const t = ofertas[Number(b.dataset.i)];
+    if (t.duo) duo.invitar(t.duo);
+    else trabajos.trabajar(t);
+  }));
   cuerpo.querySelector('[data-a="encargos"]').addEventListener('click', () => abrirEncargos());
 }
 
@@ -2706,7 +2719,6 @@ window.extrasMenu = () => {
   const h = estado.historia || 0;
   const tieneCocina = gestor.muebles.some(m => m.userData.def.id === 'cocina') || (estado.habs || []).some(x => (x.muebles || []).some(d => d.id === 'cocina'));
   return [
-    { id: 'juntos', icono: '🎮', texto: 'Jugar juntos', sub: sync && sync.activo ? 'Minijuegos a dúo, cada uno desde su móvil' : 'Conectad vuestras casas para jugar a dúo', bloqueo: bloqueoSi(sync && sync.activo, 'Entrad con vuestra cuenta desde el menú principal'), accion: () => duo.abrir(() => mas.abrir()) },
     { id: 'mascotas', icono: '🐾', texto: 'Vuestras mascotas', sub: mascotas.lista.length ? `${mascotas.lista.length} en casa · cómo están` : 'Adoptad una en el mostrador de Pilar', accion: () => ui.abrirRefugio() },
     { id: 'objetivos', icono: '🏆', texto: 'Objetivos', sub: 'Pase del mes, logros y colecciones', insignia: economia.pendientesPase() || null, accion: abrirObjetivos },
     { id: 'casas', icono: '🏗️', texto: 'Obras', sub: subObras(), accion: () => abrirObras(() => mas.abrir()) },
@@ -3304,18 +3316,17 @@ function revisarFechas(soloDatos = false) {
     if (estado.celebrado[f.clave]) continue;
     estado.celebrado[f.clave] = true;
     if (!f.temporada) pareja.recordar(null, f.titulo.includes('aniversario') ? '💍' : '🎂', f.titulo.replace(/!|¡/g, '').trim());
-    if (f.temporada) estado.tickets += 1;
     else {
       estado.monedas += 75;
-      estado.tickets += 2;
+      estado.tickets += 1;
     }
     refrescarHud();
     guardar();
-    if (soloDatos) return { icono: f.temporada ? '🎉' : f.titulo.includes('aniversario') ? '💍' : '🎂', titulo: f.titulo, texto: f.texto + (f.temporada ? '' : ' (+75 monedas y 2 tickets)'), boton: f.temporada ? { texto: '🛍️ A la tienda', accion: () => ui.abrirTienda('temporada') } : null };
+    if (soloDatos) return { icono: f.temporada ? '🎉' : f.titulo.includes('aniversario') ? '💍' : '🎂', titulo: f.titulo, texto: f.texto + (f.temporada ? '' : ' (+75 monedas y 1 ticket)'), boton: f.temporada ? { texto: '🛍️ A la tienda', accion: () => ui.abrirTienda('temporada') } : null };
     sonido.premio();
     ui.dialogo({
       imagen: miniaturas.personaje('lola'), personaje: true,
-      titulo: f.titulo, texto: f.texto + (f.temporada ? '' : ' (+75 monedas y 2 tickets)'),
+      titulo: f.titulo, texto: f.texto + (f.temporada ? '' : ' (+75 monedas y 1 ticket)'),
       confeti: true,
       botones: [{ texto: f.temporada ? '¡A la tienda!' : '¡Gracias, Pilar!', tipo: 'primario', accion: f.temporada ? () => ui.abrirTienda('temporada') : null }]
     });
@@ -3474,8 +3485,8 @@ setTimeout(function alEntrar() {
     if (diasFuera >= 3) {
       const extra = Math.min(150, 30 * diasFuera);
       estado.monedas += extra;
-      estado.tickets += 2;
-      d.vuelta = `Hacía ${diasFuera} días que no veníais. Pilar os ha guardado +${extra} monedas y 2 tickets`;
+      estado.tickets += 1;
+      d.vuelta = `Hacía ${diasFuera} días que no veníais. Pilar os ha guardado +${extra} monedas y 1 ticket`;
     }
     const partes = [`+${premio.monedas} 🪙`];
     if (premio.tickets) partes.push(`${premio.tickets} 🎟️`);

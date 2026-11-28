@@ -5,7 +5,7 @@ export const COSTE_TIRADA = 290;
 export const SEGMENTOS = [
   { tipo: 'monedas', cantidad: 20, peso: 20, color: '#f7e2a0' },
   { tipo: 'item', rareza: 'raro', peso: 15, color: '#cfe0f7' },
-  { tipo: 'ticket', cantidad: 1, peso: 12, color: '#f8d3da' },
+  { tipo: 'ticket', cantidad: 1, peso: 5, color: '#f8d3da' },
   { tipo: 'item', rareza: 'comun', peso: 20, color: '#e6ebef' },
   { tipo: 'monedas', cantidad: 60, peso: 8, color: '#f2d06b' },
   { tipo: 'item', rareza: 'epico', peso: 7, color: '#e3d0f5' },

@@ -217,7 +217,7 @@ export class Sueno {
     const d = this.datos();
     d.final = Date.now();
     this.estado.monedas += paga(PREMIO_FINAL);
-    this.estado.tickets = (this.estado.tickets || 0) + 10;
+    this.estado.tickets = (this.estado.tickets || 0) + 3;
     this.ctx.darItem('placa-suenos');
     this.ctx.recordar('sueno-final', '🏡', 'Hicimos realidad la casa de nuestros sueños');
     this.ctx.refrescarHud();
@@ -225,7 +225,7 @@ export class Sueno {
     this.ctx.emitir && this.ctx.emitir();
     this.ctx.ui.dialogo({
       titulo: '🏡 ¡La casa de vuestros sueños!',
-      html: `<p>Lo habéis conseguido juntos. Os lleváis <b>${paga(PREMIO_FINAL)} 🪙</b>, <b>10 tickets</b> y la <b>Placa de la casa soñada</b> (está en el inventario).</p><p>Esto no se acaba aquí: la casa sigue siendo vuestra para seguir decorándola, cuidando de las mascotas y llenándola de recuerdos.</p>`,
+      html: `<p>Lo habéis conseguido juntos. Os lleváis <b>${paga(PREMIO_FINAL)} 🪙</b>, <b>3 tickets</b> y la <b>Placa de la casa soñada</b> (está en el inventario).</p><p>Esto no se acaba aquí: la casa sigue siendo vuestra para seguir decorándola, cuidando de las mascotas y llenándola de recuerdos.</p>`,
       confeti: true,
       columna: true,
       botones: [

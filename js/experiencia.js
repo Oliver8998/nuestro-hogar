@@ -134,9 +134,11 @@ export class Experiencia {
     let monedas = 0;
     for (let n = antes + 1; n <= ahora; n++) monedas += 30 * n;
     e.monedas += monedas;
-    e.tickets = (e.tickets || 0) + (ahora - antes);
+    let tickets = 0;
+    for (let n = antes + 1; n <= ahora; n++) if (n % 3 === 0) tickets++;
+    e.tickets = (e.tickets || 0) + tickets;
     this.ctx.refrescarHud();
-    this.pendiente = { antes, ahora, monedas };
+    this.pendiente = { antes, ahora, monedas, tickets };
     this.mostrarSubida();
   }
 
@@ -157,7 +159,7 @@ export class Experiencia {
       this.tPendiente = setTimeout(() => this.mostrarSubida(), 1500);
       return;
     }
-    const { antes, ahora, monedas } = this.pendiente;
+    const { antes, ahora, monedas, tickets = 0 } = this.pendiente;
     this.pendiente = null;
     this.estado.xpVisto = ahora;
     const nuevos = desbloqueos().filter(d => d.nivel > antes && d.nivel <= ahora);
@@ -165,7 +167,7 @@ export class Experiencia {
     this.ctx.sonido.premio();
     this.ctx.ui.dialogo({
       titulo: `⭐ ¡Nivel ${ahora}!`,
-      texto: `Os lleváis 🪙 ${monedas} y ${ahora - antes > 1 ? `${ahora - antes} tickets` : 'un ticket'} para la ruleta.`,
+      texto: `Os lleváis 🪙 ${monedas}${tickets ? ` y ${tickets > 1 ? `${tickets} tickets` : 'un ticket'} para la ruleta` : ''}.`,
       html: `${nuevos.length ? `<div class="xp-nuevos"><b>🔓 Desbloqueado</b>${nuevos.map(d => `<div>${d.icono} ${d.texto}</div>`).join('')}</div>` : ''}${proximo ? `<p class="xp-proximo">Siguiente desbloqueo en el nivel ${proximo.nivel}: <b>${proximo.icono} ${proximo.texto.split(' · ')[0]}</b></p>` : ''}`,
       confeti: true,
       botones: [

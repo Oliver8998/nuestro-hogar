@@ -14,22 +14,22 @@ const PAGINAS = [
 
 const HITOS = [
   { n: 5, monedas: 60, tickets: 0 },
-  { n: 12, monedas: 120, tickets: 1 },
-  { n: 20, monedas: 180, tickets: 1 },
-  { n: 30, monedas: 250, tickets: 2 },
-  { n: 42, monedas: 350, tickets: 2 },
-  { n: 55, monedas: 500, tickets: 3 },
-  { n: 68, monedas: 700, tickets: 3 },
-  { n: 'todo', monedas: 1200, tickets: 5 }
+  { n: 12, monedas: 150, tickets: 0 },
+  { n: 20, monedas: 220, tickets: 0 },
+  { n: 30, monedas: 300, tickets: 1 },
+  { n: 42, monedas: 420, tickets: 0 },
+  { n: 55, monedas: 600, tickets: 1 },
+  { n: 68, monedas: 800, tickets: 1 },
+  { n: 'todo', monedas: 1500, tickets: 2 }
 ];
 
 export const PREMIOS_RACHA = [
   { icono: '🪙', monedas: 30, texto: '30 monedas' },
   { icono: '🪙', monedas: 45, texto: '45 monedas' },
-  { icono: '🎟️', monedas: 20, tickets: 1, texto: 'Ticket + 20' },
+  { icono: '💰', monedas: 60, texto: '60 monedas' },
   { icono: '🍖', monedas: 30, items: [['pienso', 2]], texto: 'Pienso + 30' },
   { icono: '💰', monedas: 80, texto: '80 monedas' },
-  { icono: '🎟️', monedas: 40, tickets: 2, texto: '2 tickets + 40' },
+  { icono: '🎟️', monedas: 40, tickets: 1, texto: 'Ticket + 40' },
   { icono: '🎁', monedas: 100, raro: true, texto: 'Objeto raro + 100' }
 ];
 
