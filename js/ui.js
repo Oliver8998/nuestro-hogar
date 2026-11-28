@@ -975,7 +975,7 @@ export class UI {
   }
 
   static ocupado() {
-    return !!document.querySelector('#juego.abierto, #minijuego.abierto, #intro-juego');
+    return !!document.querySelector('#juego.abierto:not(.oculto), #minijuego.abierto:not(.oculto), #intro-juego');
   }
 
   esperarLibre() {

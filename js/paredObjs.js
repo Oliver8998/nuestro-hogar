@@ -407,6 +407,8 @@ export class ObjetosPared {
     this.sel = h ? { tipo: h.tipo, ref: h.ref } : null;
     this.arrastrando = false;
     if (this.sel) {
+      const r = h.ref;
+      if (this.ctx.empezarEdicion) this.ctx.empezarEdicion(r, { pared: r.pared, x: r.x, y: r.y, tam: r.tam, marco: r.marco });
       this.resaltar('sel');
       if (this.ctx.sonido.tocar) this.ctx.sonido.tocar();
     }
@@ -415,6 +417,7 @@ export class ObjetosPared {
 
   deseleccionar() {
     if (!this.sel) return;
+    if (this.ctx.terminarEdicion) this.ctx.terminarEdicion();
     if (this.arrastrando) this.cancelarArrastre();
     this.resaltar(null);
     this.sel = null;
@@ -508,6 +511,7 @@ export class ObjetosPared {
     this.ctx.sonido.colocar();
     if (s.tipo === 'obj' && this.ctx.registrar) this.ctx.registrar('reformar');
     this.ctx.guardar();
+    if (this.ctx.marcarEdicion) this.ctx.marcarEdicion();
   }
 
   cancelarArrastre() {
@@ -557,6 +561,7 @@ export class ObjetosPared {
           sonido.tic();
           this.pintar();
           this.ctx.guardar();
+          if (this.ctx.marcarEdicion) this.ctx.marcarEdicion();
           this.tras();
           return;
         }

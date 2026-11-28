@@ -161,8 +161,8 @@ export class Minijuegos {
     if (!this.resolver) return;
     const r = this.resolver;
     this.resolver = null;
+    this.capa.classList.remove('abierto');
     setTimeout(() => { if (!this.resolver) this.capa.classList.add('oculto'); }, 250);
-    setTimeout(() => this.capa.classList.add('oculto'), 250);
     r(ok);
   }
 

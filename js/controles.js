@@ -411,13 +411,17 @@ export class Controles {
             this.modo = 'nada';
             return;
           }
+          const sucio = this.suciedad && this.suciedad.tocar(this.rayo(e.clientX, e.clientY), this.gestor.muebles);
+          if (sucio) {
+            this.eventos.alTocarSuciedad(sucio);
+            this.modo = 'nada';
+            return;
+          }
           if (this.eventos.tocarCuadro && this.eventos.tocarCuadro(this.rayo(e.clientX, e.clientY))) {
             this.modo = 'nada';
             return;
           }
-          const sucio = this.suciedad && this.suciedad.tocar(this.rayo(e.clientX, e.clientY), this.gestor.muebles);
-          if (sucio) this.eventos.alTocarSuciedad(sucio);
-          else {
+          {
             const obj = this.sala.tocar(this.rayo(e.clientX, e.clientY), this.gestor.muebles);
             if (obj) this.eventos.alTocarDesperfecto(obj);
           }

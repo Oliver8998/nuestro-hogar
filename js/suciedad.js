@@ -31,7 +31,7 @@ function mat(color, extra = {}) {
 }
 
 function zona(geo) {
-  return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }));
 }
 
 function esfera(sx, sy, sz, material, x, y, z) {

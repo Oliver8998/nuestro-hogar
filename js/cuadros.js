@@ -249,6 +249,7 @@ export class Cuadros {
           sonido.tic();
           this.pintar();
           this.ctx.guardar();
+          if (this.ctx.marcarEdicion) this.ctx.marcarEdicion();
           tras();
           return;
         }
@@ -262,6 +263,7 @@ export class Cuadros {
         sonido.tic();
         this.pintar();
         this.ctx.guardar();
+          if (this.ctx.marcarEdicion) this.ctx.marcarEdicion();
         tras();
       }
     }];

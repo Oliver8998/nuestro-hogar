@@ -409,7 +409,7 @@ function actividadActual() {
     if (clave.startsWith('fav:')) return `🤝 Haciendo un encargo: ${titulo}`;
     return `🎮 Jugando: ${titulo}`;
   }
-  if (document.querySelector('#minijuego.abierto')) return '🧹 Limpiando y arreglando la casa';
+  if (document.querySelector('#minijuego.abierto:not(.oculto)')) return '🧹 Limpiando y arreglando la casa';
   if (document.querySelector('#intro-juego')) return '💼 Mirando un trabajo';
   if (visitando) return '🏘️ De visita en otra casa';
   const hoja = ui.hojaAbierta;
@@ -861,6 +861,55 @@ function ofrecerCompra(id, titulo) {
   });
 }
 
+let edicion = null;
+
+function empezarEdicion(obj, deshacer, clave = 'mueble') {
+  if (edicion && edicion.obj === obj) return;
+  edicion = { obj, deshacer, clave, cambiado: false };
+  pintarConfirmar();
+}
+
+function marcarEdicion() {
+  if (!edicion) return;
+  edicion.cambiado = true;
+  pintarConfirmar();
+}
+
+function terminarEdicion() {
+  edicion = null;
+  pintarConfirmar();
+}
+
+function pintarConfirmar() {
+  let bar = document.getElementById('confirmar-edicion');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'confirmar-edicion';
+    bar.className = 'oculto';
+    bar.innerHTML = '<button class="ce-deshacer">↩️ Deshacer</button><button class="ce-confirmar primario">✅ Confirmar</button>';
+    document.body.appendChild(bar);
+    bar.querySelector('.ce-confirmar').addEventListener('click', () => {
+      sonido.arreglo();
+      const clave = edicion && edicion.clave;
+      terminarEdicion();
+      if (clave === 'pared') { if (paredObjs) paredObjs.deseleccionar(); refrescarMenu(); }
+      else controles.seleccionar(null);
+    });
+    bar.querySelector('.ce-deshacer').addEventListener('click', () => {
+      if (!edicion) return;
+      const e = edicion;
+      try { e.deshacer(); } catch (err) {}
+      sonido.pop();
+      guardar();
+      terminarEdicion();
+      if (e.clave === 'pared') { if (paredObjs) { paredObjs.pintar(); paredObjs.deseleccionar(); } mas.cuadros.pintar(); refrescarMenu(); }
+      else controles.seleccionar(null);
+      ui.aviso('↩️ Lo habéis dejado como estaba');
+    });
+  }
+  bar.classList.toggle('oculto', !(edicion && edicion.cambiado));
+}
+
 function opcionesMueble(m) {
   const datos = m.userData;
   const def = datos.def;
@@ -872,6 +921,7 @@ function opcionesMueble(m) {
       if (r === 'ok') {
         sonido.pop();
         guardar();
+        marcarEdicion();
       } else {
         sonido.error();
         ui.aviso(r === 'encima' ? 'Quita primero lo que tiene encima' : 'No hay sitio para girarlo', true);
@@ -883,7 +933,7 @@ function opcionesMueble(m) {
   if (casa2) opciones.push(...casa2.opciones(m));
   if (sorpresas) opciones.push(...sorpresas.opcionesMueble(m));
   if (def.colores) {
-    opciones.push({ icono: '🎨', texto: 'Color', accion: () => { gestor.siguienteColor(m); sonido.pop(); guardar(); } });
+    opciones.push({ icono: '🎨', texto: 'Color', accion: () => { gestor.siguienteColor(m); sonido.pop(); guardar(); marcarEdicion(); } });
   }
   if (def.encendible && !def.ordenador && def.id !== 'tele') {
     opciones.push({
@@ -1384,7 +1434,15 @@ controles = new Controles(canvas, camaraIso, gestor, sala, mascotas, entregas, {
     if (m) {
       mascotaSel = null;
       sonido.tocar();
-    }
+      const d = m.userData;
+      const foto = { x0: d.x0, z0: d.z0, rot: d.rot, base: d.base, color: d.color };
+      empezarEdicion(m, () => {
+        if (!gestor.muebles.includes(m)) return;
+        d.color = foto.color;
+        gestor.colocar(m, foto.x0, foto.z0, foto.rot, foto.base);
+        gestor.aplicarApariencia(m);
+      });
+    } else if (edicion && edicion.clave !== 'pared') terminarEdicion();
     refrescarMenu();
   },
   alSeleccionarMascota(m) {
@@ -1397,6 +1455,7 @@ controles = new Controles(canvas, camaraIso, gestor, sala, mascotas, entregas, {
   alCambiar() {
     sonido.colocar();
     guardar();
+    marcarEdicion();
   },
   alAviso(texto, error) {
     if (error) sonido.error();
@@ -2140,6 +2199,7 @@ mas = new Mas({
   abrirInicio: () => { ui.cerrarHojas(); inicio.mostrar(); },
   alFotoNueva: f => sync && sync.subirFoto(f),
   miYo: () => (sync && sync.activo ? sync.yo : 0),
+  marcarEdicion: () => marcarEdicion(),
   pedirFotos: () => {
     if (Date.now() - (window.__ultimasFotos || 0) < 5000) return;
     window.__ultimasFotos = Date.now();
@@ -2698,7 +2758,7 @@ encargos = new Encargos({
   tieneCocina: () => tieneCocinaEnCasa(),
   cocinar: r => casa2.juegoCoccion(r),
   imagenPuzzle: () => (mas.fotos.length && Math.random() < 0.7 ? mas.fotos[Math.floor(Math.random() * mas.fotos.length)].data : mas.capturar(600).toDataURL('image/jpeg', 0.85)),
-  puedeLlamar: () => soyGenerador() && !visitando && !enMenu() && !(guia && guia.activa()) && !!estado.bienvenida && !document.querySelector('#juego.abierto, #minijuego.abierto')
+  puedeLlamar: () => soyGenerador() && !visitando && !enMenu() && !(guia && guia.activa()) && !!estado.bienvenida && !document.querySelector('#juego.abierto:not(.oculto), #minijuego.abierto:not(.oculto)')
 });
 if (new URLSearchParams(location.search).has('encargo')) encargos.datos().proximo = 0;
 
@@ -2711,7 +2771,7 @@ experiencia = new Experiencia({
   alCambiar: () => { experiencia.pintarPill(); },
   refrescarHud: () => refrescarHud(),
   abrirObras: () => abrirObras(),
-  ocupado: () => visitando || enMenu() || !!(guia && guia.activa()) || !estado.bienvenida || !!ui.hojaAbierta || !!document.querySelector('#juego.abierto, #minijuego.abierto')
+  ocupado: () => visitando || enMenu() || !!(guia && guia.activa()) || !estado.bienvenida || !!ui.hojaAbierta || !!document.querySelector('#juego.abierto:not(.oculto), #minijuego.abierto:not(.oculto)')
 });
 experiencia.migrar();
 if (estado.habActual === INV && !estado.inversion) estado.habActual = 0;
@@ -2800,6 +2860,9 @@ paredObjs = new ObjetosPared({
   abrirTelefono: () => abrirTelefono(),
   cartel: () => (mas ? mas.cartel : null),
   abrirAjustes: () => mas && mas.abrirAjustes(),
+  empezarEdicion: (ref, orig) => empezarEdicion(ref, () => Object.assign(ref, orig), 'pared'),
+  marcarEdicion: () => marcarEdicion(),
+  terminarEdicion: () => { if (edicion && edicion.clave === 'pared') terminarEdicion(); },
   limpiarSeleccion: () => {
     if (controles) controles.seleccionar(null);
     seleccionarMascota(null);
