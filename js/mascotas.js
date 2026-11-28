@@ -18,7 +18,7 @@ export const ESPECIES = {
 
 export const ESPECIE_ANTIGUA = { hamster: 'conejo', cobaya: 'cerdito', tortuga: 'koala', dragon: 'panda' };
 
-for (const e of Object.values(ESPECIES)) if (typeof e.precio === 'number') e.precio = caro(e.precio);
+for (const e of Object.values(ESPECIES)) if (typeof e.precio === 'number') e.precio = caro(e.precio) * 2;
 
 const CELDA = 0.5;
 const SUBIBLE = { sofa: 0.5, cama: 0.55, puff: 0.375, 'puff-corazon': 0.42, mesita: 0.5, caja: 0.42, comoda: 0.8, escritorio: 0.75, mesa: 0.755, tumbona: 0.3, 'sillon-huevo': 0.62, lavadora: 0.85, rascador: 0.9, estanteria: 1.6, nevera: 1.8, piano: 1.08, 'mesa-picnic': 0.75 };

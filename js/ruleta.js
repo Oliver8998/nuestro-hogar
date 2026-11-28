@@ -1,6 +1,6 @@
 import { CATALOGO, MATERIALES } from './catalogo.js';
 
-export const COSTE_TIRADA = 240;
+export const COSTE_TIRADA = 290;
 
 export const SEGMENTOS = [
   { tipo: 'monedas', cantidad: 20, peso: 20, color: '#f7e2a0' },

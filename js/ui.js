@@ -123,6 +123,7 @@ export class UI {
     $('cerrar-inv').addEventListener('click', () => this.cerrarInventario());
     $('chip-reparto').addEventListener('click', () => this.ev.alChipReparto());
     $('btn-misiones').addEventListener('click', () => this.abrirMisiones());
+    $('btn-ruleta').addEventListener('click', () => this.abrirRuleta());
     $('pill-evento').addEventListener('click', () => this.abrirMisiones());
     $('pill-limpieza').addEventListener('click', () => this.ev.alInfoLimpieza());
     this.inventarioAbierto = false;
@@ -654,8 +655,18 @@ export class UI {
     this.ev.alFinGiro(resultado.premio);
   }
 
+  pintarBotonRuleta() {
+    const b = this.$('btn-ruleta');
+    if (!b) return;
+    const puede = this.ruletaGratis || (this.ticketsActual || 0) > 0;
+    b.classList.toggle('lista', !!puede);
+    b.querySelector('.contador-ruleta').classList.toggle('oculto', !puede);
+    b.querySelector('.contador-ruleta').textContent = this.ruletaGratis ? '¡Gratis!' : '!';
+  }
+
   tiradaGratis(disponible) {
     this.ruletaGratis = !!disponible;
+    this.pintarBotonRuleta();
     if (this.ev.alCambioTrabajo) this.ev.alCambioTrabajo();
   }
 
@@ -675,6 +686,7 @@ export class UI {
     this.ticketsActual = n;
     this.elTickets.textContent = n;
     this.$('tickets-hoja').textContent = n;
+    this.pintarBotonRuleta();
     if (this.hojaAbierta === 'ruleta' && !this.girando) this.refrescarRuleta();
   }
 

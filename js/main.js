@@ -389,7 +389,68 @@ function sincronizarMuebles(lista) {
 
 let baseSync = null;
 function basePara(d) {
-  return { monedas: d.estado.monedas || 0, tickets: d.estado.tickets || 0, inv: (d.inventario || []).map(i => ({ ...i })) };
+  const est = {};
+  for (const [k, v] of Object.entries(d.estado || {})) est[k] = JSON.stringify(v);
+  return { monedas: d.estado.monedas || 0, tickets: d.estado.tickets || 0, inv: (d.inventario || []).map(i => ({ ...i })), est };
+}
+
+let presencia = { t: 0, act: '' };
+let tPresencia = 99;
+let miActividad = '';
+
+function actividadActual() {
+  if (document.hidden) return 'fuera';
+  if (enMenu()) return '🏠 En el menú';
+  const j = document.getElementById('juego');
+  if (j && j.classList.contains('abierto')) {
+    const titulo = (j.querySelector('.jg-titulo') || {}).textContent || '';
+    const clave = (juegos && juegos.claveRecord) || '';
+    if (clave.startsWith('trab:')) return `💼 Trabajando: ${titulo}`;
+    if (clave.startsWith('fav:')) return `🤝 Haciendo un encargo: ${titulo}`;
+    return `🎮 Jugando: ${titulo}`;
+  }
+  if (document.querySelector('#minijuego.abierto')) return '🧹 Limpiando y arreglando la casa';
+  if (document.querySelector('#intro-juego')) return '💼 Mirando un trabajo';
+  if (visitando) return '🏘️ De visita en otra casa';
+  const hoja = ui.hojaAbierta;
+  if (hoja === 'tienda') return '🛒 En la tienda';
+  if (hoja === 'refugio') return '🐾 En el refugio de animales';
+  if (hoja === 'ruleta') return '🎡 En la ruleta';
+  if (hoja === 'misiones') return '📋 Mirando las misiones';
+  if (hoja === 'hoja-gen') return `📱 ${(document.getElementById('gen-titulo') || {}).textContent || 'En los menús'}`;
+  if (!document.getElementById('barra').classList.contains('cerrado')) return '🛋️ Decorando';
+  if (document.getElementById('dialogo').classList.contains('abierto')) return '💬 Leyendo un mensaje';
+  return '🏡 En casa';
+}
+
+function revisarPresencia(dt) {
+  if (!sync || !sync.activo) return;
+  tPresencia += dt;
+  if (tPresencia > 1) {
+    const act = actividadActual();
+    if (act !== miActividad || tPresencia > 9) {
+      tPresencia = 0;
+      miActividad = act;
+      if (sync.enDirecto) sync.emitir('estoy', { act });
+    }
+  }
+  pintarPresencia();
+}
+
+function pintarPresencia() {
+  const el = document.getElementById('pill-pareja');
+  if (!el) return;
+  if (!sync || !sync.activo) { el.classList.add('oculto'); return; }
+  const nombres = (estado.pareja && estado.pareja.nombres) || [];
+  const nombre = nombres[1 - sync.yo] || 'Tu pareja';
+  const conectada = presencia.act && presencia.act !== 'fuera' && Date.now() - presencia.t < 25000;
+  const texto = conectada ? presencia.act : 'Desconectad@';
+  const html = `<i class="${conectada ? 'on' : ''}"></i><span><b>${escaparHtml(nombre)}</b><small>${escaparHtml(texto)}</small></span>`;
+  if (el.dataset.html !== html) {
+    el.dataset.html = html;
+    el.innerHTML = html;
+  }
+  el.classList.remove('oculto');
 }
 
 function golpesVecino() {
@@ -410,7 +471,16 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
   const visitaAntes = estado.visita ? `${estado.visita.quien}-${estado.visita.ev}` : null;
   const baseAntes = baseSync;
   const locales = conflicto && baseAntes ? { monedas: estado.monedas - baseAntes.monedas, tickets: (estado.tickets || 0) - baseAntes.tickets, inv: inventario.serializar() } : null;
+  const mios = {};
+  if (locales && baseAntes.est) {
+    for (const [k, v] of Object.entries(estado)) {
+      if (LOCALES.includes(k) || ['monedas', 'tickets'].includes(k)) continue;
+      const local = JSON.stringify(v);
+      if (local !== baseAntes.est[k] && JSON.stringify(datos.estado[k]) === baseAntes.est[k]) mios[k] = v;
+    }
+  }
   for (const [k, v] of Object.entries(datos.estado)) if (!LOCALES.includes(k)) estado[k] = v;
+  Object.assign(estado, mios);
   migrarTam(estado, datos.estado.tamV);
   const visitaAhora = estado.visita ? `${estado.visita.quien}-${estado.visita.ev}` : null;
   if (visitaAhora !== visitaAntes) setTimeout(() => (visitaAhora && !inicial ? vida.visitaRemota() : vida.quitarVisitante()), 0);
@@ -2069,6 +2139,12 @@ mas = new Mas({
   registrar: e => registrar(e),
   abrirInicio: () => { ui.cerrarHojas(); inicio.mostrar(); },
   alFotoNueva: f => sync && sync.subirFoto(f),
+  miYo: () => (sync && sync.activo ? sync.yo : 0),
+  pedirFotos: () => {
+    if (Date.now() - (window.__ultimasFotos || 0) < 5000) return;
+    window.__ultimasFotos = Date.now();
+    setTimeout(sincronizarFotos, 0);
+  },
   alFotoBorrada: id => sync && sync.borrarFoto(id),
   guardar: () => guardar(),
   temporada: () => temporadaActual(),
@@ -2272,6 +2348,12 @@ sync = new Sync({
     if (evento === 'toque') marcaToque(datos.x, datos.z, datos.de);
     if (evento === 'buenasnoches') pareja2.recibirBuenasNoches(datos.de);
     if (evento === 'golpes' && !UI.ocupado()) golpesVecino();
+    if (evento === 'estoy') {
+      const nueva = !presencia.act || presencia.act === 'fuera' || Date.now() - presencia.t > 25000;
+      presencia = { t: Date.now(), act: datos.act };
+      if (nueva && datos.act !== 'fuera') tPresencia = 99;
+      pintarPresencia();
+    }
   }
 });
 
@@ -3418,6 +3500,7 @@ if (new URLSearchParams(location.search).has('debug')) window.__h = { hacerObra,
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(reloj.getDelta(), 0.1);
+  revisarPresencia(dt);
   if (enMenu() || juegoTapando()) { sync.actualizar(dt); return; }
   camaraIso.actualizar(dt);
   sala.actualizarParedes(camaraIso.direccionHorizontal());
@@ -3508,3 +3591,8 @@ renderer.setAnimationLoop(() => {
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && sync && sync.activo && sync.enDirecto) sync.emitir('estoy', { act: 'fuera' });
+  if (!document.hidden) tPresencia = 99;
+});

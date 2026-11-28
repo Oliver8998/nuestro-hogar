@@ -1,3 +1,4 @@
+import { MULT_OBRAS } from './balance.js';
 import { encarecer } from './balance.js';
 export const CASAS = [
   { nombre: 'Piso cutre', icono: '🏚️', precio: 0, acogedor: 0, habitaciones: ['Salón'], suelo: null, pared: 0xb3a78d },
@@ -131,3 +132,5 @@ export function calcularAcogedor({ muebles, limpieza, paredesPintadas, fotos, ma
 export function coleccionesCompletas(idsEnCasa) {
   return COLECCIONES.filter(c => c.items.every(id => idsEnCasa.includes(id)));
 }
+
+for (const o of OBRAS) o.precio = Math.round((o.precio * MULT_OBRAS) / 50) * 50;

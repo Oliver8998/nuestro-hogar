@@ -4049,3 +4049,16 @@ body:has(> #inicio:not(.fuera)) #dialogo { z-index: 100; }
 .jg-info-mal { animation: jg-info-mal .6s ease-out; }
 @keyframes jg-info { 0% { transform: scale(1.08); background: rgba(255,213,79,.35); } 100% { transform: none; } }
 @keyframes jg-info-mal { 0% { transform: scale(1.1); color: #d9534f; } 20% { transform: translateX(-6px) scale(1.08); } 40% { transform: translateX(6px) scale(1.05); } 70% { color: #d9534f; } 100% { transform: none; } }
+#pill-pareja { display: flex; align-items: center; gap: 7px; max-width: 168px; padding: 6px 12px 6px 10px; text-align: left; border: none; font: inherit; }
+#pill-pareja.oculto { display: none; }
+#pill-pareja > i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #b9b9b9; box-shadow: 0 0 0 2px #fff; }
+#pill-pareja > i.on { background: #4caf50; animation: pareja-on 1.6s infinite; }
+@keyframes pareja-on { 50% { box-shadow: 0 0 0 2px #fff, 0 0 0 6px rgba(76,175,80,.25); } }
+#pill-pareja span { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+#pill-pareja b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pill-pareja small { white-space: normal; font-size: 11px; font-weight: 700; opacity: .75; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lateral-btn.t-ruleta { --fondo-icono: #fde2c8; }
+.lateral-btn.t-ruleta.lista span { animation: ruleta-gira 2.4s linear infinite; }
+.lateral-btn.t-ruleta.lista { box-shadow: 0 0 0 3px #ffb74d, 0 4px 14px rgba(255,152,0,.45); }
+@keyframes ruleta-gira { to { transform: rotate(360deg); } }
+.contador-ruleta { white-space: nowrap; font-size: 9.5px !important; padding: 0 5px !important; width: auto !important; min-width: 18px; }

@@ -825,3 +825,10 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
   - Las visitas (mamá, vecinos…) avisan también en el otro móvil (`vida.visitaRemota`).
   - Los golpes del vecino de abajo se mandan por el canal en directo (`golpes`).
   - Los eventos especiales de la calle (policía, ambulancia, persecución, perro y gato, globo) ya no van al azar en cada móvil: cada minuto se decide con una semilla `codigo-minuto` (`azarSemilla` en calle.js), así los dos ven el mismo evento a la vez.
+
+## Pareja conectada, fotos, ajustes, precios y ruleta (v125)
+- **Fotos de los cuadros:** si el cuadro llegaba antes que su foto, `cuadros.textura` no hacía nada y no se volvía a intentar. Ahora apunta `faltan`, pide fotos ya (`ctx.pedirFotos`, como mucho cada 5 s) y `mas.fusionarFotos` repinta los cuadros cuando llegan.
+- **Ajustes de pareja:** al chocar cambios se quedaba siempre lo remoto. Ahora `baseSync.est` guarda cada clave de `estado` en JSON: si una clave ha cambiado aquí y no allí, gana la local (aniversario, nombres, cuadros…). En Ajustes, «Tú» y «Tu pareja» (nombres y cumpleaños) salen según `yo` (`ctx.miYo`).
+- **Presencia:** cada móvil manda por el canal en directo `estoy { act }` al cambiar de actividad y cada ~9 s, y `fuera` al ocultar la app. `#pill-pareja` (arriba a la derecha, debajo de las monedas) muestra el nombre, un punto verde si se ha sabido de ella en los últimos 25 s y qué hace (`actividadActual`: trabajando/encargo/jugando con el título, limpiando, tienda, refugio, ruleta, misiones, menús, decorando, menú principal, en casa).
+- **Precios:** `MULT_PRECIO` 3 → 3,6 (redondeado a 5), obras ×1,2 (`MULT_OBRAS`, redondeado a 50), tirada de ruleta 240 → 290, mascotas ×2 sobre eso.
+- **Ruleta:** botón propio 🎡 en la barra de abajo (entre Misiones y Más). Gira y brilla con insignia «¡Gratis!» o «!» cuando hay tirada gratis o tickets (`ui.pintarBotonRuleta`).

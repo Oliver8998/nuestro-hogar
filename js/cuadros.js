@@ -75,7 +75,11 @@ export class Cuadros {
       return;
     }
     const foto = this.mas.fotos.find(f => f.id === fotoId);
-    if (!foto) return;
+    if (!foto) {
+      this.faltan = true;
+      if (this.ctx.pedirFotos) this.ctx.pedirFotos();
+      return;
+    }
     const t = new THREE.Texture();
     t.userData.esperando = [alCargar];
     this.texturas.set(fotoId, t);
@@ -88,6 +92,12 @@ export class Cuadros {
       t.userData.esperando = [];
     };
     img.src = foto.data;
+  }
+
+  fotosNuevas() {
+    if (!this.faltan) return;
+    this.faltan = false;
+    this.pintar();
   }
 
   crear(c) {

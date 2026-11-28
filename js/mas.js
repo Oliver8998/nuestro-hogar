@@ -243,17 +243,19 @@ export class Mas {
   abrirAjustes() {
     const { ui, sonido } = this.ctx;
     const p = this.pareja();
+    const yo = this.ctx.miYo ? this.ctx.miYo() : 0;
+    const otro = 1 - yo;
     const cuerpo = ui.abrirGen('Ajustes', `
       <div class="ajustes">
         <button id="aj-pareja" class="secundario">💑 Casa compartida: código y misiones de pareja</button>
         <label>Vuestros nombres</label>
-        <div class="fila2"><input id="aj-n1" maxlength="14" placeholder="Tú" value="${escapar(p.nombres[0])}"><input id="aj-n2" maxlength="14" placeholder="Tu pareja" value="${escapar(p.nombres[1])}"></div>
+        <div class="fila2"><input id="aj-n1" maxlength="14" placeholder="Tú" value="${escapar(p.nombres[yo])}"><input id="aj-n2" maxlength="14" placeholder="Tu pareja" value="${escapar(p.nombres[otro])}"></div>
         <label>Nombre de la casa</label>
         <input id="aj-casa" maxlength="22" value="${escapar(p.casa)}">
         <label>Aniversario 💍</label>
         <input id="aj-aniv" type="date" value="${escapar(p.aniversario)}">
         <label>Cumpleaños 🎂</label>
-        <div class="fila2"><input id="aj-c1" type="date" value="${escapar(p.cumples[0])}"><input id="aj-c2" type="date" value="${escapar(p.cumples[1])}"></div>
+        <div class="fila2"><input id="aj-c1" type="date" value="${escapar(p.cumples[yo])}"><input id="aj-c2" type="date" value="${escapar(p.cumples[otro])}"></div>
         <small class="nota">Pilar os avisará en los días especiales (y habrá regalo 🎁).</small>
         <label>Vuestra canción 🎶 (enlace de Spotify o YouTube)</label>
         <input id="aj-cancion" type="url" placeholder="https://open.spotify.com/track/…" value="${escapar(p.cancion || '')}">
@@ -323,10 +325,10 @@ export class Mas {
     cuerpo.querySelector('#aj-menu').addEventListener('click', () => this.ctx.abrirInicio && this.ctx.abrirInicio());
     cuerpo.querySelector('#aj-guardar').addEventListener('click', () => {
       const v = id => cuerpo.querySelector(id).value.trim();
-      p.nombres = [v('#aj-n1'), v('#aj-n2')];
+      p.nombres = yo ? [v('#aj-n2'), v('#aj-n1')] : [v('#aj-n1'), v('#aj-n2')];
       p.casa = v('#aj-casa') || 'Nuestro Hogar';
       p.aniversario = v('#aj-aniv');
-      p.cumples = [v('#aj-c1'), v('#aj-c2')];
+      p.cumples = yo ? [v('#aj-c2'), v('#aj-c1')] : [v('#aj-c1'), v('#aj-c2')];
       p.cancion = v('#aj-cancion');
       this.montarCartel();
       this.ctx.guardar();
@@ -510,6 +512,7 @@ export class Mas {
       this.fotos.sort((a, b) => b.fecha - a.fecha);
       this.guardarFotos();
       this.pintarPared();
+      if (this.cuadros && cambio) this.cuadros.fotosNuevas();
     }
   }
 

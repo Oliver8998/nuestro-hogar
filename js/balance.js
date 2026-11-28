@@ -1,8 +1,9 @@
-export const MULT_PRECIO = 3;
+export const MULT_PRECIO = 3.6;
+export const MULT_OBRAS = 1.2;
 export const MULT_GANANCIA = 0.5;
 
 export function caro(n) {
-  return Math.round(n * MULT_PRECIO);
+  return n > 0 ? Math.max(5, Math.round((n * MULT_PRECIO) / 5) * 5) : n;
 }
 
 export function paga(n) {
