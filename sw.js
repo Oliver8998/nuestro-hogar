@@ -1,4 +1,4 @@
-const CACHE = 'hogar-v126';
+const CACHE = 'hogar-v127';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -60,6 +60,7 @@ const ARCHIVOS = [
   './js/trabajos.js',
   './js/trabajos2.js',
   './js/juegos3.js',
+  './js/ruleta3d.js',
   './js/vecinos.js',
   './js/duo.js',
   './js/album.js',

@@ -547,6 +547,24 @@ export class UI {
       }
     }
     if (!this.ruedaDibujada) await this.dibujarRueda();
+    await this.montarRueda3D();
+  }
+
+  async montarRueda3D() {
+    if (this.r3dFallo) return;
+    try {
+      if (!this.r3d) {
+        const { Ruleta3D } = await import('./ruleta3d.js');
+        const marco = document.querySelector('#ruleta .rueda-marco');
+        this.r3d = new Ruleta3D(marco, this.$('rueda'), SEGMENTOS.length, () => this.hojaAbierta === 'ruleta');
+        this.r3d.angulo(this.anguloRuleta || 0);
+        marco.classList.add('en3d');
+      }
+      this.r3d.actualizarTextura();
+      this.r3d.activar();
+    } catch (e) {
+      this.r3dFallo = true;
+    }
   }
 
   async dibujarRueda() {
@@ -634,10 +652,12 @@ export class UI {
         const e = 1 - Math.pow(1 - t, 4);
         const ang = inicio + (fin - inicio) * e;
         rueda.style.transform = `rotate(${ang}rad)`;
+        if (this.r3d) this.r3d.angulo(ang);
         const idx = Math.floor(((Math.PI * 2 - (ang % (Math.PI * 2))) % (Math.PI * 2)) / seg);
         if (idx !== ultimo) {
           ultimo = idx;
           this.ev.alSonido('tic');
+          if (this.r3d) this.r3d.golpe();
           const p = this.$('puntero');
           p.classList.remove('golpe');
           void p.offsetWidth;
