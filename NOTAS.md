@@ -803,3 +803,8 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Mientras está ocupado, `ui.dialogo` no se abre: monta la caja aparte y la mete en `ui.dialogosPendientes`; `ui.aviso` guarda hasta 3 avisos en `avisosPendientes`. `esperarLibre` comprueba cada 0,6 s y al acabar el juego enseña los diálogos de uno en uno y luego los avisos. `cerrar()` de un diálogo aún no mostrado lo cancela.
 - `dialogoAbierto()` (main.js) también cuenta si hay juego o diálogos en cola, para que los eventos no se amontonen. Los golpes del vecino no suenan durante un juego.
 - Push (sw.js): si la app está abierta y en primer plano no se enseña la notificación (salvo en iPhone/Safari, que obliga a enseñarlas siempre).
+
+## Empezar otra casa y cerrar sesión (v123)
+- Cerrar sesión no se veía: el diálogo (z-index 40) quedaba debajo de `#inicio` (90). Ahora `body:has(> #inicio:not(.fuera)) #dialogo` lo sube a 100.
+- Botón «🏠 Empezar otra casa» en el menú con casa: pide la contraseña y llama a la RPC nueva `salir_hogar(p_usuario, p_clave)` (creada en Supabase el 28-nov desde el editor SQL): quita `hogar`/`yo` de la cuenta y, si en esa casa no queda nadie, borra el hogar (fotos y mensajes van en cascada) y sus `push_subs`.
+- En el cliente: `ctx.olvidarCasa()` corta la sincronización, borra todo el `localStorage` `hogar-*` salvo cuenta, idioma, sonido/volúmenes, música y dispositivo, bloquea `guardar()` (`window.__sinGuardar`) y recarga. La contraseña pasa por `sessionStorage` (`hogar-clave-tmp`, se borra al leerla) para poder crear casa nueva sin volver a escribirla.

@@ -4038,3 +4038,7 @@ textarea.carta-texto { font-family: 'Georgia', serif; line-height: 1.5; }
 .mj-exito small { display: block; text-align: center; font-size: 17px; font-weight: 800; margin-top: 4px; opacity: .8; }
 #minijuego.j3-tiembla { animation: j3-tiembla .35s; }
 .mj-exito { white-space: nowrap; text-align: center; }
+body:has(> #inicio:not(.fuera)) #dialogo { z-index: 100; }
+.ini-clave-otra { width: 100%; box-sizing: border-box; border: 2px solid var(--borde); border-radius: 14px; padding: 12px 14px; font: inherit; font-size: 16px; font-weight: 800; background: #fff; color: var(--texto); margin-top: 6px; }
+.ini-error-otra { margin-top: 8px; }
+.ini-otra { font-size: 12.5px; padding: 4px 0 0; align-self: center; opacity: .75; }

@@ -515,6 +515,7 @@ function pantalla(v) {
 }
 
 function guardar() {
+  if (window.__sinGuardar) return;
   if (visitando) {
     guardarPendiente = true;
     return;
@@ -2391,6 +2392,15 @@ const inicio = new Inicio({
   cerrarSesion() {
     sync.salir();
     for (const k of ['hogar-estado', 'hogar-fotos', 'hogar-diario', 'hogar-vistos', 'hogar-sync']) localStorage.removeItem(k);
+    location.reload();
+  },
+  olvidarCasa() {
+    window.__sinGuardar = true;
+    sync.salir();
+    const guardar = ['hogar-cuenta', 'hogar-idioma', 'hogar-lofi', 'hogar-avisos-modo', 'hogar-sonido', 'hogar-vol-efectos', 'hogar-vol-musica', 'hogar-dispositivo'];
+    for (const k of Object.keys(localStorage)) {
+      if (k.startsWith('hogar-') && !guardar.includes(k)) localStorage.removeItem(k);
+    }
     location.reload();
   }
 });

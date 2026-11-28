@@ -3130,5 +3130,12 @@ export default {
 "Arrastra el cristal nuevo hasta el marco":"Drag the new glass into the frame",
 "¡Tapada!":"Filled!",
 "¡Ha salido otra!":"Another one appeared!",
-"¡Arreglado!":"Fixed!"
+"¡Arreglado!":"Fixed!",
+"🏠 Empezar otra casa":"🏠 Start another home",
+"¿Empezar otra casa?":"Start another home?",
+"Sales de esta casa y empiezas de cero: luego podéis crear una nueva o unirte a la de tu pareja con su código. Si no queda nadie más en esta casa, se borra para siempre.":"You leave this home and start from scratch: then you can create a new one or join your partner's with their code. If nobody else is left in this home, it's deleted forever.",
+"Tu contraseña":"Your password",
+"Salir y empezar de cero":"Leave and start over",
+"Contraseña incorrecta":"Wrong password",
+"Escribe tu contraseña":"Type your password"
 };

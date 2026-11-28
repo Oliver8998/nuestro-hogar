@@ -93,6 +93,10 @@ export class Inicio {
     this.ctx = ctx;
     this.cuenta = JSON.parse(localStorage.getItem(CLAVE_CUENTA) || 'null');
     this.clave = null;
+    try {
+      this.clave = sessionStorage.getItem('hogar-clave-tmp');
+      sessionStorage.removeItem('hogar-clave-tmp');
+    } catch (e) {}
     this.capa = document.createElement('div');
     this.capa.id = 'inicio';
     document.body.appendChild(this.capa);
@@ -213,6 +217,7 @@ export class Inicio {
           <button class="primario grande latido" id="in-casa">▶ ¡A jugar!</button>
           <p class="inicio-error oculto"></p>
           <div class="ini-pie"><span>Código de la casa: <b>${escapar(c && c.hogar)}</b></span><button class="enlace" id="in-salir">Cerrar sesión</button></div>
+          <button class="enlace ini-otra" id="in-otra">🏠 Empezar otra casa</button>
         </div>`
     }[vista];
     let destino = this.capa.querySelector('.inicio-panel');
@@ -234,6 +239,7 @@ export class Inicio {
     if ($('#in-unirse')) $('#in-unirse').addEventListener('click', e => this.asignar(e.currentTarget, $('#in-codigo').value.trim().toUpperCase()));
     if ($('#in-casa')) $('#in-casa').addEventListener('click', e => this.entrarEnCasa(e.currentTarget));
     if ($('#in-salir')) $('#in-salir').addEventListener('click', () => this.cerrarSesion());
+    if ($('#in-otra')) $('#in-otra').addEventListener('click', () => this.otraCasa());
     this.capa.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => {
       if (e.key === 'Enter') {
         const b = this.capa.querySelector('.inicio-caja .primario');
@@ -345,6 +351,39 @@ export class Inicio {
     } finally {
       this.ocupado(b, false);
     }
+  }
+
+  otraCasa() {
+    this.ctx.sonido.tocar();
+    this.ctx.ui.dialogo({
+      titulo: '¿Empezar otra casa?',
+      texto: 'Sales de esta casa y empiezas de cero: luego podéis crear una nueva o unirte a la de tu pareja con su código. Si no queda nadie más en esta casa, se borra para siempre.',
+      html: `<input type="password" class="ini-clave-otra" placeholder="Tu contraseña" autocomplete="current-password"><p class="inicio-error ini-error-otra oculto"></p>`,
+      botones: [
+        { texto: 'Cancelar', tipo: 'secundario' },
+        {
+          texto: 'Salir y empezar de cero', tipo: 'rosa', mantener: true, accion: async caja => {
+            const clave = caja.querySelector('.ini-clave-otra').value;
+            const err = caja.querySelector('.ini-error-otra');
+            const fallo = t => { err.textContent = t; err.classList.remove('oculto'); this.ctx.sonido.error(); };
+            if (!clave) return fallo('Escribe tu contraseña');
+            try {
+              const r = await this.ctx.sync.rpc('salir_hogar', { p_usuario: this.cuenta.usuario, p_clave: clave });
+              if (r.error === 'clave') return fallo('Contraseña incorrecta');
+              if (r.error) return fallo('No se pudo, prueba otra vez');
+            } catch (e) {
+              return fallo('No hay conexión. Prueba otra vez.');
+            }
+            this.cuenta.hogar = null;
+            this.cuenta.yo = null;
+            this.guardarCuenta();
+            try { sessionStorage.setItem('hogar-clave-tmp', clave); } catch (e) {}
+            this.ctx.olvidarCasa();
+          }
+        }
+      ]
+    });
+    setTimeout(() => { const i = document.querySelector('.ini-clave-otra'); if (i) i.focus(); }, 250);
   }
 
   cerrarSesion() {
