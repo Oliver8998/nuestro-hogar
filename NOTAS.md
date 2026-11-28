@@ -808,3 +808,20 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Cerrar sesión no se veía: el diálogo (z-index 40) quedaba debajo de `#inicio` (90). Ahora `body:has(> #inicio:not(.fuera)) #dialogo` lo sube a 100.
 - Botón «🏠 Empezar otra casa» en el menú con casa: pide la contraseña y llama a la RPC nueva `salir_hogar(p_usuario, p_clave)` (creada en Supabase el 28-nov desde el editor SQL): quita `hogar`/`yo` de la cuenta y, si en esa casa no queda nadie, borra el hogar (fotos y mensajes van en cascada) y sus `push_subs`.
 - En el cliente: `ctx.olvidarCasa()` corta la sincronización, borra todo el `localStorage` `hogar-*` salvo cuenta, idioma, sonido/volúmenes, música y dispositivo, bloquea `guardar()` (`window.__sinGuardar`) y recarga. La contraseña pasa por `sessionStorage` (`hogar-clave-tmp`, se borra al leerla) para poder crear casa nueva sin volver a escribirla.
+
+## Botones, inventario y sincronización (v124)
+- **Zoom al tocar rápido (iPhone):** iOS ignora `user-scalable=no` y el doble toque hacía zoom y se comía el clic (p. ej. «Dar cambio» del cajero). Ahora `*, *::before, *::after { touch-action: manipulation; }` (las reglas con `touch-action` propio siguen mandando).
+- `juegos.info()` hace un destello al cambiar el texto y, si es un fallo («¡Le falta dinero!», «¡Ese ramo no es…!»), lo pone en rojo y sacude el juego, para que se note que el botón sí ha hecho algo.
+- `juegos.terminar` y `minijuegos.terminar` ya no ocultan la capa si en esos 250 ms se ha abierto otro juego.
+- Prueba automática de los 24 trabajos y los favores (`/tmp/rep/r46.py`): abre cada uno, toca botones y canvas al azar 3 s y apunta errores.
+- **Visitas:** tocar a la visita usa la caja del personaje con margen (`Box3.expandByScalar(0.18)`), así no se cuela la tabla levantada u otro desperfecto de detrás.
+- **Cocina a dúo:** botón «↩️ Quitar» para el chef y «↩️ Quitar el último» para el pinche (manda `quita` al chef, que es quien lleva el plato).
+- **Inventario:** rejilla de 4 columnas, 2 filas a la vista (186 px) y scroll vertical. `#inventario` tiene `touch-action: none` y el scroll lo hace `tocarRanura` a mano: arrastrar en vertical mueve la lista, y al sacar el dedo por encima del inventario (o arrastrar en horizontal, o si no hay scroll) empieza a arrastrar el objeto.
+- **Sincronización:**
+  - El fallo gordo: `sync.marcarCambio()` ponía `tEnvio = 0` en cada `guardar()`, y como `revisarProgreso` guarda cada pocos segundos, el móvil que estaba jugando casi nunca llegaba a enviar. Ahora solo se reinicia si no había nada pendiente (se envía como mucho 1,2 s después del primer cambio).
+  - Al traer cambios con algo local sin enviar (o al chocar versiones) ya no se pierde lo local: `aplicarRemoto` suma la diferencia de monedas, tickets e inventario respecto a `baseSync` (lo último que se envió o se recibió). Probado con Supabase falso: los dos añaden cosas a la vez y se quedan las de los dos.
+  - Al entrar con la casa ya conectada se fuerza un envío para subir lo que se quedara sin mandar.
+  - Los pedidos (`entregas`) van en la instantánea: los paquetes llegan a los dos móviles y, cuando uno lo abre, desaparece en el otro (`entregas.fusionar` / `marcarVistos`).
+  - Las visitas (mamá, vecinos…) avisan también en el otro móvil (`vida.visitaRemota`).
+  - Los golpes del vecino de abajo se mandan por el canal en directo (`golpes`).
+  - Los eventos especiales de la calle (policía, ambulancia, persecución, perro y gato, globo) ya no van al azar en cada móvil: cada minuto se decide con una semilla `codigo-minuto` (`azarSemilla` en calle.js), así los dos ven el mismo evento a la vez.

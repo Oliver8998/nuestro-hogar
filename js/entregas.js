@@ -98,6 +98,19 @@ export class Entregas {
     }
   }
 
+  fusionar(lista) {
+    const remotos = new Set((lista || []).map(d => d.id));
+    const vistos = this.vistos || new Set();
+    for (const p of [...this.pedidos]) if (!remotos.has(p.id) && vistos.has(p.id)) this.abrir(p);
+    const nuevos = (lista || []).filter(d => !this.pedidos.some(p => p.id === d.id) && !vistos.has(d.id));
+    if (nuevos.length) this.cargar(nuevos);
+    this.vistos = new Set([...remotos, ...this.pedidos.map(p => p.id)]);
+  }
+
+  marcarVistos(lista) {
+    this.vistos = new Set([...(this.vistos || []), ...(lista || []).map(d => d.id)]);
+  }
+
   serializar() {
     return this.pedidos.map(p => ({ id: p.id, items: p.items, llega: p.llega, estado: p.estado }));
   }

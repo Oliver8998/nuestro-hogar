@@ -594,11 +594,11 @@ export class Calle {
     for (const m of [this.mCuerpo, this.mCristal, this.mRuedas, this.mFaros, this.mPilotos, this.mTaxi]) m.instanceMatrix.needsUpdate = true;
   }
 
-  especial() {
+  especial(r = Math.random) {
     const tipos = ['policia', 'policia', 'ambulancia', 'persecucion', 'persecucion', 'perroGato', 'globo'];
-    const tipo = tipos[Math.floor(Math.random() * tipos.length)];
-    const horiz = Math.random() < 0.5;
-    const sentido = Math.random() < 0.5 ? 1 : -1;
+    const tipo = tipos[Math.floor(r() * tipos.length)];
+    const horiz = r() < 0.5;
+    const sentido = r() < 0.5 ? 1 : -1;
     const R = this.R;
     const e = { tipo, t: 0, objs: [] };
     if (tipo === 'policia' || tipo === 'ambulancia') {
@@ -608,9 +608,9 @@ export class Calle {
       e.coche = { g, horiz, sentido, s: -75 * sentido, carril: (horiz ? this.zC : this.xC) + sentido * 1.7 * (horiz ? 1 : -1), v: tipo === 'policia' ? 17 : 13 };
       g.rotation.y = horiz ? (sentido > 0 ? 0 : Math.PI) : (sentido > 0 ? -Math.PI / 2 : Math.PI / 2);
     } else if (tipo === 'persecucion' || tipo === 'perroGato') {
-      const lado = Math.random() < 0.5 ? 1 : -1;
-      const a = tipo === 'persecucion' ? crearPersonaje(['amigos', 'mateo'][Math.floor(Math.random() * 2)]) : envolver(mascotaSuelta('gato', 'run'));
-      const b = tipo === 'persecucion' ? crearPersonaje(['mama', 'lola', 'ramon'][Math.floor(Math.random() * 3)]) : envolver(mascotaSuelta('perro', 'run'));
+      const lado = r() < 0.5 ? 1 : -1;
+      const a = tipo === 'persecucion' ? crearPersonaje(['amigos', 'mateo'][Math.floor(r() * 2)]) : envolver(mascotaSuelta('gato', 'run'));
+      const b = tipo === 'persecucion' ? crearPersonaje(['mama', 'lola', 'ramon'][Math.floor(r() * 3)]) : envolver(mascotaSuelta('perro', 'run'));
       if (!a || !b) return;
       if (tipo === 'persecucion') {
         a.scale.setScalar(1.25);
@@ -628,7 +628,7 @@ export class Calle {
       e.corredores = [a, b];
     } else if (tipo === 'globo') {
       const g = new THREE.Group();
-      const bola = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), mat([0xe05656, 0xf2d06b, 0x5a8fd6][Math.floor(Math.random() * 3)], { roughness: 0.3 }));
+      const bola = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), mat([0xe05656, 0xf2d06b, 0x5a8fd6][Math.floor(r() * 3)], { roughness: 0.3 }));
       bola.scale.y = 1.2;
       const hilo = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.8, 4), mat(0xffffff));
       hilo.position.y = -0.62;
@@ -644,11 +644,14 @@ export class Calle {
   actualizarEspecial(dt) {
     const e = this.especialActual;
     if (!e) {
-      this.tEspecial = (this.tEspecial ?? 15) - dt;
-      if (this.tEspecial <= 0) {
-        this.tEspecial = 30 + Math.random() * 45;
-        this.especial();
-      }
+      const ahora = Date.now();
+      const slot = Math.floor(ahora / 60000);
+      if (slot === this.ultimoSlot) return;
+      const r = azarSemilla(`${globalThis.semillaCalle || 'casa'}-${slot}`);
+      if (r() > 0.7) { this.ultimoSlot = slot; return; }
+      if (ahora - slot * 60000 < r() * 25000) return;
+      this.ultimoSlot = slot;
+      this.especial(r);
       return;
     }
     e.t += dt;
@@ -828,4 +831,19 @@ export class Calle {
       B.espera = 12 + Math.random() * 25;
     }
   }
+}
+
+function azarSemilla(texto) {
+  let h = 1779033703 ^ texto.length;
+  for (let i = 0; i < texto.length; i++) {
+    h = Math.imul(h ^ texto.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  let a = h >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }

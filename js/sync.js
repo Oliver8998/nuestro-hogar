@@ -139,8 +139,8 @@ export class Sync {
 
   marcarCambio() {
     if (!this.activo || this.aplicando) return;
+    if (!this.pendiente) this.tEnvio = 0;
     this.pendiente = true;
-    this.tEnvio = 0;
   }
 
   async enviar() {
@@ -158,6 +158,7 @@ export class Sync {
       if (filas && filas.length) {
         this.version = nueva;
         this.guardarConf();
+        if (this.ev.enviado) this.ev.enviado(datos);
         if (this.enDirecto && this.canal) this.canal.send({ type: 'broadcast', event: 'cambio', payload: { v: nueva, de: this.yo } });
       } else {
         await this.traer(true);
@@ -180,7 +181,7 @@ export class Sync {
         if (f.autor !== this.dispositivo) {
           this.aplicando = true;
           try {
-            this.ev.aplicar(f.datos, conflicto);
+            this.ev.aplicar(f.datos, conflicto || this.pendiente);
           } finally {
             this.aplicando = false;
           }

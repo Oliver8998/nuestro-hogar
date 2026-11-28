@@ -501,9 +501,18 @@ const JUEGOS = {
       j.cuerpo.innerHTML = `<div class="t2 t2-cocina2"><div class="t2-marcador"></div>
         <div class="co2-comanda"></div>
         <div class="co2-mesa"><div class="co2-plato"></div></div>
-        <div class="co2-botones"><button class="co2-tirar">🗑️ Tirar</button><button class="co2-servir primario">🛎️ ¡Servir!</button></div></div>`;
+        <div class="co2-botones"><button class="co2-quitar">↩️ Quitar</button><button class="co2-tirar">🗑️ Tirar</button><button class="co2-servir primario">🛎️ ¡Servir!</button></div></div>`;
       pintarReceta();
       pintarPlato();
+      const quitar = () => {
+        if (!st.plato.length) return;
+        st.plato.pop();
+        api.sonido.pop();
+        pintarPlato();
+        pintarReceta();
+        difundir();
+      };
+      j.cuerpo.querySelector('.co2-quitar').addEventListener('click', quitar);
       j.cuerpo.querySelector('.co2-tirar').addEventListener('click', () => {
         st.plato = [];
         api.sonido.error();
@@ -535,6 +544,7 @@ const JUEGOS = {
         st.ok = undefined;
       });
       api.escuchar(d => {
+        if (d.k === 'quita') quitar();
         if (d.k === 'pon' && st.plato.length < 7) {
           st.plato.push(d.ing);
           api.sonido.tic && api.sonido.tic();
@@ -549,7 +559,13 @@ const JUEGOS = {
       j.cuerpo.innerHTML = `<div class="t2 t2-cocina2"><div class="t2-marcador"></div>
         <div class="co2-grito"></div>
         <div class="co2-mesa"><div class="co2-plato"></div></div>
-        <div class="co2-despensa"></div></div>`;
+        <div class="co2-despensa"></div>
+        <div class="co2-botones"><button class="co2-quitar">↩️ Quitar el último</button></div></div>`;
+      j.cuerpo.querySelector('.co2-quitar').addEventListener('click', () => {
+        if (!st.plato || !st.plato.length) return;
+        api.mandar('quita', {});
+        api.sonido.pop();
+      });
       const pintarDespensa = () => {
         const orden = barajar(INGREDIENTES.slice(), r);
         const el = j.cuerpo.querySelector('.co2-despensa');

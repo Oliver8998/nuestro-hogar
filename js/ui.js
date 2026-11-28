@@ -856,6 +856,10 @@ export class UI {
     const x0 = e.clientX;
     const y0 = e.clientY;
     let arrastrando = false;
+    let desplazando = false;
+    const lista = ranura.closest('#inventario');
+    const st0 = lista ? lista.scrollTop : 0;
+    const desplazable = lista && lista.scrollHeight > lista.clientHeight + 4;
     this.ev.alPrimerToque();
 
     const mover = ev => {
@@ -863,7 +867,16 @@ export class UI {
       const dx = ev.clientX - x0;
       const dy = ev.clientY - y0;
       if (!arrastrando) {
-        if (Math.hypot(dx, dy) < 8 || info.mascota) return;
+        if (Math.hypot(dx, dy) < 8 && !desplazando) return;
+        if (desplazable && (desplazando || Math.abs(dy) > Math.abs(dx))) {
+          const arriba = lista.getBoundingClientRect().top;
+          if (ev.clientY > arriba - 6 || info.mascota) {
+            desplazando = true;
+            lista.scrollTop = st0 - dy;
+            return;
+          }
+        }
+        if (info.mascota) return;
         arrastrando = true;
         try { ranura.setPointerCapture(id); } catch (err) {}
         ranura.classList.add('levantada');
@@ -888,7 +901,7 @@ export class UI {
         this.ocultarFantasma();
         const cancelar = ev.type === 'pointercancel' || this.sobreBarra(ev.clientY);
         this.ev.alSoltarArrastre(ev.clientX, ev.clientY - DESPLAZAMIENTO, cancelar);
-      } else if (ev.type === 'pointerup' && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 10) {
+      } else if (ev.type === 'pointerup' && !desplazando && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 10) {
         this.ev.alTocarItem(item, info);
       }
     };

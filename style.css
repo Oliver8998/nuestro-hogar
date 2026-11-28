@@ -23,6 +23,7 @@
   -webkit-touch-callout: none;
 }
 
+*, *::before, *::after { touch-action: manipulation; }
 html, body {
   width: 100%;
   height: 100%;
@@ -3859,8 +3860,8 @@ textarea.carta-texto { font-family: 'Georgia', serif; line-height: 1.5; }
 .menu-uso b { display: block; font-size: 13px; font-weight: 900; }
 .menu-uso small { display: block; font-size: 11.5px; font-weight: 700; color: var(--suave); margin-top: 2px; }
 
-#inventario { height: 92px; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 74px; grid-template-rows: 86px; grid-auto-rows: 86px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; padding: 2px 4px; }
-#inventario .vacio { grid-column: auto; grid-row: 1; width: calc(100vw - 40px); align-self: center; }
+#inventario { height: 186px; grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 86px; gap: 8px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: none; padding: 2px 4px 4px; }
+#inventario .vacio { grid-column: 1 / -1; grid-row: auto; width: auto; align-self: center; }
 
 .fila-camara { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; pointer-events: auto; }
 .boton-camara { width: 42px; height: 42px; border-radius: 50%; border: none; background: rgba(255, 252, 247, .95); box-shadow: 0 3px 10px rgba(59, 47, 38, .14); font-size: 20px; display: grid; place-items: center; padding: 0; }
@@ -4042,3 +4043,9 @@ body:has(> #inicio:not(.fuera)) #dialogo { z-index: 100; }
 .ini-clave-otra { width: 100%; box-sizing: border-box; border: 2px solid var(--borde); border-radius: 14px; padding: 12px 14px; font: inherit; font-size: 16px; font-weight: 800; background: #fff; color: var(--texto); margin-top: 6px; }
 .ini-error-otra { margin-top: 8px; }
 .ini-otra { font-size: 12.5px; padding: 4px 0 0; align-self: center; opacity: .75; }
+.co2-botones:has(> :nth-child(3)) { grid-template-columns: 1fr 1fr 1.6fr; }
+.co2-botones:has(> :only-child) { grid-template-columns: 1fr; }
+.jg-info-nuevo { animation: jg-info .5s ease-out; }
+.jg-info-mal { animation: jg-info-mal .6s ease-out; }
+@keyframes jg-info { 0% { transform: scale(1.08); background: rgba(255,213,79,.35); } 100% { transform: none; } }
+@keyframes jg-info-mal { 0% { transform: scale(1.1); color: #d9534f; } 20% { transform: translateX(-6px) scale(1.08); } 40% { transform: translateX(6px) scale(1.05); } 70% { color: #d9534f; } 100% { transform: none; } }

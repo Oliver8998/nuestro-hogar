@@ -63,7 +63,19 @@ export class Juegos {
   }
 
   info(texto) {
-    this.capa.querySelector('.jg-info').textContent = texto;
+    const el = this.capa.querySelector('.jg-info');
+    const antes = el.textContent;
+    el.textContent = texto;
+    if (texto && antes && texto !== antes && this.capa.classList.contains('abierto') && !this.cuerpo.querySelector('.jg-final')) {
+      const malo = /¡(Le |Ese |Eso |Te |Ojo|Cuidado|No )|no es|falta|de más|mal/i.test(texto);
+      el.classList.remove('jg-info-nuevo', 'jg-info-mal');
+      void el.offsetWidth;
+      el.classList.add(malo ? 'jg-info-mal' : 'jg-info-nuevo');
+      if (malo) {
+        const c = this.cuerpo.firstElementChild;
+        if (c) { c.classList.remove('j3-tiembla'); void c.offsetWidth; c.classList.add('j3-tiembla'); }
+      }
+    }
   }
 
   tiempo(k) {
@@ -161,7 +173,7 @@ export class Juegos {
     clearInterval(this.reloj);
     this.reloj = null;
     this.capa.classList.remove('abierto');
-    setTimeout(() => this.capa.classList.add('oculto'), 250);
+    setTimeout(() => { if (!this.resolver) this.capa.classList.add('oculto'); }, 250);
     if (this.resolver) this.resolver(resultado);
     this.resolver = null;
   }

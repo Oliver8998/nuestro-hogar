@@ -344,7 +344,8 @@ function instantanea() {
     inventario: inventario.serializar(),
     sala: sala.estado(),
     mascotas: mascotas.serializar(),
-    suciedad: suciedad.serializar()
+    suciedad: suciedad.serializar(),
+    pedidos: entregas.serializar()
   };
 }
 
@@ -386,6 +387,16 @@ function sincronizarMuebles(lista) {
   return cambiados;
 }
 
+let baseSync = null;
+function basePara(d) {
+  return { monedas: d.estado.monedas || 0, tickets: d.estado.tickets || 0, inv: (d.inventario || []).map(i => ({ ...i })) };
+}
+
+function golpesVecino() {
+  for (let k = 0; k < 3; k++) sonido.tono(70, k * 0.28, 0.18, { tipo: 'sine', hasta: 40, volumen: 0.3 });
+  ui.aviso('🔨 ¡Pom, pom, pom! El vecino de abajo golpea el techo: ¡que son horas!');
+}
+
 function aplicarRemoto(datos, conflicto = false, inicial = false) {
   if (!datos || !datos.estado) return;
   if (visitando) {
@@ -396,8 +407,13 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
   const otroYo = sync && sync.activo ? 1 - sync.yo : null;
   const animoAntes = otroYo !== null && estado.animo && estado.animo[otroYo] ? estado.animo[otroYo].t : 0;
   const actividadAntes = (estado.actividad || []).length ? estado.actividad[estado.actividad.length - 1].t : 0;
+  const visitaAntes = estado.visita ? `${estado.visita.quien}-${estado.visita.ev}` : null;
+  const baseAntes = baseSync;
+  const locales = conflicto && baseAntes ? { monedas: estado.monedas - baseAntes.monedas, tickets: (estado.tickets || 0) - baseAntes.tickets, inv: inventario.serializar() } : null;
   for (const [k, v] of Object.entries(datos.estado)) if (!LOCALES.includes(k)) estado[k] = v;
   migrarTam(estado, datos.estado.tamV);
+  const visitaAhora = estado.visita ? `${estado.visita.quien}-${estado.visita.ev}` : null;
+  if (visitaAhora !== visitaAntes) setTimeout(() => (visitaAhora && !inicial ? vida.visitaRemota() : vida.quitarVisitante()), 0);
   if (!inicial && otroYo !== null) {
     const nuevas = (estado.actividad || []).filter(a => a.de === otroYo && a.t > actividadAntes && Date.now() - a.t < 180000).slice(-2);
     const otro = (estado.pareja && estado.pareja.nombres && estado.pareja.nombres[otroYo]) || 'Tu pareja';
@@ -421,6 +437,22 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
   if (habR && (estado.habActual || 0) !== 0) sala.pintarParedes(habR.paredes, enPiso() ? null : CASAS[nivelCasa()].pared);
   if (nivelAntes !== nivelCasa()) aplicarEstiloCasa();
   inventario.cargar(datos.inventario);
+  if (locales) {
+    estado.monedas = Math.max(0, estado.monedas + locales.monedas);
+    estado.tickets = Math.max(0, (estado.tickets || 0) + locales.tickets);
+    const clave = i => `${i.id}|${i.color ?? ''}`;
+    const base = new Map(baseAntes.inv.map(i => [clave(i), i.cantidad]));
+    const mio = new Map(locales.inv.map(i => [clave(i), i]));
+    for (const k of new Set([...base.keys(), ...mio.keys()])) {
+      const delta = (mio.get(k) ? mio.get(k).cantidad : 0) - (base.get(k) || 0);
+      if (!delta) continue;
+      const [id, color] = k.split('|');
+      const col = color === '' ? null : Number.isNaN(+color) ? color : +color;
+      if (delta > 0) inventario.anadir(id, col, delta);
+      else for (let i = 0; i < -delta; i++) inventario.quitar(id, col);
+    }
+  }
+  if (datos.pedidos && !enPiso()) entregas.fusionar(datos.pedidos);
   ui.pintarInventario(inventario);
   if (datos.sala) sala.restaurar(datos.sala);
   mascotas.sincronizar(datos.mascotas || []);
@@ -432,6 +464,7 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
   mas.montarCartel();
   refrescarHud();
   guardar();
+  baseSync = basePara(datos);
   if (!inicial && cambios.length) {
     const c = cambios[cambios.length - 1];
     const verbo = { mover: 'ha movido', poner: 'ha puesto', quitar: 'ha quitado' }[c.tipo];
@@ -597,8 +630,8 @@ function vecinosReaccionan(dt) {
   else tMusica = Math.max(0, tMusica - 5);
   if (tMusica >= 60 && !golpesNoche && !dialogoAbierto() && !UI.ocupado()) {
     golpesNoche = true;
-    for (let k = 0; k < 3; k++) sonido.tono(70, k * 0.28, 0.18, { tipo: 'sine', hasta: 40, volumen: 0.3 });
-    ui.aviso('🔨 ¡Pom, pom, pom! El vecino de abajo golpea el techo: ¡que son horas!');
+    golpesVecino();
+    if (sync && sync.activo) sync.emitir('golpes', {});
   }
   const p = patioActual();
   sala.ponerClimaPatio && sala.ponerClimaPatio(ambiente.clima);
@@ -2225,6 +2258,7 @@ function animarToques(dt) {
 
 sync = new Sync({
   instantanea,
+  enviado: d => { baseSync = basePara(d); entregas.marcarVistos(d.pedidos); },
   aplicar: (datos, conflicto) => aplicarRemoto(datos, conflicto),
   mensaje: m => {
     if (m.tipo === 'reaccion' && m.datos && Date.now() - Date.parse(m.creado) < 60000) mostrarReaccion(m.datos.emoji, m.datos.de);
@@ -2237,6 +2271,7 @@ sync = new Sync({
     if (evento === 'reaccion') mostrarReaccion(datos.emoji, datos.de);
     if (evento === 'toque') marcaToque(datos.x, datos.z, datos.de);
     if (evento === 'buenasnoches') pareja2.recibirBuenasNoches(datos.de);
+    if (evento === 'golpes' && !UI.ocupado()) golpesVecino();
   }
 });
 
@@ -2379,6 +2414,7 @@ const inicio = new Inicio({
       sync.conf.yo = yo;
       sync.guardarConf();
       await sync.traer();
+      sync.marcarCambio();
     }
     ponerMiNombre(nombre, yo);
     turnoGenerador();
@@ -3401,6 +3437,7 @@ renderer.setAnimationLoop(() => {
   social.actualizar(dt);
   sorpresas.actualizar(dt);
   lofi.actualizar(ambiente.hora, !!usos.musica || !!social.fiesta);
+  globalThis.semillaCalle = (sync && sync.codigo) || 'solo';
   gestor.actualizar(dt);
   interacciones.actualizar(dt);
   mascotas.actualizar(dt);

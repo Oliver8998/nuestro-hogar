@@ -156,6 +156,19 @@ export class Vida {
     this.ctx.chip();
   }
 
+  visitaRemota() {
+    const v = this.estado.visita;
+    if (!v || !VISITANTES[v.quien]) {
+      this.quitarVisitante();
+      return;
+    }
+    if ((this.estado.habActual || 0) === 0) this.ponerVisitante(v.quien);
+    const ev = EVENTOS[v.ev] ? v.ev : 'saludo';
+    this.ctx.sonido.mascota();
+    this.ctx.ui.aviso(`${EVENTOS[ev].aviso(VISITANTES[v.quien].nombre)}${ev === 'saludo' ? '' : ' · Tocadle'}`);
+    this.ctx.chip();
+  }
+
   terminarVisita() {
     this.estado.visita = null;
     this.quitarVisitante();
@@ -293,7 +306,10 @@ export class Vida {
   }
 
   tocable(rayo) {
-    if (this.visitante && this.estado.visita && rayo.intersectObject(this.visitante, true).length) return () => this.atenderVisita();
+    if (this.visitante && this.estado.visita) {
+      const caja = new THREE.Box3().setFromObject(this.visitante).expandByScalar(0.18);
+      if (rayo.ray.intersectsBox(caja) || rayo.intersectObject(this.visitante, true).length) return () => this.atenderVisita();
+    }
     const a = this.estado.averia;
     if (a) {
       for (const o of [this.gotera, this.cuadroLuz]) {
