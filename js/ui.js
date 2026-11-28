@@ -498,7 +498,7 @@ export class UI {
       html: `<p class="adopta-texto">${e.texto}</p><div class="adopta-rasgos">${rasgos.map(t => `<span>${t}</span>`).join('')}</div>
         <p class="adopta-nota">Cada mascota llega con su propia personalidad: dormilona, traviesa, glotona, cariñosa o juguetona.</p>`,
       botones: exclusivo
-        ? [{ texto: '🎡 Solo sale en la ruleta', tipo: 'secundario' }]
+        ? [{ texto: '🎰 Solo sale en la ruleta', tipo: 'secundario' }]
         : [{ texto: 'Ahora no', tipo: 'secundario' }, { texto: puede ? `🐾 Adoptar · 🪙 ${e.precio}` : `Faltan 🪙 ${e.precio - this.monedasActual}`, tipo: puede ? 'primario' : 'secundario', accion: () => puede && this.ev.alAdoptar(id) }]
     });
   }
@@ -544,7 +544,7 @@ export class UI {
           <span class="adopta-foto">${this.img(this.mini.mascota(id))}</span>
           <b>${e.nombre}</b>
           <small>${rasgo}</small>
-          <span class="adopta-precio ${e.exclusivo ? 'ruleta' : e.precio > this.monedasActual ? 'caro' : ''}">${e.exclusivo ? '🎡 Ruleta' : `🪙 ${e.precio}`}</span>
+          <span class="adopta-precio ${e.exclusivo ? 'ruleta' : e.precio > this.monedasActual ? 'caro' : ''}">${e.exclusivo ? '🎰 Ruleta' : `🪙 ${e.precio}`}</span>
         </button>`;
       }).join('');
       rejilla.querySelectorAll('.adopta-filtros button').forEach(b => b.addEventListener('click', () => {

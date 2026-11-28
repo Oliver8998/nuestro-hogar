@@ -9,7 +9,7 @@ import { UI } from './ui.js';
 import { Miniaturas } from './miniaturas.js';
 import { GestorMascotas, ESPECIES, PERSONALIDADES, ACCESORIOS } from './mascotas.js';
 import { infoItem, precioVenta, RAREZAS } from './catalogo.js';
-import { elegirSegmento, resolverPremio, COSTE_TIRADA, PIEZAS_PREMIO } from './ruleta.js';
+import { elegirSegmento, resolverPremio, COSTE_TIRADA, PIEZAS_PREMIO, ICONO_RULETA } from './ruleta.js';
 import { sonido } from './sonido.js';
 import { Entregas } from './entregas.js';
 import { Suciedad, TIPOS as TIPOS_SUCIEDAD } from './suciedad.js';
@@ -415,7 +415,7 @@ function actividadActual() {
   const hoja = ui.hojaAbierta;
   if (hoja === 'tienda') return '🛒 En la tienda';
   if (hoja === 'refugio') return '🐾 En el refugio de animales';
-  if (hoja === 'ruleta') return '🎡 En la ruleta';
+  if (hoja === 'ruleta') return '🎰 En la ruleta';
   if (hoja === 'misiones') return '📋 Mirando las misiones';
   if (hoja === 'hoja-gen') return `📱 ${(document.getElementById('gen-titulo') || {}).textContent || 'En los menús'}`;
   if (!document.getElementById('barra').classList.contains('cerrado')) return '🛋️ Decorando';
@@ -752,7 +752,7 @@ let tPolvo = 0;
 const habiaPartida = cargar();
 let terminada = sala.progreso().hechos >= sala.progreso().total;
 
-const TEXTO_EMOJI = { '💼': 'Teletrabajo', '📞': 'Encargo', '❄️': 'Nevada', '🐾': 'Mascotas', '🎓': 'Mascotas', '🦴': 'Mascotas', '👕': 'Colada', '🍅': 'Cosecha del huerto', '🎡': 'Ruleta', '🏆': 'Logro', '🎁': 'Regalo', '⭐': 'Misión', '📋': 'Misión' };
+const TEXTO_EMOJI = { '💼': 'Teletrabajo', '📞': 'Encargo', '❄️': 'Nevada', '🐾': 'Mascotas', '🎓': 'Mascotas', '🦴': 'Mascotas', '👕': 'Colada', '🍅': 'Cosecha del huerto', '🎰': 'Ruleta', '🏆': 'Logro', '🎁': 'Regalo', '⭐': 'Misión', '📋': 'Misión' };
 let pistaMov = null;
 function pista(i, x) {
   pistaMov = { i, x, t: Date.now() };
@@ -1360,7 +1360,7 @@ const ui = new UI(miniaturas, {
     else if (estado.tickets > 0) estado.tickets--;
     else if (estado.monedas >= COSTE_TIRADA) {
       estado.monedas -= COSTE_TIRADA;
-      pista('🎡', 'Ruleta');
+      pista('🎰', 'Ruleta');
     }
     else {
       sonido.error();
@@ -2212,7 +2212,7 @@ function datosMisiones() {
       detalle: `Reforma ${Math.round(p.partes.reforma * 100)}% · Limpieza ${Math.round(p.partes.limpieza * 100)}% · Muebles ${c.numMuebles()}/${ev.objetivoMuebles}`
     };
   }
-  const iconos = { limpiar: '🧹', colocar: '🛋️', pedido: '📦', ruleta: '🎡', paquete: '🎁', mimos: '💕', comer: '🍖', jugar: '🎾', caca: '💩' };
+  const iconos = { limpiar: '🧹', colocar: '🛋️', pedido: '📦', ruleta: '🎰', paquete: '🎁', mimos: '💕', comer: '🍖', jugar: '🎾', caca: '💩' };
   const diarias = estado.diarias.lista.map(d => {
     const info = infoDiaria(d.id);
     const lista = d.progreso >= info.meta;
@@ -2768,7 +2768,7 @@ function abrirObjetivos() {
     { id: 'sueno', icono: '🏡', texto: 'La casa de vuestros sueños', sub: estado.sueno && estado.sueno.final ? '¡Conseguida! Libro de recuerdos' : `${sueno.porcentaje()} % · ${sueno.completas()} de 8 sueños`, accion: () => sueno.abrir(() => abrirObjetivos()) },
     { id: 'pase', icono: '🗓️', texto: 'Pase del mes', sub: `${economia.pase().reclamados.length} de 10 tareas`, insignia: economia.pendientesPase() || null, accion: () => economia.abrirPase() },
     { id: 'logros', icono: '🏆', texto: 'Logros', sub: `${(estado.logros || []).length} de ${LOGROS.length}`, accion: abrirLogros },
-    { id: 'ruleta', icono: '🎡', texto: 'Ruleta', sub: ui.ruletaGratis ? '¡Tirada gratis hoy!' : `${estado.tickets || 0} tickets`, insignia: ui.ruletaGratis ? '!' : null, accion: () => { ui.cerrarHojas(); setTimeout(() => ui.abrirRuleta(), 200); } },
+    { id: 'ruleta', icono: ICONO_RULETA, texto: 'Ruleta', sub: ui.ruletaGratis ? '¡Tirada gratis hoy!' : `${estado.tickets || 0} tickets`, insignia: ui.ruletaGratis ? '!' : null, accion: () => { ui.cerrarHojas(); setTimeout(() => ui.abrirRuleta(), 200); } },
     { id: 'album', icono: '📒', texto: 'Álbum y colecciones', sub: `${album.cuantas()} de ${album.total()} pegatinas · ${(estado.colecciones || []).length}/${COLECCIONES.length} colecciones`, insignia: album.pendientes() || ((estado.album && estado.album.nuevas.length) ? '!' : null), accion: () => album.abrir(() => abrirObjetivos()) }
   ]);
 }
@@ -2781,7 +2781,7 @@ window.extrasMenu = () => {
   const h = estado.historia || 0;
   const tieneCocina = gestor.muebles.some(m => m.userData.def.id === 'cocina') || (estado.habs || []).some(x => (x.muebles || []).some(d => d.id === 'cocina'));
   return [
-    { id: 'ruleta', icono: '🎡', texto: 'Ruleta', sub: ui.ruletaGratis ? '¡Tenéis una tirada gratis hoy!' : estado.tickets > 0 ? `Tenéis ${estado.tickets} ticket${estado.tickets > 1 ? 's' : ''} para tirar` : `Tirad por 🪙 ${COSTE_TIRADA} y probad suerte`, insignia: ui.ruletaGratis || estado.tickets > 0 ? '!' : null, accion: () => { ui.cerrarHojas(); setTimeout(() => ui.abrirRuleta(), 200); } },
+    { id: 'ruleta', icono: ICONO_RULETA, texto: 'Ruleta', sub: ui.ruletaGratis ? '¡Tenéis una tirada gratis hoy!' : estado.tickets > 0 ? `Tenéis ${estado.tickets} ticket${estado.tickets > 1 ? 's' : ''} para tirar` : `Tirad por 🪙 ${COSTE_TIRADA} y probad suerte`, insignia: ui.ruletaGratis || estado.tickets > 0 ? '!' : null, accion: () => { ui.cerrarHojas(); setTimeout(() => ui.abrirRuleta(), 200); } },
     { id: 'mascotas', icono: '🐾', texto: 'Vuestras mascotas', sub: mascotas.lista.length ? `${mascotas.lista.length} en casa · cómo están` : 'Adoptad una en el mostrador de Pilar', accion: () => ui.abrirRefugio() },
     { id: 'objetivos', icono: '🏆', texto: 'Objetivos', sub: 'Pase del mes, logros y colecciones', insignia: economia.pendientesPase() || null, accion: abrirObjetivos },
     { id: 'casas', icono: '🏗️', texto: 'Obras', sub: subObras(), accion: () => abrirObras(() => mas.abrir()) },
