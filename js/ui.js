@@ -11,6 +11,7 @@ const DESPLAZAMIENTO = 70;
 
 const CATEGORIAS = [
   { id: 'mostrador', nombre: 'Mostrador', icono: '🏪' },
+  { id: 'catalogo', nombre: 'Catálogo', icono: '📖' },
   { id: 'reparar', nombre: 'Reparar', icono: '🧰' },
   { id: 'basicos', nombre: 'Básicos', icono: '🧴' },
   { id: 'temporada', nombre: 'Temporada', icono: '🎁' },
@@ -243,6 +244,13 @@ export class UI {
       }
       return entradas;
     }
+    if (this.categoria === 'catalogo') {
+      const orden = ['muebles', 'deco', 'exterior', 'mascotas'];
+      const lista = CATALOGO.filter(d => d.enTienda !== false && !d.temporada && !d.exclusivo && d.precio > 0);
+      lista.sort((a, b) => (orden.indexOf(a.categoria) - orden.indexOf(b.categoria)) || a.precio - b.precio);
+      for (const d of lista) entradas.push({ info: infoItem(d.id), precio: d.precio, oferta: false, catalogo: true });
+      return entradas;
+    }
     if (this.categoria === 'mercadillo') {
       for (const x of (this.ev.alMercadillo ? this.ev.alMercadillo() : [])) entradas.push({ info: infoItem(x.id), precio: x.precio, oferta: false, mercadillo: true });
       return entradas;
@@ -272,6 +280,10 @@ export class UI {
     const rot = this.$('tienda-rotacion');
     rot.classList.toggle('oculto', !mostrador);
     if (mostrador) rot.textContent = `🔄 Productos nuevos en ${this.mostradorInfo.cambia}`;
+    if (this.categoria === 'catalogo') {
+      rot.classList.remove('oculto');
+      rot.textContent = '📖 Todo lo que puede salir en el mostrador. Marcad con 🤍 lo que queráis.';
+    }
     this.entradas.forEach((entrada, i) => {
       const b = document.createElement('button');
       b.className = `item-lista${entrada.mascota ? ' es-mascota' : ''}${entrada.vendida ? ' vendida' : ''}`;
@@ -330,6 +342,10 @@ export class UI {
       return;
     }
     const chips = [];
+    if (this.sel.catalogo) {
+      chips.push('<span class="chip oferta">🏪 Solo se compra cuando sale en el mostrador</span>');
+      if (this.puedeItem && !this.puedeItem(info)) chips.push(`<span class="chip">🔒 Desde el nivel ${info.nivel}</span>`);
+    }
     if (oferta) chips.push(`<span class="chip oferta">Oferta · antes ${info.precio}</span>`);
     if (this.sel.mercadillo) chips.push(`<span class="chip oferta">🧺 Mercadillo del finde</span>`);
     if (info.tipo === 'mueble') {
@@ -403,6 +419,17 @@ export class UI {
     if (!this.sel) return;
     const total = this.sel.precio * this.sel.cantidad;
     const boton = this.$('det-comprar');
+    if (this.sel.catalogo) {
+      boton.innerHTML = '🏪 Sale a veces en el mostrador';
+      boton.disabled = true;
+      ['det-regalar', 'det-proponer'].forEach(id => this.$(id).classList.add('oculto'));
+      this.$('det-desear').classList.toggle('oculto', this.sel.info.tipo !== 'mueble');
+      this.$('det-desear').textContent = this.ev.alEsDeseo && this.ev.alEsDeseo(this.sel.info.id) ? '❤️' : '🤍';
+      const nc = !this.sel.mascota && this.inventario ? this.inventario.cantidad(this.sel.info.id) : 0;
+      this.$('det-tienes').textContent = `Tienes ${nc}`;
+      this.$('det-tienes').classList.toggle('oculto', !nc);
+      return;
+    }
     if (this.sel.mascota) {
       boton.innerHTML = this.sel.vendida ? '💕 Ya tiene casa' : `🐾 Adoptar · 🪙 ${this.sel.precio}`;
       boton.disabled = this.sel.vendida || this.sel.precio > this.monedasActual;

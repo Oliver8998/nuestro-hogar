@@ -4091,3 +4091,4 @@ body:has(.hoja.abierta) #btn-ruleta { opacity: 0; pointer-events: none; }
 .di-intentos span.casi { background: #ffe9c4; }
 .tr-oferta { position: relative; }
 .tr-de-dos { position: absolute; top: -7px; right: 10px; background: var(--rosa); color: #fff; font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 10px; box-shadow: 0 0 0 2px #fff; }
+body:has(.pantalla.abierta) #btn-ruleta, body:has(#juego.abierto) #btn-ruleta { opacity: 0; pointer-events: none; }

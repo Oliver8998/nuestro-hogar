@@ -1009,6 +1009,27 @@ function cabeceraMascota(m) {
 }
 
 function opcionesMascota(m) {
+  const todas = opcionesMascotaTodas(m);
+  const principales = ['Mimos', 'Comer', 'Jugar'];
+  const menu = todas.filter(o => principales.some(p => o.texto.startsWith(p)));
+  const resto = todas.filter(o => !menu.includes(o));
+  menu.push({
+    icono: '⋯', texto: 'Más', accion: () => {
+      ui.dialogo({
+        imagen: miniaturas.mascota(m.especie),
+        titulo: m.nombre,
+        botones: [
+          ...resto.map(o => ({ texto: `${o.icono} ${o.texto === 'Más' ? 'Cuidados y más' : o.texto}`, tipo: 'primario', accion: () => setTimeout(() => o.accion(), 200) })),
+          { texto: 'Cerrar', tipo: 'secundario' }
+        ],
+        columna: true
+      });
+    }
+  });
+  return menu;
+}
+
+function opcionesMascotaTodas(m) {
   const comida = inventario.cantidad('pienso');
   const chuches = inventario.cantidad('chuches');
   return [

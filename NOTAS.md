@@ -860,3 +860,8 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
   - Misiones: menos tickets.
   - Acogedor: solo el de 90 da ticket. Reto: sin ticket.
   - Reforma, cumple y volver tras días: 1 ticket. Temporada: ninguno. Casa soñada: 3.
+
+## Menú de mascota corto y catálogo en la tienda (v129)
+- **Mascotas:** el menú flotante solo tiene 💕 Mimos, 🍖 Comer, 🎾 Jugar y ⋯ Más (`opcionesMascota` filtra `opcionesMascotaTodas`). «Más» abre un diálogo en columna con Premio, Bañar, Ropa, Cuidados y más (`mascotas2.abrir`) y Nombre.
+- **Tienda → 📖 Catálogo:** nueva pestaña con todos los muebles y decoración que pueden salir en el mostrador (`enTienda !== false`, sin temporada ni exclusivos), ordenados por categoría y precio. Se ven en 3D con su info y nivel; no se compran desde ahí («🏪 Sale a veces en el mostrador»), pero se pueden marcar con 🤍 como deseo.
+- El botón flotante de la ruleta también se oculta con la tienda o un juego abiertos.
