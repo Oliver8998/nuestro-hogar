@@ -2754,6 +2754,7 @@ window.extrasMenu = () => {
   const h = estado.historia || 0;
   const tieneCocina = gestor.muebles.some(m => m.userData.def.id === 'cocina') || (estado.habs || []).some(x => (x.muebles || []).some(d => d.id === 'cocina'));
   return [
+    { id: 'ruleta', icono: '🎡', texto: 'Ruleta', sub: ui.ruletaGratis ? '¡Tenéis una tirada gratis hoy!' : estado.tickets > 0 ? `Tenéis ${estado.tickets} ticket${estado.tickets > 1 ? 's' : ''} para tirar` : `Tirad por 🪙 ${COSTE_TIRADA} y probad suerte`, insignia: ui.ruletaGratis || estado.tickets > 0 ? '!' : null, accion: () => { ui.cerrarHojas(); setTimeout(() => ui.abrirRuleta(), 200); } },
     { id: 'mascotas', icono: '🐾', texto: 'Vuestras mascotas', sub: mascotas.lista.length ? `${mascotas.lista.length} en casa · cómo están` : 'Adoptad una en el mostrador de Pilar', accion: () => ui.abrirRefugio() },
     { id: 'objetivos', icono: '🏆', texto: 'Objetivos', sub: 'Pase del mes, logros y colecciones', insignia: economia.pendientesPase() || null, accion: abrirObjetivos },
     { id: 'casas', icono: '🏗️', texto: 'Obras', sub: subObras(), accion: () => abrirObras(() => mas.abrir()) },

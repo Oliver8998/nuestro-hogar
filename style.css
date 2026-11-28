@@ -4062,21 +4062,11 @@ body:has(> #inicio:not(.fuera)) #dialogo { z-index: 100; }
 #confirmar-edicion button { border: none; border-radius: 16px; padding: 12px 18px; font: inherit; font-weight: 900; font-size: 15px; white-space: nowrap; }
 #confirmar-edicion .ce-deshacer { background: #f1ece6; }
 @keyframes ce-entra { from { transform: translate(-50%, 20px); opacity: 0; } }
-.rueda-marco.en3d { width: min(88vw, 360px); aspect-ratio: 1 / 1.08; border-radius: 0; box-shadow: none; margin: 4px 0 10px; }
+.rueda-marco.en3d { width: 100%; max-width: 380px; height: min(42vh, 320px); aspect-ratio: auto; border-radius: 26px; box-shadow: inset 0 0 40px rgba(0,0,0,.35), 0 6px 18px rgba(59,47,38,.25); margin: 2px 0 10px; flex: none; background: radial-gradient(circle at 50% 45%, #7a3f5c 0%, #4a2340 55%, #2e1628 100%); overflow: hidden; }
 .rueda-marco.en3d > #rueda, .rueda-marco.en3d > #puntero, .rueda-marco.en3d > .rueda-centro { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
 .rueda-3d { width: 100%; height: 100%; display: block; }
-#btn-ruleta { position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 92px); z-index: 12; width: 62px; height: 62px; border: none; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8e1, #ffd180 70%, #ffb74d); box-shadow: 0 0 0 3px #fff, 0 6px 16px rgba(230,140,40,.45); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; font: inherit; transition: transform .15s, opacity .2s; }
-#btn-ruleta:active { transform: scale(.92); }
-#btn-ruleta span { font-size: 30px; line-height: 1; display: block; }
-#btn-ruleta small { font-size: 9.5px; font-weight: 900; color: #8a4b12; margin-top: 1px; }
-#btn-ruleta.lista span { animation: ruleta-gira 2.4s linear infinite; }
-#btn-ruleta.lista { animation: ruleta-late 1.4s ease-in-out infinite; }
 @keyframes ruleta-late { 50% { box-shadow: 0 0 0 3px #fff, 0 0 0 8px rgba(255,183,77,.35), 0 6px 16px rgba(230,140,40,.45); } }
-#btn-ruleta .contador-ruleta { position: absolute; top: -6px; right: -8px; background: var(--rosa); color: #fff; font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 10px; white-space: nowrap; box-shadow: 0 0 0 2px #fff; }
-#btn-ruleta .contador-ruleta.oculto { display: none; }
-body:has(#barra:not(.cerrado)) #btn-ruleta, body.colgando #btn-ruleta, body.modo-foto #btn-ruleta { opacity: 0; pointer-events: none; }
 @keyframes ruleta-gira { to { transform: rotate(360deg); } }
-body:has(.hoja.abierta) #btn-ruleta { opacity: 0; pointer-events: none; }
 .di-pista { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 5px; min-height: 30px; }
 .di-pista i { font-style: normal; width: 20px; height: 26px; border-bottom: 3px solid var(--texto); text-align: center; font-weight: 900; font-size: 18px; line-height: 26px; }
 .di-pista i.hueco { border: none; width: 10px; }
@@ -4091,4 +4081,11 @@ body:has(.hoja.abierta) #btn-ruleta { opacity: 0; pointer-events: none; }
 .di-intentos span.casi { background: #ffe9c4; }
 .tr-oferta { position: relative; }
 .tr-de-dos { position: absolute; top: -7px; right: 10px; background: var(--rosa); color: #fff; font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 10px; box-shadow: 0 0 0 2px #fff; }
-body:has(.pantalla.abierta) #btn-ruleta, body:has(#juego.abierto) #btn-ruleta { opacity: 0; pointer-events: none; }
+.mas-ruleta { display: flex; align-items: center; gap: 12px; width: 100%; border: none; border-radius: 20px; padding: 14px 16px; margin: 2px 0 14px; text-align: left; font: inherit; color: #5a3a12; background: linear-gradient(135deg, #fff3d6, #ffd59a); box-shadow: 0 4px 0 #f0b35a, 0 8px 18px rgba(240,170,70,.3); }
+.mas-ruleta span { font-size: 40px; line-height: 1; }
+.mas-ruleta.lista span { animation: ruleta-gira 2.4s linear infinite; }
+.mas-ruleta div { flex: 1; display: flex; flex-direction: column; }
+.mas-ruleta b { font-size: 17px; font-weight: 900; }
+.mas-ruleta small { font-size: 12.5px; font-weight: 700; opacity: .8; }
+.mas-ruleta em { font-style: normal; font-weight: 900; font-size: 13px; background: #fff; border-radius: 12px; padding: 6px 10px; }
+.mas-ruleta.lista em { background: var(--rosa); color: #fff; animation: j3-late .6s infinite alternate; }

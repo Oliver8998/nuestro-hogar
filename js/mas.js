@@ -110,14 +110,16 @@ export class Mas {
       ['🏘️ El barrio', ['amigos', 'reto']],
       ['⭐ Progreso', ['nivel', 'objetivos']]
     ];
-    const usados = new Set(GRUPOS.flatMap(g => g[1]));
+    const usados = new Set([...GRUPOS.flatMap(g => g[1]), 'ruleta']);
+    const ruleta = tiles.find(t => t.id === 'ruleta');
+    const banner = ruleta ? `<button class="mas-ruleta${ruleta.insignia ? ' lista' : ''}" data-id="ruleta"><span>🎡</span><div><b>Ruleta de la suerte</b><small>${ruleta.sub}</small></div><em>${ruleta.insignia ? '¡Tirad!' : 'Abrir'}</em></button>` : '';
     const secciones = GRUPOS.map(([titulo, ids]) => {
       const lista = ids.map(id => tiles.find(t => t.id === id)).filter(Boolean);
       return lista.length ? `<h4 class="mas-grupo">${titulo}</h4><div class="mas-rejilla">${lista.map(tile).join('')}</div>` : '';
     }).join('');
     const resto = tiles.filter(t => !usados.has(t.id));
-    const cuerpo = ui.abrirGen('Más cosas', `${secciones}${resto.length ? `<h4 class="mas-grupo">⚙️ Otros</h4><div class="mas-rejilla">${resto.map(tile).join('')}</div>` : ''}`);
-    cuerpo.querySelectorAll('.mas-tile').forEach(b => b.addEventListener('click', () => {
+    const cuerpo = ui.abrirGen('Más cosas', `${banner}${secciones}${resto.length ? `<h4 class="mas-grupo">⚙️ Otros</h4><div class="mas-rejilla">${resto.map(tile).join('')}</div>` : ''}`);
+    cuerpo.querySelectorAll('.mas-tile, .mas-ruleta').forEach(b => b.addEventListener('click', () => {
       const id = b.dataset.id;
       const extra = extras.find(t => t.id === id);
       if (extra && extra.bloqueo) {

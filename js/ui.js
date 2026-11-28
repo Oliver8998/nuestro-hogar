@@ -124,7 +124,6 @@ export class UI {
     $('cerrar-inv').addEventListener('click', () => this.cerrarInventario());
     $('chip-reparto').addEventListener('click', () => this.ev.alChipReparto());
     $('btn-misiones').addEventListener('click', () => this.abrirMisiones());
-    $('btn-ruleta').addEventListener('click', () => this.abrirRuleta());
     $('pill-evento').addEventListener('click', () => this.abrirMisiones());
     $('pill-limpieza').addEventListener('click', () => this.ev.alInfoLimpieza());
     this.inventarioAbierto = false;
@@ -626,8 +625,8 @@ export class UI {
       ctx.closePath();
       ctx.fillStyle = s.color;
       ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#fff3dc';
       ctx.stroke();
 
       ctx.save();
@@ -644,9 +643,13 @@ export class UI {
         ctx.fillText(s.tipo === 'nada' ? '💨' : '💸', 0, -R + 30 + lado / 2);
         ctx.textBaseline = 'alphabetic';
       }
-      ctx.fillStyle = s.tipo === 'perder' ? '#b23b2c' : '#3b2f26';
-      ctx.font = `900 ${Math.round(30 * Math.min(1, k + 0.15))}px Nunito, system-ui, sans-serif`;
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = 'rgba(59,47,38,.55)';
+      ctx.lineWidth = 6;
+      ctx.lineJoin = 'round';
+      ctx.font = `900 ${Math.round(40 * Math.min(1, k + 0.2))}px Nunito, system-ui, sans-serif`;
       const texto = s.tipo === 'monedas' ? `${s.cantidad}` : s.tipo === 'ticket' ? '+1' : s.tipo === 'nada' ? 'Nada' : s.tipo === 'perder' ? `-${s.cantidad}` : RAREZAS[s.rareza].nombre;
+      ctx.strokeText(texto, 0, -R + 50 + lado + 18);
       ctx.fillText(texto, 0, -R + 50 + lado + 18);
       ctx.restore();
     });

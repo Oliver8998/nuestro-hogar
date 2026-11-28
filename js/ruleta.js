@@ -3,16 +3,16 @@ import { CATALOGO, MATERIALES } from './catalogo.js';
 export const COSTE_TIRADA = 290;
 
 export const SEGMENTOS = [
-  { tipo: 'monedas', cantidad: 20, tam: 12, color: '#f7e2a0' },
-  { tipo: 'item', rareza: 'raro', tam: 9, color: '#cfe0f7' },
-  { tipo: 'nada', tam: 14, color: '#d9d4ce' },
-  { tipo: 'item', rareza: 'comun', tam: 13, color: '#e6ebef' },
-  { tipo: 'ticket', cantidad: 1, tam: 4, color: '#f8d3da' },
-  { tipo: 'monedas', cantidad: 60, tam: 8, color: '#f2d06b' },
-  { tipo: 'perder', cantidad: 100, tam: 10, color: '#f4b4a8' },
-  { tipo: 'item', rareza: 'epico', tam: 6, color: '#e3d0f5' },
-  { tipo: 'monedas', cantidad: 10, tam: 11, color: '#faefcf' },
-  { tipo: 'item', rareza: 'legendario', tam: 3, color: '#ffe0a3' }
+  { tipo: 'monedas', cantidad: 20, tam: 12, color: '#f2c75c' },
+  { tipo: 'item', rareza: 'raro', tam: 9, color: '#7fb2ec' },
+  { tipo: 'nada', tam: 14, color: '#9c8f86' },
+  { tipo: 'item', rareza: 'comun', tam: 13, color: '#8fcfa6' },
+  { tipo: 'ticket', cantidad: 1, tam: 4, color: '#f08aa4' },
+  { tipo: 'monedas', cantidad: 60, tam: 8, color: '#f0a64a' },
+  { tipo: 'perder', cantidad: 100, tam: 10, color: '#e0604f' },
+  { tipo: 'item', rareza: 'epico', tam: 6, color: '#b07ee0' },
+  { tipo: 'monedas', cantidad: 10, tam: 11, color: '#e8d49a' },
+  { tipo: 'item', rareza: 'legendario', tam: 3, color: '#ffb52e' }
 ];
 
 const TOTAL_TAM = SEGMENTOS.reduce((s, x) => s + x.tam, 0);

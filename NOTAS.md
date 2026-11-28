@@ -871,3 +871,8 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
   - Tamaños: 20 🪙 (12), raro (9), **Nada** (14), común (13), ticket (4), 60 🪙 (8), **-100 🪙** (10), épico (6), 10 🪙 (11), legendario (3).
 - `dibujarRueda` pinta cada casilla con su ángulo y escala el icono y el texto según el ancho (💨 Nada, 💸 -100 en rojo). `tirar` apunta al centro de la casilla con un desvío proporcional a su ancho. Las clavijas 3D van en cada `ini`.
 - `perder` quita como mucho las monedas que haya (`premio.cantidad` se ajusta). Diálogos propios para «¡Nada!» y «-100 monedas».
+
+## Ruleta: dentro de Más y menos clarita (v131-v132)
+- Fuera el botón flotante `#btn-ruleta`. La ruleta va como banner grande y destacado arriba del todo en Más (`.mas-ruleta`, viene de `extrasMenu` con id `ruleta`): gira y pone «¡Tirad!» cuando hay tirada gratis o tickets.
+- La hoja de la ruleta enseña la rueda y el botón de tirar a la vez: `.rueda-marco.en3d` mide `min(42vh, 320px)` de alto, sin soporte de patas, y la cámara solo encuadra la rueda.
+- Menos blanca: fondo granate oscuro con viñeta, colores de casilla más vivos, textos blancos con borde, menos exposición, luces y reflejos, y bombillas más suaves.
