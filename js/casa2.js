@@ -548,7 +548,8 @@ export class Casa2 {
         ${info.lista.map(it => {
           const tiene = compras.includes(`${cat}:${it.id}`);
           const puesto = this.enUso(cat, it.id);
-          return `<button class="reforma-item ${puesto ? 'puesto' : ''}" data-id="${it.id}">${this.muestra(cat, it)}<b>${it.nombre}</b><small>${puesto ? '✓ Puesto' : tiene ? 'Poner' : `🪙 ${it.precio}`}</small></button>`;
+          const camino = !tiene && this.ctx.reformaEnCamino && this.ctx.reformaEnCamino(`${cat}:${it.id}`);
+          return `<button class="reforma-item ${puesto ? 'puesto' : ''}" data-id="${it.id}"${camino ? ' data-camino="1"' : ''}>${this.muestra(cat, it)}<b>${it.nombre}</b><small>${puesto ? '✓ Puesto' : tiene ? 'Poner' : camino ? '🛸 En camino' : `🪙 ${it.precio}`}</small></button>`;
         }).join('')}
       </div>`, () => this.ctx.abrirMas());
     const otra = cuerpo.querySelector('.reforma-otra-ventana');
@@ -557,6 +558,10 @@ export class Casa2 {
     cuerpo.querySelectorAll('.reforma-item').forEach(b => b.addEventListener('click', () => {
       if (fuera && cat !== 'bombilla') {
         ui.aviso('Esto no se puede poner fuera', true);
+        return;
+      }
+      if (b.dataset.camino) {
+        ui.aviso('🛸 Ya viene de camino en el dron', true);
         return;
       }
       this.elegir(cat, b.dataset.id || null);
@@ -597,6 +602,11 @@ export class Casa2 {
         {
           texto: `Comprar · 🪙 ${it.precio}`, tipo: 'primario', accion: () => {
             this.estado.monedas -= it.precio;
+            if (this.ctx.pedirReforma) {
+              this.ctx.pedirReforma(cat, id, it.nombre, it.precio, k);
+              this.abrirReformas(cat);
+              return;
+            }
             d.compras.push(`${cat}:${id}`);
             sonido.comprar();
             this.ctx.refrescarHud();
@@ -605,6 +615,16 @@ export class Casa2 {
         }
       ]
     });
+  }
+
+  recibirReforma(cat, id, clave) {
+    const d = this.datos();
+    if (!d.compras.includes(`${cat}:${id}`)) d.compras.push(`${cat}:${id}`);
+    const k = clave || this.clave();
+    d.salas[k] = { ...(d.salas[k] || {}), [cat]: id };
+    this.ctx.aplicarEstilo();
+    this.ctx.registrar('reformar');
+    this.ctx.guardar();
   }
 
   extrasAcogedor(muebles) {

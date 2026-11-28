@@ -591,22 +591,49 @@ function hayTrampa() {
   return gestor.muebles.some(m => m.userData.def.trampa);
 }
 
-function tiempoEntrega(cantidad) {
-  const base = Math.min(45, 20 + 4 * (cantidad - 1));
-  return ambiente.clima === 'lluvia' || ambiente.clima === 'nieve' ? base + 15 : base;
+function tiempoEntrega(precio, cantidad = 1) {
+  if (guia && guia.activa()) return 20;
+  let s = 45 + Math.sqrt(Math.max(0, precio)) * 12;
+  s *= 1 + 0.1 * (cantidad - 1);
+  if (ambiente.clima === 'lluvia' || ambiente.clima === 'nieve') s *= 1.25;
+  return Math.round(Math.min(1800, s));
+}
+
+function textoTiempo(s) {
+  if (s < 90) return `${s} s`;
+  const m = Math.round(s / 60);
+  return `${m} min`;
+}
+
+function pedirReforma(cat, id, nombre, precio, clave) {
+  const segundos = tiempoEntrega(precio);
+  entregas.pedir([{ id: `reforma:${cat}:${id}:${clave}`, nombre, color: null, cantidad: 1 }], segundos);
+  sonido.comprar();
+  refrescarHud();
+  ui.aviso(`🛸 ¡Pedido! ${nombre} llega en ${textoTiempo(segundos)}. Cuando llegue el dron, abrid el paquete y se pondrá solo`);
+  guardar();
 }
 
 function abrirPaquete(p) {
   const pos = p.paquete ? pantalla(p.paquete.position.clone().add(new THREE.Vector3(0, 0.3, 0))) : null;
-  const items = entregas.abrir(p);
+  const todos = entregas.abrir(p);
+  const reformas = todos.filter(it => String(it.id).startsWith('reforma:'));
+  const items = todos.filter(it => !reformas.includes(it));
   for (const it of items) inventario.anadir(it.id, it.color ?? null, it.cantidad);
+  for (const it of reformas) {
+    const [, cat, id, clave] = it.id.split(':');
+    casa2.recibirReforma(cat, id, clave);
+  }
   sonido.arreglo();
   if (pos) ui.particula('✨', pos.x, pos.y, 6);
-  const nombres = items.map(it => `${it.cantidad > 1 ? `${it.cantidad} × ` : ''}${infoItem(it.id).nombre}`).join(', ');
-  ui.aviso(`🎁 ${nombres} al inventario`);
-  ui.pintarInventario(inventario);
-  ui.abrirInventario();
-  ui.avisarInventarioNuevo();
+  if (reformas.length) ui.aviso(`✨ ¡${reformas.map(it => it.nombre || 'Reforma').join(', ')} puesto!`);
+  if (items.length) {
+    const nombres = items.map(it => `${it.cantidad > 1 ? `${it.cantidad} × ` : ''}${(infoItem(it.id) || {}).nombre || it.id}`).join(', ');
+    setTimeout(() => ui.aviso(`🎁 ${nombres} al inventario`), reformas.length ? 1500 : 0);
+    ui.pintarInventario(inventario);
+    ui.abrirInventario();
+    ui.avisarInventarioNuevo();
+  }
   registrar('paquete');
   guardar();
 }
@@ -839,11 +866,11 @@ function comprarDirecto(id, color = null, precio = null, cantidad = 1) {
   }
   registrar('pedido');
   pareja.recordar('compra', '🛒', `Nuestra primera compra: ${info.nombre.toLowerCase()}`);
-  const segundos = tiempoEntrega(cantidad);
+  const segundos = tiempoEntrega(coste, cantidad);
   entregas.pedir([{ id, color: info.tipo === 'mueble' && info.colores ? (color ?? 0) : null, cantidad }], segundos);
   sonido.comprar();
   refrescarHud();
-  ui.aviso(`🛸 ¡Pedido! ${cantidad > 1 ? `${cantidad} × ` : ''}${info.nombre} llega en ${segundos} s${ambiente.clima === 'lluvia' || ambiente.clima === 'nieve' ? ' (con este tiempo el dron va más despacio)' : ''}`);
+  ui.aviso(`🛸 ¡Pedido! ${cantidad > 1 ? `${cantidad} × ` : ''}${info.nombre} llega en ${textoTiempo(segundos)}${ambiente.clima === 'lluvia' || ambiente.clima === 'nieve' ? ' (con este tiempo el dron va más despacio)' : ''}`);
   guardar();
   return true;
 }
@@ -1380,7 +1407,7 @@ const ui = new UI(miniaturas, {
       return;
     }
     const s = entregas.segundosProximo();
-    if (s !== null) ui.aviso(`🛸 El próximo paquete llega en ${s} s`);
+    if (s !== null) ui.aviso(`🛸 El próximo paquete llega en ${textoTiempo(s)}`);
   },
   alEmpezarArrastre(item, info) {
     arrastre = { item, info };
@@ -2928,6 +2955,8 @@ casa2 = new Casa2({
   nivelCasa,
   nombreHabitacion: () => nombreHab(estado.habActual || 0),
   aplicarEstilo: () => aplicarEstiloCasa(),
+  pedirReforma: (...a) => pedirReforma(...a),
+  reformaEnCamino: clave => entregas.pedidos.some(p => p.items.some(it => String(it.id).startsWith(`reforma:${clave}:`))),
   idsEnCasa: () => idsEnCasa(),
   genera: () => soyGenerador(),
   guardar: () => guardar(),

@@ -876,3 +876,7 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Fuera el botón flotante `#btn-ruleta`. La ruleta va como banner grande y destacado arriba del todo en Más (`.mas-ruleta`, viene de `extrasMenu` con id `ruleta`): gira y pone «¡Tirad!» cuando hay tirada gratis o tickets.
 - La hoja de la ruleta enseña la rueda y el botón de tirar a la vez: `.rueda-marco.en3d` mide `min(42vh, 320px)` de alto, sin soporte de patas, y la cámara solo encuadra la rueda.
 - Menos blanca: fondo granate oscuro con viñeta, colores de casilla más vivos, textos blancos con borde, menos exposición, luces y reflejos, y bombillas más suaves.
+
+## Reformas por dron y entregas más lentas según el precio (v133)
+- **Entregas:** `tiempoEntrega(precio, cantidad)` = 45 s + √precio × 12, con +10 % por unidad extra, +25 % con lluvia o nieve y tope de 30 min. Por ejemplo, 55 🪙 son unos 2 min, 215 🪙 unos 4 min y 3240 🪙 unos 12 min. Con la guía activa son 20 s para no atascar el tutorial. Los avisos dicen «X min» (`textoTiempo`).
+- **Reformas** (suelos, papel, cortinas, ventanas, LED, bombillas): al comprar ya no se ponen al momento. Llegan en un paquete de dron como pedido `reforma:cat:id:sala` (`pedirReforma`). En la lista sale «🛸 En camino». Al abrir el paquete, `casa2.recibirReforma` lo marca como comprado y lo pone en la habitación donde se compró. Como los pedidos se sincronizan, el paquete llega también al otro móvil.
