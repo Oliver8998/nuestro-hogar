@@ -1,6 +1,6 @@
 import { CATALOGO, MATERIALES, RAREZAS, infoItem } from './catalogo.js';
 import { ESPECIES } from './mascotas.js';
-import { SEGMENTOS, PIEZAS_PREMIO, COLOR_REGALO, COSTE_TIRADA, poolDe } from './ruleta.js';
+import { SEGMENTOS, PIEZAS_PREMIO, COLOR_REGALO, COSTE_TIRADA, poolDe, segmentoEn } from './ruleta.js';
 import { EscenaTienda } from './tienda3d.js';
 import { mostradorActual } from './mostrador.js';
 import * as THREE from 'three';
@@ -583,7 +583,7 @@ export class UI {
       if (!this.r3d) {
         const { Ruleta3D } = await import('./ruleta3d.js');
         const marco = document.querySelector('#ruleta .rueda-marco');
-        this.r3d = new Ruleta3D(marco, this.$('rueda'), SEGMENTOS.length, () => this.hojaAbierta === 'ruleta');
+        this.r3d = new Ruleta3D(marco, this.$('rueda'), SEGMENTOS.map(s => s.ini), () => this.hojaAbierta === 'ruleta');
         this.r3d.angulo(this.anguloRuleta || 0);
         marco.classList.add('en3d');
       }
@@ -600,14 +600,15 @@ export class UI {
     canvas.width = tam;
     canvas.height = tam;
     const ctx = canvas.getContext('2d');
-    const seg = Math.PI * 2 / SEGMENTOS.length;
     const R = tam / 2;
     const fuentes = SEGMENTOS.map(s => {
       if (s.tipo === 'monedas') return this.mini.piezas('premio:monedas', PIEZAS_PREMIO.monedas);
       if (s.tipo === 'ticket') return this.mini.piezas('premio:ticket', PIEZAS_PREMIO.ticket);
-      return this.mini.piezas(`premio:regalo:${s.rareza}`, PIEZAS_PREMIO.regalo(COLOR_REGALO[s.rareza]));
+      if (s.tipo === 'item') return this.mini.piezas(`premio:regalo:${s.rareza}`, PIEZAS_PREMIO.regalo(COLOR_REGALO[s.rareza]));
+      return null;
     });
     const imagenes = await Promise.all(fuentes.map(src => new Promise(res => {
+      if (!src) return res(null);
       const im = new Image();
       im.onload = () => res(im);
       im.onerror = () => res(null);
@@ -616,10 +617,12 @@ export class UI {
 
     ctx.clearRect(0, 0, tam, tam);
     SEGMENTOS.forEach((s, i) => {
-      const a0 = -Math.PI / 2 + i * seg;
+      const a0 = -Math.PI / 2 + s.ini * Math.PI * 2;
+      const a1 = -Math.PI / 2 + s.fin * Math.PI * 2;
+      const ancho = a1 - a0;
       ctx.beginPath();
       ctx.moveTo(R, R);
-      ctx.arc(R, R, R - 10, a0, a0 + seg);
+      ctx.arc(R, R, R - 10, a0, a1);
       ctx.closePath();
       ctx.fillStyle = s.color;
       ctx.fill();
@@ -629,14 +632,22 @@ export class UI {
 
       ctx.save();
       ctx.translate(R, R);
-      ctx.rotate(a0 + seg / 2 + Math.PI / 2);
+      ctx.rotate(a0 + ancho / 2 + Math.PI / 2);
+      const k = Math.max(0.55, Math.min(1.1, ancho / 0.6));
+      const lado = 96 * k;
       const im = imagenes[i];
-      if (im) ctx.drawImage(im, -48, -R + 34, 96, 96);
-      ctx.fillStyle = '#3b2f26';
-      ctx.font = '900 30px Nunito, system-ui, sans-serif';
       ctx.textAlign = 'center';
-      const texto = s.tipo === 'monedas' ? `${s.cantidad}` : s.tipo === 'ticket' ? '+1' : RAREZAS[s.rareza].nombre;
-      ctx.fillText(texto, 0, -R + 160);
+      if (im) ctx.drawImage(im, -lado / 2, -R + 30, lado, lado);
+      else {
+        ctx.font = `${Math.round(70 * k)}px serif`;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(s.tipo === 'nada' ? '💨' : '💸', 0, -R + 30 + lado / 2);
+        ctx.textBaseline = 'alphabetic';
+      }
+      ctx.fillStyle = s.tipo === 'perder' ? '#b23b2c' : '#3b2f26';
+      ctx.font = `900 ${Math.round(30 * Math.min(1, k + 0.15))}px Nunito, system-ui, sans-serif`;
+      const texto = s.tipo === 'monedas' ? `${s.cantidad}` : s.tipo === 'ticket' ? '+1' : s.tipo === 'nada' ? 'Nada' : s.tipo === 'perder' ? `-${s.cantidad}` : RAREZAS[s.rareza].nombre;
+      ctx.fillText(texto, 0, -R + 50 + lado + 18);
       ctx.restore();
     });
     ctx.beginPath();
@@ -661,9 +672,9 @@ export class UI {
     if (!resultado) return;
     this.girando = true;
     this.refrescarRuleta();
-    const seg = Math.PI * 2 / SEGMENTOS.length;
-    const centro = (resultado.indice + 0.5) * seg;
-    const jitter = (Math.random() - 0.5) * seg * 0.6;
+    const S = SEGMENTOS[resultado.indice];
+    const centro = ((S.ini + S.fin) / 2) * Math.PI * 2;
+    const jitter = (Math.random() - 0.5) * (S.fin - S.ini) * Math.PI * 2 * 0.6;
     const vueltas = 5 + Math.floor(Math.random() * 2);
     const inicio = this.anguloRuleta;
     const base = inicio - (inicio % (Math.PI * 2));
@@ -680,7 +691,7 @@ export class UI {
         const ang = inicio + (fin - inicio) * e;
         rueda.style.transform = `rotate(${ang}rad)`;
         if (this.r3d) this.r3d.angulo(ang);
-        const idx = Math.floor(((Math.PI * 2 - (ang % (Math.PI * 2))) % (Math.PI * 2)) / seg);
+        const idx = segmentoEn(((Math.PI * 2 - (ang % (Math.PI * 2))) % (Math.PI * 2)) / (Math.PI * 2));
         if (idx !== ultimo) {
           ultimo = idx;
           this.ev.alSonido('tic');

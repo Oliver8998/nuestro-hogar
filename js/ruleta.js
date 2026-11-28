@@ -3,15 +3,31 @@ import { CATALOGO, MATERIALES } from './catalogo.js';
 export const COSTE_TIRADA = 290;
 
 export const SEGMENTOS = [
-  { tipo: 'monedas', cantidad: 20, peso: 20, color: '#f7e2a0' },
-  { tipo: 'item', rareza: 'raro', peso: 15, color: '#cfe0f7' },
-  { tipo: 'ticket', cantidad: 1, peso: 5, color: '#f8d3da' },
-  { tipo: 'item', rareza: 'comun', peso: 20, color: '#e6ebef' },
-  { tipo: 'monedas', cantidad: 60, peso: 8, color: '#f2d06b' },
-  { tipo: 'item', rareza: 'epico', peso: 7, color: '#e3d0f5' },
-  { tipo: 'monedas', cantidad: 10, peso: 15, color: '#faefcf' },
-  { tipo: 'item', rareza: 'legendario', peso: 3, color: '#ffe0a3' }
+  { tipo: 'monedas', cantidad: 20, tam: 12, color: '#f7e2a0' },
+  { tipo: 'item', rareza: 'raro', tam: 9, color: '#cfe0f7' },
+  { tipo: 'nada', tam: 14, color: '#d9d4ce' },
+  { tipo: 'item', rareza: 'comun', tam: 13, color: '#e6ebef' },
+  { tipo: 'ticket', cantidad: 1, tam: 4, color: '#f8d3da' },
+  { tipo: 'monedas', cantidad: 60, tam: 8, color: '#f2d06b' },
+  { tipo: 'perder', cantidad: 100, tam: 10, color: '#f4b4a8' },
+  { tipo: 'item', rareza: 'epico', tam: 6, color: '#e3d0f5' },
+  { tipo: 'monedas', cantidad: 10, tam: 11, color: '#faefcf' },
+  { tipo: 'item', rareza: 'legendario', tam: 3, color: '#ffe0a3' }
 ];
+
+const TOTAL_TAM = SEGMENTOS.reduce((s, x) => s + x.tam, 0);
+let acum = 0;
+for (const s of SEGMENTOS) {
+  s.ini = acum / TOTAL_TAM;
+  acum += s.tam;
+  s.fin = acum / TOTAL_TAM;
+}
+
+export function segmentoEn(fraccion) {
+  const f = ((fraccion % 1) + 1) % 1;
+  const i = SEGMENTOS.findIndex(s => f >= s.ini && f < s.fin);
+  return i < 0 ? SEGMENTOS.length - 1 : i;
+}
 
 const COMUNES = ['pintura-crema', 'pintura-rosa', 'pintura-azul', 'pintura-verde', 'pintura-amarilla', 'pintura-lila', 'pienso', 'chuches', 'pelota', 'cactus', 'jarron', 'libros'];
 
@@ -45,10 +61,9 @@ export const PIEZAS_PREMIO = {
 export const COLOR_REGALO = { comun: 0x9aa5b1, raro: 0x4f8fe0, epico: 0xa35ee0, legendario: 0xf0a020 };
 
 export function elegirSegmento() {
-  const total = SEGMENTOS.reduce((s, x) => s + x.peso, 0);
-  let r = Math.random() * total;
+  let r = Math.random() * TOTAL_TAM;
   for (let i = 0; i < SEGMENTOS.length; i++) {
-    r -= SEGMENTOS[i].peso;
+    r -= SEGMENTOS[i].tam;
     if (r <= 0) return i;
   }
   return 0;

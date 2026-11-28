@@ -865,3 +865,9 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - **Mascotas:** el menú flotante solo tiene 💕 Mimos, 🍖 Comer, 🎾 Jugar y ⋯ Más (`opcionesMascota` filtra `opcionesMascotaTodas`). «Más» abre un diálogo en columna con Premio, Bañar, Ropa, Cuidados y más (`mascotas2.abrir`) y Nombre.
 - **Tienda → 📖 Catálogo:** nueva pestaña con todos los muebles y decoración que pueden salir en el mostrador (`enTienda !== false`, sin temporada ni exclusivos), ordenados por categoría y precio. Se ven en 3D con su info y nivel; no se compran desde ahí («🏪 Sale a veces en el mostrador»), pero se pueden marcar con 🤍 como deseo.
 - El botón flotante de la ruleta también se oculta con la tienda o un juego abiertos.
+
+## Ruleta con «Nada», «-100» y casillas de distinto tamaño (v130)
+- `SEGMENTOS` ya no lleva `peso`, lleva `tam`: el tamaño de la casilla es también su probabilidad. Al cargar se calculan `ini`/`fin` (fracción de vuelta) y `segmentoEn(f)` dice qué casilla hay en una posición.
+  - Tamaños: 20 🪙 (12), raro (9), **Nada** (14), común (13), ticket (4), 60 🪙 (8), **-100 🪙** (10), épico (6), 10 🪙 (11), legendario (3).
+- `dibujarRueda` pinta cada casilla con su ángulo y escala el icono y el texto según el ancho (💨 Nada, 💸 -100 en rojo). `tirar` apunta al centro de la casilla con un desvío proporcional a su ancho. Las clavijas 3D van en cada `ini`.
+- `perder` quita como mucho las monedas que haya (`premio.cantidad` se ajusta). Diálogos propios para «¡Nada!» y «-100 monedas».

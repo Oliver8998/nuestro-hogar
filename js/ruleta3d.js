@@ -5,7 +5,7 @@ const ORO = 0xf2c14e;
 const ROSA = 0xe58f9e;
 
 export class Ruleta3D {
-  constructor(contenedor, lienzo, segmentos, estaVisible) {
+  constructor(contenedor, lienzo, inicios, estaVisible) {
     this.contenedor = contenedor;
     this.estaVisible = estaVisible;
     this.ang = 0;
@@ -87,9 +87,8 @@ export class Ruleta3D {
     disco.rotation.x = Math.PI / 2;
     disco.rotation.y = Math.PI / 2;
     rueda.add(disco);
-    const n = segmentos;
-    for (let i = 0; i < n; i++) {
-      const a = Math.PI / 2 - (i * Math.PI * 2) / n;
+    for (const ini of inicios) {
+      const a = Math.PI / 2 - ini * Math.PI * 2;
       const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.14, 10), oro);
       pin.rotation.x = Math.PI / 2;
       pin.position.set(Math.cos(a) * 0.95, Math.sin(a) * 0.95, 0.12);

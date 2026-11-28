@@ -1193,6 +1193,16 @@ async function adoptar(especie, gratis = false) {
 }
 
 function mostrarPremio(premio) {
+  if (premio.tipo === 'nada') {
+    sonido.error();
+    ui.dialogo({ titulo: '💨 ¡Nada!', texto: 'Esta vez la ruleta no os ha dado nada. ¡Otra vez será!', botones: [{ texto: 'Vaya…', tipo: 'primario' }] });
+    return;
+  }
+  if (premio.tipo === 'perder') {
+    sonido.error();
+    ui.dialogo({ titulo: `💸 ¡-${premio.cantidad} monedas!`, texto: premio.cantidad ? 'Uy… la ruleta se ha quedado con unas monedas de vuestra hucha.' : 'Os iba a quitar monedas, pero la hucha estaba vacía. ¡Por los pelos!', botones: [{ texto: 'Qué rabia', tipo: 'primario' }] });
+    return;
+  }
   if (premio.tipo === 'monedas') {
     sonido.premio();
     ui.dialogo({
@@ -1333,11 +1343,15 @@ const ui = new UI(miniaturas, {
     registrar('ruleta');
     const indice = elegirSegmento();
     const premio = resolverPremio(indice);
+    const antesMonedas = estado.monedas;
     if (premio.tipo === 'monedas') estado.monedas += premio.cantidad;
     else if (premio.tipo === 'ticket') estado.tickets += premio.cantidad;
-    else inventario.anadir(premio.id, infoItem(premio.id).colores ? 0 : null);
+    else if (premio.tipo === 'perder') {
+      premio.cantidad = Math.min(premio.cantidad, estado.monedas);
+      estado.monedas -= premio.cantidad;
+    } else if (premio.tipo === 'item') inventario.anadir(premio.id, infoItem(premio.id).colores ? 0 : null);
     guardar();
-    ui.monedas(estado.monedas - (premio.tipo === 'monedas' ? premio.cantidad : 0));
+    ui.monedas(antesMonedas);
     ui.tickets(estado.tickets - (premio.tipo === 'ticket' ? premio.cantidad : 0));
     ui.tiradaGratis(estado.gratis);
     return { indice, premio };
