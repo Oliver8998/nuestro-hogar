@@ -938,3 +938,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 ## Pagos de trabajos (v146)
 - Trabajos de 1: ×1.2 (antes ×1.4) → unas 72–101 monedas como máximo.
 - Trabajos de 2 (duo.js): base 60 + 190 × puntos (antes 40 + 120) → hasta 150 monedas; la oferta muestra pago 250 (antes de `paga`).
+
+## Estrellas de trabajos más difíciles (v147)
+- juegos.final(): si la clave es `trab:*`, las estrellas piden 40 % / 72 % / 93 % (antes 15 / 45 / 75, que siguen para el resto de juegos). El pago no cambia (sigue proporcional a los puntos).

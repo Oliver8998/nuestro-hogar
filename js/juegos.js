@@ -183,7 +183,10 @@ export class Juegos {
     this.reloj = null;
     this.tiempo(null);
     const p = Math.max(0, Math.min(1, Number(puntos) || 0));
-    const estrellas = p >= 0.75 ? 3 : p >= 0.45 ? 2 : p >= 0.15 ? 1 : 0;
+    const duro = String(this.claveRecord || '').startsWith('trab:');
+    const cortes = duro ? [0.93, 0.72, 0.4] : [0.75, 0.45, 0.15];
+    const nEst = x => (x >= cortes[0] ? 3 : x >= cortes[1] ? 2 : x >= cortes[2] ? 1 : 0);
+    const estrellas = nEst(p);
     let records = {};
     try { records = JSON.parse(localStorage.getItem('hogar-records')) || {}; } catch (e) {}
     const clave = this.claveRecord || 'juego';
@@ -194,7 +197,7 @@ export class Juegos {
       try { localStorage.setItem('hogar-records', JSON.stringify(records)); } catch (e) {}
     }
     const mejor = Math.max(p, previo || 0);
-    const estMejor = mejor >= 0.75 ? 3 : mejor >= 0.45 ? 2 : mejor >= 0.15 ? 1 : 0;
+    const estMejor = nEst(mejor);
     this.cuerpo.innerHTML = `<div class="jg-final"><div class="jg-estrellas">${[0, 1, 2].map(() => '<i>⭐</i>').join('')}</div>
       ${record ? '<div class="jg-record">🏆 ¡Nuevo récord!</div>' : ''}<b>${texto}</b>
       ${previo !== undefined && !record ? `<div class="jg-mejor">Vuestro mejor: ${'⭐'.repeat(estMejor) || '—'}</div>` : ''}
