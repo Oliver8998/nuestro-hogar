@@ -888,3 +888,9 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Cada día hay 3 ofertas y cada una se puede hacer **una sola vez** (`trabajos.datos().hoy`, `hechoHoy`, `marcarHecho`). Con 3 hechos se acaba la jornada: se quitan las horas extra al 30 %, se ve «¡Jornada terminada! Mañana hay ofertas nuevas» y las ofertas hechas salen en gris con «✅ Hecho».
 - El trabajo de dos se marca como hecho al terminar la partida a dúo (`window.__trabajoDuo` → `ctx.trabajoHecho`).
 - Para compensar que no se puede repetir, la paga de todos los trabajos sube un 30 %.
+
+## Avisos de paquetes aunque el juego esté cerrado (v136)
+- Al pedir algo (tienda o reforma), `avisarLlegada` llama a `avisos.programar(...)`: la función `avisar` guarda en la tabla `push_programados` un aviso para la hora de llegada, para los dos móviles (`para` null). Una tarea `pg_cron` cada minuto llama a `avisar` con `accion: 'despachar'`, que manda los avisos vencidos y borra los de hace más de un día. El SQL está en `supabase/avisos.sql` y el código en `supabase/functions/avisar/index.ts` (acciones nuevas `programar`, `cancelar` y `despachar`).
+- Con la app abierta pero en segundo plano, si el dron llega, sale un aviso local (`avisos.avisoLocal`).
+- La primera vez al día que se pide algo sin avisos activados, sale un diálogo para activarlos (en iPhone sin instalar, explica cómo instalar).
+- Estado al 29-nov: solo `yo=1` (iPhone de la pareja) tenía suscripción, el móvil de Oliver no. Falta que Oliver ejecute el SQL y despliegue la función (el modo automático no dejó hacer cambios de esquema y cron en producción sin su permiso).

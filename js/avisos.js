@@ -78,6 +78,18 @@ export async function renovar(hogar, yo) {
   } catch (e) {}
 }
 
+export function programar(hogar, yo, cuando, titulo, texto, tipo, clave) {
+  if (!hogar) return;
+  llamar({ accion: 'programar', hogar, yo, cuando, titulo, texto, tipo, clave }).catch(() => {});
+}
+
+export function avisoLocal(titulo, texto) {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    navigator.serviceWorker.ready.then(r => r.showNotification(titulo, { body: texto, icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: 'local', data: { url: './' } })).catch(() => {});
+  } catch (e) {}
+}
+
 export function enviar(hogar, yo, tipo, titulo, texto) {
   if (!hogar) return;
   llamar({ accion: 'enviar', hogar, yo, tipo, titulo, texto }).catch(() => {});

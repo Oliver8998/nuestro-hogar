@@ -153,6 +153,7 @@ const entregas = new Entregas(escena, {
     setTimeout(() => sonido.ruido(1.2, { volumen: 0.03, freq: 560, q: 6 }), 1300);
   },
   alLlegar() {
+    if (document.hidden) avisos.avisoLocal('📦 ¡Ha llegado vuestro paquete!', 'El dron os espera en la ventana');
     sonido.pop();
     ui.aviso('🛸 ¡Ha llegado el dron con un paquete! Tocad el paquete para cogerlo');
     guardar();
@@ -599,6 +600,42 @@ function tiempoEntrega(precio, cantidad = 1) {
   return Math.round(Math.min(1800, s));
 }
 
+function ofrecerAvisos() {
+  if (!sync || !sync.activo || avisos.activos() || !avisos.soportado()) return;
+  try {
+    const hoy = new Date().toDateString();
+    if (localStorage.getItem('hogar-ofrecer-avisos') === hoy) return;
+    localStorage.setItem('hogar-ofrecer-avisos', hoy);
+  } catch (e) {}
+  setTimeout(() => {
+    if (avisos.esIOS() && !avisos.instalada()) {
+      ui.dialogo({ titulo: '🔔 ¿Os avisamos cuando llegue?', texto: 'En iPhone los avisos solo funcionan con el juego instalado: Safari → Compartir → «Añadir a pantalla de inicio». Abridlo desde el icono y activad los avisos en Ajustes ⚙️.', botones: [{ texto: 'Vale', tipo: 'primario' }] });
+      return;
+    }
+    ui.dialogo({
+      titulo: '🔔 ¿Os avisamos cuando llegue?',
+      texto: 'Activad los avisos y os llegará una notificación al móvil cuando el dron traiga el paquete, aunque tengáis el juego cerrado.',
+      botones: [
+        { texto: 'Ahora no', tipo: 'secundario' },
+        { texto: '🔔 Activar avisos', tipo: 'primario', accion: async () => {
+          try {
+            await avisos.activar(sync.codigo, sync.yo);
+            ui.aviso('🔔 ¡Avisos activados!');
+          } catch (e) {
+            ui.aviso(e.message === 'denegado' ? 'Has bloqueado los avisos: actívalos en los ajustes del móvil' : 'No se han podido activar los avisos', true);
+          }
+        } }
+      ]
+    });
+  }, 1800);
+}
+
+function avisarLlegada(segundos, nombre) {
+  if (!sync || !sync.activo || !sync.codigo) return;
+  ofrecerAvisos();
+  avisos.programar(sync.codigo, sync.yo, Date.now() + segundos * 1000 + 3000, '📦 ¡Ha llegado vuestro paquete!', `${nombre} os espera en la ventana. ¡Abridlo!`, 'paquete', `paq-${Date.now()}`);
+}
+
 function textoTiempo(s) {
   if (s < 90) return `${s} s`;
   const m = Math.round(s / 60);
@@ -608,6 +645,7 @@ function textoTiempo(s) {
 function pedirReforma(cat, id, nombre, precio, clave) {
   const segundos = tiempoEntrega(precio);
   entregas.pedir([{ id: `reforma:${cat}:${id}:${clave}`, nombre, color: null, cantidad: 1 }], segundos);
+  avisarLlegada(segundos, nombre);
   sonido.comprar();
   refrescarHud();
   ui.aviso(`🛸 ¡Pedido! ${nombre} llega en ${textoTiempo(segundos)}. Cuando llegue el dron, abrid el paquete y se pondrá solo`);
@@ -868,6 +906,7 @@ function comprarDirecto(id, color = null, precio = null, cantidad = 1) {
   pareja.recordar('compra', '🛒', `Nuestra primera compra: ${info.nombre.toLowerCase()}`);
   const segundos = tiempoEntrega(coste, cantidad);
   entregas.pedir([{ id, color: info.tipo === 'mueble' && info.colores ? (color ?? 0) : null, cantidad }], segundos);
+  avisarLlegada(segundos, `${cantidad > 1 ? `${cantidad} × ` : ''}${info.nombre}`);
   sonido.comprar();
   refrescarHud();
   ui.aviso(`🛸 ¡Pedido! ${cantidad > 1 ? `${cantidad} × ` : ''}${info.nombre} llega en ${textoTiempo(segundos)}${ambiente.clima === 'lluvia' || ambiente.clima === 'nieve' ? ' (con este tiempo el dron va más despacio)' : ''}`);
