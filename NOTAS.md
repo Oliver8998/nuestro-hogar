@@ -945,3 +945,7 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 ## Reto de decoración quitado (v148)
 - Fuera del menú Más (main.js extras + mas.js GRUPOS), de los desbloqueos de nivel y su chip (`RETO_ACTIVO = false` en main.js; el código de empezarReto/verReto sigue ahí para recuperarlo).
 - En el pase del mes la tarea «retos de decoración» pasa a ser «Haced trabajos de 2» (stats `duo`, meta 3, 1 ticket).
+
+## Repetir trabajo = mitad de paga (v149)
+- trabajos.trabajar: si el id ya está en `datos().hoy`, factor 0.5 (sin propina de perfecto) y aviso «Trabajo repetido hoy: se paga la mitad». La oferta muestra 🔁 y la paga a la mitad.
+- duo.js: igual para el trabajo de 2 repetido (se multiplica con el 0.3 a partir de la 4.ª partida a dúo).

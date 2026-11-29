@@ -1152,11 +1152,12 @@ export class Trabajos {
   async trabajar(t) {
     const { ui, juegos, sonido } = this.ctx;
     ui.cerrarHojas();
-    const puntos = await juegos.custom(t.icono, t.nombre, j => t.jugar(j, { sonido }), { clave: `trab:${t.id}`, que: t.texto, extra: `🪙 Hasta ${paga(t.pago)} monedas según lo bien que lo hagáis` });
+    const puntos = await juegos.custom(t.icono, t.nombre, j => t.jugar(j, { sonido }), { clave: `trab:${t.id}`, que: t.texto, extra: this.hechoHoy(t.id) ? `🔁 Ya lo habéis hecho hoy: hasta ${paga(Math.round(t.pago / 2))} monedas (la mitad)` : `🪙 Hasta ${paga(t.pago)} monedas según lo bien que lo hagáis` });
     if (puntos === null || puntos === undefined) return;
     const d = this.datos();
-    const factor = 1;
-    if (!d.hoy.includes(t.id)) d.hoy.push(t.id);
+    const repetido = d.hoy.includes(t.id);
+    const factor = repetido ? 0.5 : 1;
+    if (!repetido) d.hoy.push(t.id);
     d.turnos++;
     if (!d.hechos.includes(t.id)) d.hechos.push(t.id);
     const antes = d.mejor[t.id] || 0;
@@ -1168,6 +1169,7 @@ export class Trabajos {
     if (puntos >= 0.99) this.ctx.registrar('trabajo-perfecto');
     this.ctx.ganar(cobro, null, t.icono, false, `Trabajo: ${t.nombre}`);
     if (extra && factor === 1) setTimeout(() => ui.aviso(`🌟 ¡Turno perfecto! Propina de ${paga(extra)}`), 1200);
+    else if (repetido) setTimeout(() => ui.avisoSuave('🔁 Trabajo repetido hoy: se paga la mitad'), 1200);
     if (d.hechos.length === TRABAJOS.length && !d.todos) {
       d.todos = true;
       this.ctx.recordar && this.ctx.recordar('todos-trabajos', '💼', 'Probamos todos los trabajos del barrio');

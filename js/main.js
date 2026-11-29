@@ -2798,7 +2798,7 @@ function abrirTrabajar() {
       <button class="tr-oferta${trabajos.hechoHoy(t.id) ? ' hecha' : ''}" data-i="${i}">
         <span class="tr-ico">${t.icono}</span>
         <div><b>${t.nombre}</b><small>${t.texto}</small>${mejor[t.id] ? `<em>🏅 Vuestro mejor: ${Math.round(mejor[t.id] * 100)}%</em>` : '<em>✨ Nuevo para vosotros</em>'}</div>
-        <i>${trabajos.hechoHoy(t.id) ? `✅ 🪙 ${paga(t.pago)}` : `🪙 ${paga(t.pago)}`}</i>${t.duo ? '<b class="tr-de-dos">👫 De 2</b>' : ''}
+        <i>${trabajos.hechoHoy(t.id) ? `🔁 🪙 ${paga(Math.round(t.pago / 2))}` : `🪙 ${paga(t.pago)}`}</i>${t.duo ? '<b class="tr-de-dos">👫 De 2</b>' : ''}
       </button>`).join('')}</div>
     <h4 class="gen-sub">Más formas de ganar</h4>
     <div class="tr-otros">

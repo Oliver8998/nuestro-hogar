@@ -258,8 +258,10 @@ export class Duo {
           const hoy = new Date().toDateString();
           if (!est.duoHoy || est.duoHoy.dia !== hoy) est.duoHoy = { dia: hoy, n: 0 };
           est.duoHoy.n++;
+          const hoyTrab = est.trabajos && est.trabajos.dia === hoy ? est.trabajos.hoy || [] : [];
+          const repetido = !!window.__trabajoDuo && hoyTrab.includes(window.__trabajoDuo);
           if (window.__trabajoDuo && this.ctx.trabajoHecho) { this.ctx.trabajoHecho(window.__trabajoDuo); window.__trabajoDuo = null; }
-          const factor = est.duoHoy.n <= 3 ? 1 : 0.3;
+          const factor = (est.duoHoy.n <= 3 ? 1 : 0.3) * (repetido ? 0.5 : 1);
           const monedas = Math.max(5, Math.round(paga(Math.round(60 + 190 * puntos)) * factor));
           this.enviar('fin', { texto, p: puntos, monedas });
           ses.monedas = monedas;
