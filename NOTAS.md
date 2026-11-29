@@ -989,3 +989,8 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - `tienePlanta(i)`: habitaciones que no caben en el edificio (más de 7) salen sin «3ª» en la pastilla y van en «Otros sitios».
 - Casas (nivel 3–4, tipo casa): las plantas funcionan igual pero sin torre en la vista de calle.
 - __h.arcade para pruebas. Pruebas: /tmp/rep r80 (plantas), r82 (partidas antiguas), r83 (estaciones, 44 objetos nuevos y sus acciones, tienda, arcade, trabajos, fotos, visitas), r84 (chat, reclamos y café con pareja simulada), r85 (precios).
+
+## Notificaciones con el juego cerrado: servidor activado (29-11-2026)
+- Ejecutado supabase/avisos.sql en el proyecto (tablas push_*, push_programados, pg_cron + pg_net, job `despachar-avisos` cada minuto → avisar {accion: despachar}; solo usa la clave publicable).
+- Desplegada la función `avisar` actual (programar / cancelar / despachar / enviar / suscribir / quitar).
+- Comprobado: aviso de prueba programado para PW4YS2 (yo 0) → el cron lo despachó (`enviados: 1`). Los dos móviles de PW4YS2 tienen suscripción.
