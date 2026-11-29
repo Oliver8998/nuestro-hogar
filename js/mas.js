@@ -683,6 +683,7 @@ export class Mas {
         <button class="mf-disparo" aria-label="Hacer la foto"></button>
         <button class="mf-opcion mf-posar"><span>🐾</span><small>¡Posad!</small></button>
       </div>
+      <button class="mf-marcos"><span>🖼️</span><small>Polaroid</small></button>
       <div class="mf-flash"></div>`;
     document.body.appendChild(capa);
     document.body.classList.add('modo-foto');
@@ -715,6 +716,14 @@ export class Mas {
       sonido.pop();
       ponerLuz();
     });
+    const MARCOS = [['polaroid', '🖼️', 'Polaroid'], ['cine', '🎬', 'Cine'], ['nada', '⬜', 'Sin marco']];
+    let marcoFoto = 0;
+    capa.querySelector('.mf-marcos').addEventListener('click', () => {
+      marcoFoto = (marcoFoto + 1) % MARCOS.length;
+      capa.querySelector('.mf-marcos span').textContent = MARCOS[marcoFoto][1];
+      capa.querySelector('.mf-marcos small').textContent = MARCOS[marcoFoto][2];
+      sonido.pop();
+    });
     capa.querySelector('.mf-posar').addEventListener('click', () => {
       const n = this.ctx.posar ? this.ctx.posar() : 0;
       if (n) sonido.mascota ? sonido.mascota() : sonido.pop();
@@ -731,7 +740,7 @@ export class Mas {
       setTimeout(() => sonido.ruido(0.06, { volumen: 0.08, freq: 1800, q: 0.6 }), 90);
       setTimeout(() => {
         salir();
-        this.editarYCompartir(foto);
+        this.resultadoFoto(this.enmarcar(foto, MARCOS[marcoFoto][0]), foto);
       }, 380);
     });
   }
@@ -769,6 +778,67 @@ export class Mas {
       this.ctx.sonido.premio();
       this.editarYCompartir(this.capturar(900));
     }, 380);
+  }
+
+  enmarcar(foto, tipo) {
+    if (tipo === 'nada') return foto;
+    const fecha = new Date().toLocaleDateString(idioma() === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+    const pill = document.getElementById('pill-hab');
+    const hab = pill ? pill.textContent.replace('▾', '').trim() : '';
+    const c = document.createElement('canvas');
+    const g = c.getContext('2d');
+    if (tipo === 'cine') {
+      const W = 960;
+      const H = Math.round(W * 0.62);
+      c.width = W;
+      c.height = H;
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, W, H);
+      const lado = Math.min(foto.width, foto.height * (W / (H * 0.78)));
+      const sx = (foto.width - lado) / 2;
+      const alto = lado * (H * 0.78) / W;
+      g.drawImage(foto, sx, (foto.height - alto) / 2, lado, alto, 0, H * 0.11, W, H * 0.78);
+      g.fillStyle = '#f2efe9';
+      g.font = '700 22px "Nunito", system-ui, sans-serif';
+      g.textAlign = 'left';
+      g.fillText(`${(this.pareja().casa || 'Nuestro Hogar').toUpperCase()}`, 28, H - 20);
+      g.textAlign = 'right';
+      g.fillStyle = '#ffb14a';
+      g.font = '700 20px "Courier New", monospace';
+      g.fillText(fecha.toUpperCase(), W - 28, H - 20);
+      return c;
+    }
+    c.width = 720;
+    c.height = 860;
+    g.fillStyle = '#fffdf8';
+    g.fillRect(0, 0, 720, 860);
+    const lado = Math.min(foto.width, foto.height);
+    g.drawImage(foto, (foto.width - lado) / 2, (foto.height - lado) / 2, lado, lado, 36, 36, 648, 648);
+    g.fillStyle = '#4b3426';
+    g.textAlign = 'center';
+    g.font = '700 38px "Nunito", system-ui, sans-serif';
+    g.fillText(hab || this.pareja().casa || 'Nuestro Hogar', 360, 750, 640);
+    g.fillStyle = '#b08a6e';
+    g.font = '700 26px "Nunito", system-ui, sans-serif';
+    g.fillText(fecha, 360, 800);
+    return c;
+  }
+
+  resultadoFoto(lienzo, original) {
+    const { ui } = this.ctx;
+    const url = lienzo.toDataURL('image/jpeg', 0.85);
+    ui.dialogo({
+      titulo: '📸 ¡Qué foto más bonita!',
+      html: `<img class="foto-grande" src="${url}" alt="">`,
+      botones: [
+        { texto: '🖼️ Guardar en el álbum', tipo: 'primario', accion: () => this.guardarEnAlbum(lienzo) },
+        { texto: '✏️ Filtros y pegatinas', tipo: 'secundario', accion: () => setTimeout(() => this.editarYCompartir(original), 250) },
+        { texto: '📤 Compartir', tipo: 'secundario', mantener: true, accion: () => this.compartir(url) },
+        { texto: 'Descartar', tipo: 'secundario' }
+      ],
+      columna: true
+    });
+    this.ctx.registrar && this.ctx.registrar('foto');
   }
 
   async editarYCompartir(foto) {

@@ -3,7 +3,7 @@ import { enSala } from './medidas.js';
 import * as THREE from 'three';
 import { dibujarMapa } from './pareja2.js';
 
-const PLANTAS = ['planta', 'cactus', 'jarron', 'cerezo', 'rosas', 'maceta-grande', 'monstera', 'bonsai'];
+const PLANTAS = ['planta', 'cactus', 'jarron', 'cerezo', 'rosas', 'maceta-grande', 'monstera', 'bonsai', 'tulipanes'];
 const FASES_PLANTA = [[0, '🌱 Brote'], [0.25, '🌿 Pequeña'], [0.5, '🪴 Creciendo'], [0.75, '🌳 Casi adulta'], [1, '🌸 Adulta']];
 let texturaSed = null;
 function spriteSed() {
@@ -359,6 +359,40 @@ export class Usos {
       ops.push({ icono: this.musica ? '🔇' : '🎵', texto: this.musica ? 'Parar' : def.id === 'tocadiscos' ? 'Poner vinilo' : 'Música', accion: () => { this.alternarMusica(m); this.ctx.refrescarMenu(); } });
     }
     if (def.id === 'piano') ops.push({ icono: '🎹', texto: 'Tocar', accion: () => this.abrirPiano() });
+    if (def.id === 'cafetera') ops.push({ icono: '☕', texto: 'Hacer café', accion: () => {
+      [0, 0.25, 0.5, 0.75].forEach(t => sonido.ruido(0.18, { volumen: 0.05, freq: 900, q: 0.8, inicio: t }));
+      this.ctx.particulaEn(m, '☕', 3);
+      const doble = this.ctx.hacerCafe && this.ctx.hacerCafe();
+      ui.aviso(doble ? '☕ Café para los dos: le ha llegado uno a tu pareja' : '☕ Café recién hecho. ¡Qué bien huele!');
+      this.ctx.registrar('cafe');
+    } });
+    if (def.id === 'microondas') ops.push({ icono: '🍿', texto: 'Calentar', accion: () => {
+      sonido.tono(120, 0, 1.6, { tipo: 'sawtooth', volumen: 0.015 });
+      setTimeout(() => { sonido.tono(1568, 0, 0.12, { tipo: 'sine', volumen: 0.07 }); this.ctx.particulaEn(m, '🍿', 3); ui.aviso(['🍿 ¡Palomitas listas para la peli!', '🥣 Sopita calentita', '🍕 La pizza de ayer está aún mejor'][Math.floor(Math.random() * 3)]); }, 1700);
+    } });
+    if (def.id === 'encimera' || def.id === 'isla') ops.push({ icono: '🍽️', texto: def.id === 'isla' ? 'Desayunar' : 'Fregar', accion: () => {
+      this.ctx.particulaEn(m, def.id === 'isla' ? '🥐' : '🫧', 3);
+      sonido.mascota();
+      ui.aviso(def.id === 'isla' ? ['🥐 Desayuno con calma, como en las pelis', '🍳 Huevos revueltos y zumo: buenos días', '🥞 ¡Tortitas!'][Math.floor(Math.random() * 3)] : '🫧 Platos limpios y cocina recogida');
+      this.ctx.registrar('relax');
+    } });
+    if (def.id === 'banera') ops.push({ icono: '🛁', texto: 'Baño de espuma', accion: () => {
+      this.ctx.particulaEn(m, '🫧', 6);
+      sonido.ruido(1.2, { volumen: 0.05, freq: 600, q: 0.4 });
+      ui.aviso(['🛁 Espuma hasta las orejas. ¡Qué gustito!', '🛁 Con velitas y musiquita, plan perfecto', '🦆 El patito de goma también se apunta'][Math.floor(Math.random() * 3)]);
+      this.ctx.registrar('relax');
+    } });
+    if (def.id === 'lavabo') ops.push({ icono: '🪥', texto: 'Lavarse los dientes', accion: () => {
+      this.ctx.particulaEn(m, '✨', 3);
+      sonido.ruido(0.6, { volumen: 0.04, freq: 2200, q: 1.2 });
+      ui.aviso(['🪥 Sonrisa reluciente', '🪞 ¡Qué guapos estáis hoy!', '🪥 Dos minutos, ni uno menos'][Math.floor(Math.random() * 3)]);
+    } });
+    if (def.id === 'inodoro') ops.push({ icono: '🚽', texto: 'Tirar de la cadena', accion: () => { sonido.ruido(1.4, { volumen: 0.07, freq: 500, q: 0.5 }); ui.aviso('🚽 ¡Fsssshhh!'); } });
+    if (def.id === 'jaula') ops.push({ icono: '🎶', texto: 'Escuchar', accion: () => {
+      [0, 0.15, 0.3, 0.6, 0.75].forEach((t, i) => sonido.tono([2093, 2349, 2637, 2349, 2793][i], t, 0.09, { tipo: 'sine', volumen: 0.04 }));
+      this.ctx.particulaEn(m, '🎵', 3);
+      ui.aviso('🐦 ¡Pío, pío! Hoy está contentísimo');
+    } });
     if (def.id === 'consola' && this.ctx.abrirArcade) ops.push({ icono: '🎮', texto: 'Jugar', accion: () => this.ctx.abrirArcade() });
     if (def.id === 'reloj-pie') ops.push({ icono: '🕰️', texto: 'La hora', accion: () => { const d = new Date(); const h = d.getHours() % 12 || 12; for (let i = 0; i < Math.min(h, 6); i++) sonido.tono(392, i * 0.55, 0.5, { tipo: 'sine', volumen: 0.06 }); ui.aviso(`🕰️ ¡Dong! Son las ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`); } });
     if (def.id === 'butaca') ops.push({ icono: '📖', texto: 'Leer', accion: () => { this.ctx.particulaEn(m, '📖', 2); sonido.mascota(); ui.aviso(['📖 Un capítulo más y ya…', '📚 Qué bien se lee aquí con una mantita', '☕ Lectura y cafecito: plan perfecto'][Math.floor(Math.random() * 3)]); this.ctx.registrar('relax'); } });
@@ -682,6 +716,20 @@ export class Usos {
       }
       if (def.id === 'tocadiscos' && m.userData.mallas && this.musica && this.musica.m === m) {
         for (const i of [1, 2]) if (m.userData.mallas[i]) m.userData.mallas[i].rotation.y += dt * 3.5;
+      }
+      if (def.id === 'ventilador' && m.userData.mallas && m.userData.encendido !== false) {
+        for (const i of [3, 4]) if (m.userData.mallas[i]) m.userData.mallas[i].rotation.z += dt * 14;
+      }
+      if (def.id === 'pecera' && m.userData.mallas) {
+        const ms = m.userData.mallas;
+        if (ms[2]) { ms[2].position.x = Math.sin(this.t * 0.9) * 0.08; ms[2].rotation.y = Math.cos(this.t * 0.9) > 0 ? 0 : Math.PI; }
+        if (ms[3]) { ms[3].position.x = Math.sin(this.t * 1.3 + 2) * 0.07; ms[3].position.y = 0.15 + Math.sin(this.t * 0.7) * 0.03; }
+      }
+      if (def.id === 'jaula' && m.userData.mallas) {
+        const ms = m.userData.mallas;
+        const salto = Math.max(0, Math.sin(this.t * 3)) ** 8 * 0.06;
+        if (ms[6]) ms[6].position.y = 1.36 + salto;
+        if (ms[7]) ms[7].position.y = 1.37 + salto;
       }
       if (def.id === 'jacuzzi' && m.userData.mallas) {
         m.userData.mallas.slice(2, 5).forEach((b, i) => { b.position.y = 0.6 + Math.abs(Math.sin(this.t * 2.2 + i * 1.7)) * 0.05; });

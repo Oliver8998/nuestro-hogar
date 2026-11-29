@@ -4162,3 +4162,6 @@ body:has(> #inicio:not(.fuera)) #dialogo { z-index: 100; }
 .arc-botones .arc-fuera { background: rgba(255,255,255,.14); box-shadow: none; }
 
 .etq-oferta.etq-nuevo { background: linear-gradient(135deg, #7b2cff, #ff4fd8); color: #fff; font-size: 9px; letter-spacing: .5px; }
+.mf-marcos { pointer-events: auto; position: absolute; right: 14px; top: calc(env(safe-area-inset-top) + 64px); width: 72px; border: none; border-radius: 18px; padding: 6px 0; background: rgba(0,0,0,.45); color: #fff; display: flex; flex-direction: column; align-items: center; gap: 1px; z-index: 3; }
+.mf-marcos span { font-size: 22px; }
+.mf-marcos small { font-weight: 800; font-size: 11px; }

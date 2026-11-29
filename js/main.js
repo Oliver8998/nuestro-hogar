@@ -19,7 +19,7 @@ import { Minijuegos } from './minijuegos.js';
 import { cargarModelos } from './modelos.js';
 import { cargarMascotasKenney } from './modeloMascota.js';
 import { cargarPersonajesKenney, actualizarPersonajes } from './personajes.js';
-import { Ambiente, temporada, NOMBRE_TEMPORADA } from './ambiente.js';
+import { Ambiente, temporada, estacion, NOMBRE_TEMPORADA } from './ambiente.js';
 import { Mas, aplicarTamTexto } from './mas.js';
 import { Juegos, JUEGOS, PARTIDAS_PREMIADAS } from './juegos.js';
 import { Usos } from './usos.js';
@@ -1733,6 +1733,26 @@ function contexto() {
     hora: () => new Date().getHours(),
     trabajosDistintos: () => ((estado.trabajos && estado.trabajos.hechos) || []).length,
     trucosMax: () => Math.max(0, ...mascotas.lista.map(m => TRUCOS.filter(t => (m.trucos[t.id] || 0) >= 3).length)),
+    plantasHab: () => gestor.muebles.filter(m => ['planta', 'cactus', 'jarron', 'cerezo', 'rosas', 'maceta-grande', 'monstera', 'bonsai', 'tulipanes', 'huerto'].includes(m.userData.def.id)).length,
+    lucesHab: () => gestor.muebles.filter(m => m.userData.def.encendible && m.userData.encendido && m.userData.def.encendible.luz).length,
+    objetosHab: () => gestor.muebles.filter(m => !['colchon', 'caja'].includes(m.userData.def.id)).length,
+    temporadaColocados: () => idsEnCasa().filter(id => infoItem(id) && infoItem(id).temporada).length,
+    novedadesColocadas: () => new Set(idsEnCasa().filter(id => infoItem(id) && infoItem(id).nuevo)).size,
+    mismoColorHab: () => {
+      const cubos = {};
+      for (const m of gestor.muebles) {
+        const def = m.userData.def;
+        if (!def.colores || m.userData.color === null || m.userData.color === undefined) continue;
+        const hex = (def.colores.paleta[m.userData.color] || [])[0];
+        if (hex === undefined) continue;
+        const col = new THREE.Color(hex);
+        const hsl = {};
+        col.getHSL(hsl);
+        const k = hsl.s < 0.18 ? (hsl.l > 0.75 ? 'blanco' : hsl.l < 0.3 ? 'negro' : 'gris') : `h${Math.round(hsl.h * 10) % 10}`;
+        cubos[k] = (cubos[k] || 0) + 1;
+      }
+      return Math.max(0, ...Object.values(cubos));
+    },
     tieneLegendario: () => idsEnCasa().concat(inventario.items.map(i => i.id)).some(id => infoItem(id) && infoItem(id).rareza === 'legendario')
   };
 }
@@ -2005,7 +2025,7 @@ function abrirLogros() {
   const fila = l => {
     const ok = hechos.includes(l.id);
     if (l.secreto && !ok) return '<div class="logro secreto"><span>❔</span><div><b>???</b><small>Logro secreto. ¡Seguid jugando!</small></div></div>';
-    return `<div class="logro ${ok ? 'hecho' : ''}"><span>${ok ? l.icono : '🔒'}</span><div><b>${l.nombre}</b><small>${l.texto}</small></div></div>`;
+    return `<div class="logro ${ok ? 'hecho' : ''}"><span>${ok ? l.icono : '🔒'}</span><div><b>${l.nombre}</b><small>${l.texto}${l.premio && !ok ? ` · 🪙 ${l.premio.monedas}${l.premio.tickets ? ` + 🎟️ ${l.premio.tickets}` : ''}` : ''}</small></div></div>`;
   };
   ui.abrirGen('Logros', `
     <p class="gen-intro">${hechos.length} de ${LOGROS.length} conseguidos</p>
@@ -2047,10 +2067,12 @@ function revisarProgreso() {
     } catch (e) {}
     if (!ok) continue;
     estado.logros.push(l.id);
-    estado.monedas += l.secreto ? 40 : 15;
+    const extraM = l.premio ? l.premio.monedas || 0 : l.secreto ? 40 : 15;
+    estado.monedas += extraM;
+    if (l.premio && l.premio.tickets) estado.tickets = (estado.tickets || 0) + l.premio.tickets;
     if (experiencia) experiencia.ganar(50);
     sonido.premio();
-    ui.aviso(l.secreto ? `🤫 ¡Logro secreto! ${l.icono} ${l.nombre} (+40 🪙)` : `🏆 Logro: ${l.nombre} (+15 🪙)`);
+    ui.aviso(l.secreto ? `🤫 ¡Logro secreto! ${l.icono} ${l.nombre} (+40 🪙)` : `🏆 Logro: ${l.nombre} (+${extraM} 🪙${l.premio && l.premio.tickets ? ` +${l.premio.tickets} 🎟️` : ''})`);
     refrescarHud();
     guardar();
     return;
@@ -2407,6 +2429,13 @@ const arcade = new Arcade({ estado, sonido, get sync() { return sync; }, guardar
 const usos = new Usos({
   estado, ui, sonido, gestor, mascotas, miniaturas, escena,
   abrirArcade: () => { controles.seleccionar(null); arcade.abrir(); },
+  hacerCafe: () => {
+    if (!(sync && sync.activo)) return false;
+    const nombre = (estado.pareja && estado.pareja.nombres && estado.pareja.nombres[sync.yo]) || 'Tu pareja';
+    if (sync.emitir) sync.emitir('cafe', { de: nombre });
+    if (window.avisarPareja) window.avisarPareja('cafe', `☕ ${nombre} te ha hecho un café`);
+    return true;
+  },
   cosecha: () => (casa2 ? casa2.cosecha() : []),
   lloviendo: () => ambiente.clima === 'lluvia' && sala.esExterior(),
   exterior: () => sala.esExterior(),
@@ -2575,6 +2604,7 @@ sync = new Sync({
     if (evento === 'toque') marcaToque(datos.x, datos.z, datos.de);
     if (evento === 'buenasnoches') pareja2.recibirBuenasNoches(datos.de);
     if (evento === 'golpes' && !UI.ocupado()) golpesVecino();
+    if (evento === 'cafe') { mostrarReaccion('☕'); ui.aviso(`☕ ${datos.de || 'Tu pareja'} te ha hecho un café`); }
     if (evento === 'estoy') {
       const nueva = !presencia.act || presencia.act === 'fuera' || Date.now() - presencia.t > 25000;
       presencia = { t: Date.now(), act: datos.act };
@@ -3008,6 +3038,7 @@ menuCamara.querySelectorAll('button').forEach(b => b.addEventListener('click', e
   if (c === 'centrar') camaraIso.reiniciar();
   else if (c === 'calle') camaraIso.vistaCalle(!camaraIso.lejos);
   else if (c === 'girar') camaraIso.rotar(Math.PI / 2);
+  else if (c === 'foto') mas.modoFoto();
 }));
 document.addEventListener('pointerdown', e => { if (!menuCamara.contains(e.target) && e.target.id !== 'btn-camara') menuCamara.classList.add('oculto'); });
 flechaCamara.addEventListener('click', () => {
@@ -3483,6 +3514,7 @@ function puntuarReto() {
 }
 
 function aplicarTemporada() {
+  edificio.ponerEstacion(estacion());
   const t = temporadaActual();
   ui.ponerTemporada(t && t !== 'aniversario' ? t : null, t ? NOMBRE_TEMPORADA[t] : '');
 }

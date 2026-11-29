@@ -819,7 +819,206 @@ export const CATALOGO = [
     [0.07, 0.04, 0.07, 0.1, 0.6, 0.35, 0xffffff, 'esfera'],
     [1.46, 0.06, 1.46, 0, 0.62, 0, 0xa8845e]
   ], encendible: { piezas: [1], brillo: 0x6fd3f0, luz: 0.7, intensidad: 1.2, colorLuz: 0x6fd3f0, inicial: true },
-  colores: { grupos: [[0, 5]], paleta: [[0x8a6a4a, 0xa8845e], [0xf2efe9, 0xdfe2e6], [0x3d3d3d, 0x5a5a5a]] }}
+  colores: { grupos: [[0, 5]], paleta: [[0x8a6a4a, 0xa8845e], [0xf2efe9, 0xdfe2e6], [0x3d3d3d, 0x5a5a5a]] }},
+  { id: 'encimera', categoria: 'muebles', nombre: 'Encimera con fregadero', precio: 260, ancho: 2, fondo: 1, soporte: 0.92, piezas: [
+    [0.98, 0.84, 0.48, 0, 0.42, 0, 0xf2efe9],
+    [1.0, 0.05, 0.5, 0, 0.865, 0, 0x9a9a9a, { rugosidad: 0.4 }],
+    [0.4, 0.04, 0.32, -0.22, 0.875, 0.02, 0xcfd6dc, { metal: 0.7, rugosidad: 0.25 }],
+    [0.03, 0.2, 0.03, -0.22, 0.98, -0.17, 0xcfd6dc, 'cil', { metal: 0.8, rugosidad: 0.2 }],
+    [0.03, 0.03, 0.12, -0.22, 1.07, -0.12, 0xcfd6dc, { metal: 0.8, rugosidad: 0.2 }],
+    [0.002, 0.7, 0.002, 0, 0.42, 0.241, 0xd8d2c8],
+    [0.1, 0.02, 0.02, -0.1, 0.65, 0.25, 0x9a9a9a],
+    [0.1, 0.02, 0.02, 0.1, 0.65, 0.25, 0x9a9a9a],
+    [0.24, 0.02, 0.16, 0.25, 0.9, 0, 0xc49a6c]
+  ], colores: { grupos: [[0], [1]], paleta: [[0xf2efe9, 0x9a9a9a], [0x6b8fb3, 0xf2efe9], [0x7a9e6b, 0xd9c4a8], [0x3d3d3d, 0xc49a6c], [0xe8b4bd, 0xf2efe9]] }},
+
+  { id: 'isla', categoria: 'muebles', nombre: 'Isla de cocina', precio: 420, ancho: 3, fondo: 2, soporte: 0.94, piezas: [
+    [1.3, 0.86, 0.6, 0, 0.43, -0.05, 0x6b8fb3],
+    [1.44, 0.06, 0.86, 0, 0.89, 0.05, 0xf2efe9, { rugosidad: 0.3 }],
+    [0.002, 0.7, 0.002, -0.32, 0.43, 0.251, 0x4e6d8c],
+    [0.002, 0.7, 0.002, 0.32, 0.43, 0.251, 0x4e6d8c],
+    [0.3, 0.12, 0.3, 0.35, 0.98, -0.05, 0xc96f4a, 'cil'],
+    [0.12, 0.1, 0.1, 0.3, 1.06, -0.05, 0xe05050, 'esfera'],
+    [0.1, 0.1, 0.1, 0.4, 1.06, 0, 0xf2c14e, 'esfera']
+  ], colores: { grupos: [[0], [1]], paleta: [[0x6b8fb3, 0xf2efe9], [0x7a9e6b, 0xf2efe9], [0xf2efe9, 0x3d3d3d], [0x3d3d3d, 0xd9b98c], [0xe8b4bd, 0xf2efe9]] }},
+
+  { id: 'microondas', categoria: 'deco', nombre: 'Microondas', precio: 110, ancho: 1, fondo: 1, piezas: [
+    [0.44, 0.26, 0.32, 0, 0.13, 0, 0xf2efe9],
+    [0.28, 0.18, 0.01, -0.05, 0.13, 0.161, 0x2a2a2a, { transparente: 0.8 }],
+    [0.08, 0.18, 0.01, 0.16, 0.13, 0.161, 0x9a9a9a],
+    [0.05, 0.02, 0.005, 0.16, 0.18, 0.168, 0x4fd88a, { brillo: true }]
+  ], colores: { grupos: [[0]], paleta: [[0xf2efe9], [0x3d3d3d], [0xe05050], [0x9bd9c4]] }},
+
+  { id: 'cafetera', categoria: 'deco', nombre: 'Cafetera', precio: 90, ancho: 1, fondo: 1, piezas: [
+    [0.26, 0.04, 0.22, 0, 0.02, 0, 0x2a2a2a],
+    [0.24, 0.36, 0.08, 0, 0.2, -0.07, 0xc0504d],
+    [0.24, 0.08, 0.2, 0, 0.36, -0.01, 0xc0504d],
+    [0.03, 0.04, 0.03, 0, 0.3, 0.03, 0x2a2a2a, 'cil'],
+    [0.09, 0.08, 0.09, 0, 0.08, 0.04, 0xf2efe9, 'cil']
+  ], colores: { grupos: [[1, 2]], paleta: [[0xc0504d], [0x3d3d3d], [0xcfd6dc], [0xf2d06b], [0x9bd9c4]] }},
+
+  { id: 'especiero', categoria: 'deco', nombre: 'Especiero', precio: 70, ancho: 1, fondo: 1, piezas: [
+    [0.4, 0.03, 0.14, 0, 0.015, 0, 0xc49a6c],
+    [0.4, 0.03, 0.14, 0, 0.2, 0, 0xc49a6c],
+    [0.02, 0.22, 0.14, -0.19, 0.11, 0, 0xc49a6c],
+    [0.02, 0.22, 0.14, 0.19, 0.11, 0, 0xc49a6c],
+    [0.07, 0.14, 0.07, -0.13, 0.1, 0, 0xe05050, 'cil'],
+    [0.07, 0.14, 0.07, -0.04, 0.1, 0, 0x6db35a, 'cil'],
+    [0.07, 0.14, 0.07, 0.05, 0.1, 0, 0xf2c14e, 'cil'],
+    [0.07, 0.14, 0.07, 0.14, 0.1, 0, 0x8b5a3c, 'cil'],
+    [0.07, 0.12, 0.07, -0.08, 0.28, 0, 0xf2efe9, 'cil'],
+    [0.07, 0.12, 0.07, 0.08, 0.28, 0, 0x3d3d3d, 'cil']
+  ]},
+
+  { id: 'frutero', categoria: 'deco', nombre: 'Frutero', precio: 40, ancho: 1, fondo: 1, piezas: [
+    [0.34, 0.08, 0.34, 0, 0.04, 0, 0xd9b98c, 'cil'],
+    [0.13, 0.13, 0.13, -0.06, 0.13, 0, 0xe05050, 'esfera'],
+    [0.12, 0.12, 0.12, 0.07, 0.13, 0.04, 0xf2a03a, 'esfera'],
+    [0.22, 0.06, 0.07, 0.02, 0.15, -0.06, 0xf2d06b, 'esfera', { rz: 0.4 }],
+    [0.11, 0.11, 0.11, 0.0, 0.22, 0.0, 0x6db35a, 'esfera']
+  ]},
+
+  { id: 'banera', categoria: 'muebles', nombre: 'Bañera', precio: 520, ancho: 2, fondo: 4, piezas: [
+    [0.9, 0.55, 1.7, 0, 0.3, 0, 0xf6f6f4, { rugosidad: 0.25 }],
+    [0.76, 0.02, 1.56, 0, 0.5, 0, 0x8fd3f4, { transparente: 0.75, rugosidad: 0.05 }],
+    [0.16, 0.08, 0.12, -0.15, 0.53, 0.3, 0xffffff, 'esfera'],
+    [0.2, 0.08, 0.14, 0.12, 0.53, 0.1, 0xffffff, 'esfera'],
+    [0.14, 0.07, 0.1, 0.05, 0.53, 0.5, 0xffffff, 'esfera'],
+    [0.03, 0.2, 0.03, 0, 0.68, -0.8, 0xcfd6dc, 'cil', { metal: 0.8, rugosidad: 0.2 }],
+    [0.12, 0.1, 0.1, 0.2, 0.55, -0.3, 0xf2d06b, 'esfera'],
+    [0.06, 0.12, 0.06, -0.36, 0.08, 0.72, 0xc9a35a, 'esfera'],
+    [0.06, 0.12, 0.06, 0.36, 0.08, 0.72, 0xc9a35a, 'esfera'],
+    [0.06, 0.12, 0.06, -0.36, 0.08, -0.72, 0xc9a35a, 'esfera'],
+    [0.06, 0.12, 0.06, 0.36, 0.08, -0.72, 0xc9a35a, 'esfera']
+  ], colores: { grupos: [[0]], paleta: [[0xf6f6f4], [0xe8b4bd], [0x9bd9c4], [0x3d3d3d]] }},
+
+  { id: 'lavabo', categoria: 'muebles', nombre: 'Lavabo con espejo', precio: 240, ancho: 2, fondo: 1, soporte: 0.88, piezas: [
+    [0.8, 0.7, 0.42, 0, 0.35, 0, 0xc49a6c],
+    [0.84, 0.06, 0.46, 0, 0.73, 0, 0xf6f6f4],
+    [0.4, 0.08, 0.3, 0, 0.79, 0.02, 0xffffff, 'cil'],
+    [0.03, 0.14, 0.03, 0, 0.84, -0.15, 0xcfd6dc, 'cil', { metal: 0.8, rugosidad: 0.2 }],
+    [0.6, 0.8, 0.03, 0, 1.4, -0.2, 0xc9a35a],
+    [0.54, 0.74, 0.01, 0, 1.4, -0.18, 0xdfeef5, { metal: 0.6, rugosidad: 0.08 }],
+    [0.06, 0.12, 0.06, 0.3, 0.82, 0.08, 0xe58f9e, 'cil'],
+    [0.06, 0.1, 0.06, -0.3, 0.81, 0.06, 0x9bd9c4, 'cil']
+  ], colores: { grupos: [[0], [4]], paleta: [[0xc49a6c, 0xc9a35a], [0xf2efe9, 0xf2efe9], [0x6b8fb3, 0xcfd6dc], [0x3d3d3d, 0x3d3d3d]] }},
+
+  { id: 'inodoro', categoria: 'muebles', nombre: 'Inodoro', precio: 180, ancho: 1, fondo: 1, piezas: [
+    [0.3, 0.38, 0.4, 0, 0.19, 0.04, 0xf6f6f4, 'esfera'],
+    [0.26, 0.2, 0.3, 0, 0.12, 0.04, 0xf6f6f4, 'cil'],
+    [0.32, 0.03, 0.36, 0, 0.4, 0.05, 0xf6f6f4, 'cil'],
+    [0.36, 0.38, 0.14, 0, 0.55, -0.17, 0xf6f6f4],
+    [0.06, 0.02, 0.03, 0.1, 0.75, -0.17, 0xcfd6dc]
+  ], colores: { grupos: [[2]], paleta: [[0xf6f6f4], [0xc49a6c], [0xe8b4bd], [0x3d3d3d]] }},
+
+  { id: 'toallero', categoria: 'deco', nombre: 'Toallero', precio: 70, ancho: 1, fondo: 1, piezas: [
+    [0.3, 0.03, 0.2, 0, 0.015, 0, 0xcfd6dc, { metal: 0.7, rugosidad: 0.3 }],
+    [0.03, 1.0, 0.03, -0.12, 0.5, 0, 0xcfd6dc, 'cil', { metal: 0.7, rugosidad: 0.3 }],
+    [0.03, 1.0, 0.03, 0.12, 0.5, 0, 0xcfd6dc, 'cil', { metal: 0.7, rugosidad: 0.3 }],
+    [0.03, 0.27, 0.03, 0, 0.95, 0, 0xcfd6dc, 'cil', { rz: PI / 2, metal: 0.7, rugosidad: 0.3 }],
+    [0.28, 0.5, 0.06, 0, 0.72, 0, 0x9bd9c4],
+    [0.22, 0.3, 0.05, 0, 0.36, 0.01, 0xe8b4bd]
+  ], colores: { grupos: [[4], [5]], paleta: [[0x9bd9c4, 0xe8b4bd], [0xf2efe9, 0x6b8fb3], [0xf2d06b, 0xf2efe9], [0xb39ddb, 0xf2efe9]] }},
+
+  { id: 'alfombra-bano', categoria: 'deco', nombre: 'Alfombrilla de baño', precio: 35, suelo: true, ancho: 2, fondo: 1, piezas: [
+    [0.8, 0.02, 0.45, 0, 0.01, 0, 0x9bd9c4]
+  ], colores: { grupos: [[0]], paleta: [[0x9bd9c4], [0xe8b4bd], [0xf2efe9], [0xb39ddb], [0xf2d06b]] }},
+
+  { id: 'pecera', categoria: 'mascotas', nombre: 'Pecera redonda', precio: 120, ancho: 1, fondo: 1, piezas: [
+    [0.36, 0.34, 0.36, 0, 0.19, 0, 0x9fdcf5, 'esfera', { transparente: 0.4, rugosidad: 0.05 }],
+    [0.3, 0.04, 0.3, 0, 0.03, 0, 0xe8d8a8, 'cil'],
+    [0.07, 0.05, 0.03, -0.04, 0.2, 0, 0xff8c42, 'esfera'],
+    [0.06, 0.04, 0.03, 0.06, 0.15, 0.03, 0xf2d06b, 'esfera'],
+    [0.03, 0.12, 0.03, 0.06, 0.1, -0.06, 0x5aa86a, 'cil']
+  ]},
+
+  { id: 'jaula', categoria: 'mascotas', nombre: 'Jaula de pájaro', precio: 150, ancho: 1, fondo: 1, piezas: [
+    [0.3, 0.04, 0.3, 0, 0.02, 0, 0xc9a35a, 'cil'],
+    [0.02, 1.1, 0.02, 0, 0.55, 0, 0xc9a35a, 'cil'],
+    [0.36, 0.04, 0.36, 0, 1.12, 0, 0xc9a35a, 'cil'],
+    [0.34, 0.42, 0.34, 0, 1.35, 0, 0xc9a35a, 'cil', { transparente: 0.25, metal: 0.6 }],
+    [0.3, 0.14, 0.3, 0, 1.62, 0, 0xc9a35a, 'cono'],
+    [0.02, 0.2, 0.02, 0, 1.28, 0, 0xa8794f, 'cil', { rz: PI / 2 }],
+    [0.09, 0.09, 0.08, 0, 1.36, 0, 0x6cc0e8, 'esfera'],
+    [0.03, 0.02, 0.03, 0.04, 1.37, 0.03, 0xf2a03a, 'cono', { rz: -PI / 2 }]
+  ], colores: { grupos: [[6]], paleta: [[0x6cc0e8], [0xf2d06b], [0x6cc08a], [0xe05050]] }},
+
+  { id: 'torre-gato', categoria: 'mascotas', nombre: 'Torre para gatos', precio: 300, ancho: 2, fondo: 2, soporte: 1.42, piezas: [
+    [0.9, 0.06, 0.9, 0, 0.03, 0, 0xd9c29a],
+    [0.12, 1.4, 0.12, -0.25, 0.73, -0.25, 0xc9a66b, 'cil'],
+    [0.12, 0.9, 0.12, 0.25, 0.48, 0.25, 0xc9a66b, 'cil'],
+    [0.5, 0.36, 0.5, -0.2, 0.25, 0.15, 0xd9c29a],
+    [0.18, 0.2, 0.02, -0.2, 0.24, 0.401, 0x3b2f26, 'cil', { rx: PI / 2 }],
+    [0.46, 0.05, 0.46, 0.22, 0.93, 0.22, 0xd9c29a],
+    [0.5, 0.05, 0.5, -0.22, 1.42, -0.22, 0xd9c29a],
+    [0.4, 0.1, 0.4, -0.22, 1.48, -0.22, 0xe8b4bd, 'cil'],
+    [0.008, 0.25, 0.008, 0.36, 0.8, 0.22, 0xf0eae1, 'cil'],
+    [0.07, 0.07, 0.07, 0.36, 0.66, 0.22, 0xe58f9e, 'esfera']
+  ], colores: { grupos: [[0, 3, 5, 6], [7]], paleta: [[0xd9c29a, 0xe8b4bd], [0x9a9a9a, 0x9bd9c4], [0xf2efe9, 0xb39ddb], [0x6a4a3a, 0xf2d06b]] }},
+
+  { id: 'tulipanes', categoria: 'temporada', temporada: 'primavera', enTienda: false, nombre: 'Jarrón de tulipanes', precio: 90, ancho: 1, fondo: 1, piezas: [
+    [0.18, 0.26, 0.18, 0, 0.13, 0, 0xdfeef5, 'cil', { transparente: 0.6 }],
+    [0.015, 0.3, 0.015, -0.04, 0.4, 0, 0x5aa86a, 'cil', { rz: 0.15 }],
+    [0.015, 0.34, 0.015, 0.03, 0.42, 0.02, 0x5aa86a, 'cil', { rz: -0.1 }],
+    [0.015, 0.3, 0.015, 0.0, 0.4, -0.04, 0x5aa86a, 'cil', { rx: 0.15 }],
+    [0.08, 0.11, 0.08, -0.06, 0.57, 0, 0xf06080, 'esfera'],
+    [0.08, 0.11, 0.08, 0.05, 0.61, 0.02, 0xf2d06b, 'esfera'],
+    [0.08, 0.11, 0.08, 0.0, 0.57, -0.06, 0xb36bff, 'esfera']
+  ]},
+  { id: 'cometa', categoria: 'temporada', temporada: 'primavera', enTienda: false, nombre: 'Cometa de colores', precio: 80, ancho: 1, fondo: 1, piezas: [
+    [0.02, 1.0, 0.02, 0, 0.5, 0, 0x8b5a3c, 'cil'],
+    [0.5, 0.5, 0.02, 0, 1.15, 0, 0xe05050, { rz: PI / 4 }],
+    [0.25, 0.25, 0.025, 0.09, 1.24, 0, 0xf2d06b, { rz: PI / 4 }],
+    [0.25, 0.25, 0.025, -0.09, 1.06, 0, 0x5a9fd6, { rz: PI / 4 }],
+    [0.06, 0.06, 0.02, 0, 0.72, 0.02, 0x6db35a, { rz: PI / 4 }]
+  ]},
+  { id: 'ventilador', categoria: 'temporada', temporada: 'verano', enTienda: false, nombre: 'Ventilador', precio: 110, ancho: 1, fondo: 1, piezas: [
+    [0.3, 0.04, 0.3, 0, 0.02, 0, 0xf2efe9, 'cil'],
+    [0.04, 0.9, 0.04, 0, 0.47, 0, 0xf2efe9, 'cil'],
+    [0.46, 0.06, 0.46, 0, 1.02, 0.02, 0x9bd9c4, 'cil', { rx: PI / 2, transparente: 0.35 }],
+    [0.4, 0.02, 0.08, 0, 1.02, 0.03, 0xf2efe9, { rz: 0 }],
+    [0.08, 0.02, 0.4, 0, 1.02, 0.03, 0xf2efe9, { rx: PI / 2 }],
+    [0.1, 0.06, 0.1, 0, 1.02, -0.02, 0xf2efe9, 'cil', { rx: PI / 2 }]
+  ], encendible: { piezas: [5], luz: 1.0, intensidad: 0.01, inicial: true }},
+  { id: 'flotador', categoria: 'temporada', temporada: 'verano', enTienda: false, nombre: 'Flotador de donut', precio: 70, ancho: 1, fondo: 1, piezas: [
+    [0.5, 0.14, 0.5, 0, 0.07, 0, 0xf4b3be, 'esfera'],
+    [0.22, 0.15, 0.22, 0, 0.075, 0, 0xc49a6c, 'cil'],
+    [0.05, 0.02, 0.02, 0.12, 0.14, 0.05, 0xffffff],
+    [0.05, 0.02, 0.02, -0.1, 0.14, -0.08, 0x5a9fd6],
+    [0.05, 0.02, 0.02, 0.0, 0.145, 0.14, 0xf2d06b]
+  ]},
+  { id: 'castanas', categoria: 'temporada', temporada: 'otono', enTienda: false, nombre: 'Cesta de castañas', precio: 70, ancho: 1, fondo: 1, piezas: [
+    [0.34, 0.16, 0.26, 0, 0.08, 0, 0xb08a5a],
+    [0.08, 0.07, 0.08, -0.08, 0.18, 0, 0x6a3a1e, 'esfera'],
+    [0.08, 0.07, 0.08, 0.02, 0.19, 0.04, 0x7a4524, 'esfera'],
+    [0.08, 0.07, 0.08, 0.1, 0.18, -0.03, 0x6a3a1e, 'esfera'],
+    [0.08, 0.07, 0.08, -0.02, 0.2, -0.06, 0x7a4524, 'esfera'],
+    [0.02, 0.25, 0.02, 0, 0.3, 0, 0xb08a5a, 'cil', { rz: PI / 2 }]
+  ]},
+  { id: 'paraguero', categoria: 'temporada', temporada: 'otono', enTienda: false, nombre: 'Paragüero', precio: 90, ancho: 1, fondo: 1, piezas: [
+    [0.22, 0.5, 0.22, 0, 0.25, 0, 0x6a4a3a, 'cil'],
+    [0.03, 0.7, 0.03, -0.04, 0.6, 0, 0xe05050, 'cil', { rz: 0.12 }],
+    [0.03, 0.7, 0.03, 0.05, 0.6, 0.03, 0x5a9fd6, 'cil', { rz: -0.1 }],
+    [0.06, 0.06, 0.06, -0.08, 0.96, 0, 0x3d3d3d, 'esfera'],
+    [0.06, 0.06, 0.06, 0.09, 0.95, 0.03, 0x3d3d3d, 'esfera']
+  ]},
+  { id: 'trineo', categoria: 'temporada', temporada: 'invierno', enTienda: false, nombre: 'Trineo de madera', precio: 140, ancho: 2, fondo: 1, piezas: [
+    [0.8, 0.05, 0.36, 0, 0.22, 0, 0xc0504d],
+    [0.9, 0.03, 0.03, 0, 0.04, -0.16, 0x3d3d3d],
+    [0.9, 0.03, 0.03, 0, 0.04, 0.16, 0x3d3d3d],
+    [0.03, 0.18, 0.03, -0.3, 0.13, -0.16, 0x3d3d3d],
+    [0.03, 0.18, 0.03, 0.3, 0.13, -0.16, 0x3d3d3d],
+    [0.03, 0.18, 0.03, -0.3, 0.13, 0.16, 0x3d3d3d],
+    [0.03, 0.18, 0.03, 0.3, 0.13, 0.16, 0x3d3d3d],
+    [0.3, 0.1, 0.3, 0.15, 0.3, 0, 0xf2efe9, 'esfera']
+  ]},
+  { id: 'chocolate', categoria: 'temporada', temporada: 'invierno', enTienda: false, nombre: 'Chocolate con churros', precio: 60, ancho: 1, fondo: 1, piezas: [
+    [0.26, 0.02, 0.26, 0, 0.01, 0, 0xf2efe9, 'cil'],
+    [0.11, 0.12, 0.11, -0.04, 0.08, 0, 0xc0504d, 'cil'],
+    [0.1, 0.01, 0.1, -0.04, 0.14, 0, 0x5a341d, 'cil'],
+    [0.025, 0.2, 0.025, 0.08, 0.03, 0.02, 0xd9a55a, 'cil', { rz: PI / 2, ry: 0.4 }],
+    [0.025, 0.2, 0.025, 0.08, 0.05, -0.04, 0xd9a55a, 'cil', { rz: PI / 2, ry: -0.3 }]
+  ]}
 ];
 
 function pintura(id, nombre, color) {
@@ -998,9 +1197,19 @@ const USOS = {
   consola: 'Para echar unas partidas a Neon Run desde el sofá',
   hamaca: 'Para echarse la siesta al aire libre',
   bici: 'Dad un paseo por el barrio',
-  jacuzzi: 'Burbujas calentitas para los dos'
+  jacuzzi: 'Burbujas calentitas para los dos',
+  encimera: 'Fregad los platos y dejad cosas encima',
+  isla: 'Poned taburetes alrededor y desayunad juntos',
+  microondas: 'Calentad algo rapidito',
+  cafetera: 'Haced café: si tu pareja está conectada, le llega uno a ella también',
+  banera: 'Un baño de espuma relajante (y sirve para bañar a las mascotas)',
+  lavabo: 'Lavaos los dientes y miraos al espejo',
+  pecera: 'Los peces nadan solos, ni hay que limpiarla',
+  jaula: 'Un pajarito que canta por las mañanas',
+  'torre-gato': 'Los gatos trepan, rascan y se echan la siesta arriba',
+  ventilador: 'Encendedlo en verano para estar fresquitos'
 };
-const PLANTAS_USO = ['planta', 'cactus', 'jarron', 'cerezo', 'rosas', 'maceta-grande', 'monstera', 'bonsai'];
+const PLANTAS_USO = ['planta', 'cactus', 'jarron', 'cerezo', 'rosas', 'maceta-grande', 'monstera', 'bonsai', 'tulipanes'];
 for (const d of CATALOGO) {
   if (d.uso) continue;
   if (USOS[d.id]) d.uso = USOS[d.id];
@@ -1011,11 +1220,11 @@ for (const d of CATALOGO) {
 const ESCALA_VISUAL = {
   jarron: 1.7, cactus: 1.6, radio: 1.35, 'lampara-mesa': 1.4, libros: 1.3, pelota: 1.4, trampa: 1.35, comedero: 1.3,
   'lampara-lava': 1.3, calendario: 1.4, 'tarro-preguntas': 1.5, velas: 1.45, 'lampara-corazon': 1.4, rosas: 1.5,
-  'cojin-corazon': 1.25, impresora: 1.1, peluche: 1.15, caballete: 0.9, bonsai: 1.5, tocadiscos: 1.25, consola: 1.3, gnomo: 1.4
+  'cojin-corazon': 1.25, impresora: 1.1, peluche: 1.15, caballete: 0.9, bonsai: 1.5, tocadiscos: 1.25, consola: 1.3, gnomo: 1.4, microondas: 1.1, cafetera: 1.4, especiero: 1.3, frutero: 1.4, pecera: 1.3, tulipanes: 1.4, castanas: 1.4, chocolate: 1.5, flotador: 1.3
 };
 for (const d of CATALOGO) if (ESCALA_VISUAL[d.id]) d.escala = ESCALA_VISUAL[d.id];
 
-export const NOVEDADES = ['cama-doble', 'sofa-dos', 'butaca', 'mesa-centro', 'libreria', 'taburete', 'recibidor', 'perchero', 'monstera', 'bonsai', 'tocadiscos', 'lampara-arco', 'reloj-pie', 'neon-corazon', 'consola', 'hamaca', 'gnomo', 'bici', 'jacuzzi'];
+export const NOVEDADES = ['encimera', 'isla', 'microondas', 'cafetera', 'especiero', 'frutero', 'banera', 'lavabo', 'inodoro', 'toallero', 'alfombra-bano', 'pecera', 'jaula', 'torre-gato', 'tulipanes', 'cometa', 'ventilador', 'flotador', 'castanas', 'paraguero', 'trineo', 'chocolate', 'cama-doble', 'sofa-dos', 'butaca', 'mesa-centro', 'libreria', 'taburete', 'recibidor', 'perchero', 'monstera', 'bonsai', 'tocadiscos', 'lampara-arco', 'reloj-pie', 'neon-corazon', 'consola', 'hamaca', 'gnomo', 'bici', 'jacuzzi'];
 for (const d of CATALOGO) if (NOVEDADES.includes(d.id)) d.nuevo = true;
 
 encarecer(CATALOGO);

@@ -61,13 +61,29 @@ export function temporada(fecha = new Date(), aniversario = null) {
   if ((m === 10 && d >= 20) || (m === 11 && d <= 2)) return 'halloween';
   if ((m === 12 && d >= 10) || (m === 1 && d <= 6)) return 'navidad';
   if (m === 2 && d >= 7 && d <= 15) return 'sanvalentin';
-  return null;
+  return estacion(fecha);
+}
+
+export function estacion(fecha = new Date()) {
+  const forzada = new URLSearchParams(location.search).get('estacion');
+  if (forzada) return forzada;
+  const m = fecha.getMonth() + 1;
+  const d = fecha.getDate();
+  const k = m * 100 + d;
+  if (k >= 320 && k < 621) return 'primavera';
+  if (k >= 621 && k < 923) return 'verano';
+  if (k >= 923 && k < 1221) return 'otono';
+  return 'invierno';
 }
 
 export const NOMBRE_TEMPORADA = {
   halloween: '🎃 Halloween',
   navidad: '🎄 Navidad',
   sanvalentin: '💘 San Valentín',
+  primavera: '🌸 Primavera',
+  verano: '☀️ Verano',
+  otono: '🍂 Otoño',
+  invierno: '❄️ Invierno',
   aniversario: '💍 Vuestro aniversario'
 };
 
@@ -224,6 +240,22 @@ export class Ambiente {
           c.beginPath(); c.arc(n.x + dx * n.s, n.y + dy * n.s, r * n.s, 0, Math.PI * 2); c.fill();
         }
       }
+    }
+    const est = estacion();
+    if ((est === 'otono' || est === 'primavera') && this.clima !== 'lluvia' && this.clima !== 'nieve') {
+      if (!this.hojas) this.hojas = Array.from({ length: 9 }, () => ({ x: Math.random() * 128, y: Math.random() * 256, v: 0.5 + Math.random() * 0.7, f: Math.random() * 6 }));
+      const colores = est === 'otono' ? ['#d9822b', '#c0504d', '#e8b23a'] : ['#f6b3cc', '#ffd6e4', '#ffffff'];
+      this.hojas.forEach((h, i) => {
+        h.y += 0.7 * h.v;
+        h.x += Math.sin(this.t * 1.6 + h.f) * 0.7 + 0.2;
+        if (h.y > 250) { h.y = -6; h.x = Math.random() * 128; }
+        c.save();
+        c.translate(h.x, h.y);
+        c.rotate(Math.sin(this.t * 2 + h.f) * 1.2);
+        c.fillStyle = colores[i % 3];
+        c.beginPath(); c.ellipse(0, 0, est === 'otono' ? 4 : 3, est === 'otono' ? 2.2 : 2, 0, 0, Math.PI * 2); c.fill();
+        c.restore();
+      });
     }
     if (this.clima === 'lluvia') {
       c.strokeStyle = 'rgba(210, 230, 255, .75)';

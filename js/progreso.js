@@ -53,10 +53,26 @@ export const COLECCIONES = [
   { id: 'terraceo', nombre: 'Tardes de terraza', icono: '🌇', items: ['barbacoa', 'tumbona', 'sombrilla', 'maceta-grande'], premio: { monedas: 500, tickets: 1 } },
   { id: 'verano', nombre: 'Verano en el jardín', icono: '🏖️', items: ['columpio', 'piscina-hinchable', 'mesa-picnic'], premio: { monedas: 600, tickets: 1 } },
   { id: 'lujo', nombre: 'Vida de lujo', icono: '💎', items: ['piscina', 'fuente'], premio: { monedas: 900, tickets: 1 } },
-  { id: 'amor', nombre: 'San Valentín', icono: '💘', items: ['lampara-corazon', 'rosas', 'cojin-corazon'], premio: { monedas: 350, tickets: 1 } }
+  { id: 'amor', nombre: 'San Valentín', icono: '💘', items: ['lampara-corazon', 'rosas', 'cojin-corazon'], premio: { monedas: 350, tickets: 1 } },
+  { id: 'cocina', nombre: 'Cocina de revista', icono: '🍳', items: ['encimera', 'isla', 'cafetera', 'microondas', 'frutero'], premio: { monedas: 450, tickets: 1 } },
+  { id: 'spa', nombre: 'Spa en casa', icono: '🛁', items: ['banera', 'lavabo', 'toallero', 'alfombra-bano'], premio: { monedas: 450, tickets: 1 } },
+  { id: 'arca', nombre: 'Arca de Noé', icono: '🐠', items: ['pecera', 'jaula', 'torre-gato'], premio: { monedas: 400, tickets: 1 } },
+  { id: 'lectura', nombre: 'Rincón de lectura', icono: '📚', items: ['butaca', 'libreria', 'lampara-arco'], premio: { monedas: 350, tickets: 0 } },
+  { id: 'dormitorio2', nombre: 'Dormitorio de hotel', icono: '🛏️', items: ['cama-doble', 'mesita', 'lampara-mesa', 'alfombra', 'reloj-pie'], premio: { monedas: 500, tickets: 1 } },
+  { id: 'primavera', nombre: 'Primavera', icono: '🌸', items: ['tulipanes', 'cometa'], premio: { monedas: 250, tickets: 1 } },
+  { id: 'veraneo', nombre: 'Veraneo', icono: '🏖️', items: ['ventilador', 'flotador'], premio: { monedas: 250, tickets: 1 } },
+  { id: 'otono', nombre: 'Otoño', icono: '🍂', items: ['castanas', 'paraguero'], premio: { monedas: 250, tickets: 1 } },
+  { id: 'invierno', nombre: 'Invierno', icono: '❄️', items: ['trineo', 'chocolate'], premio: { monedas: 250, tickets: 1 } }
 ];
 
 export const LOGROS = [
+  { id: 'jungla', icono: '🌿', nombre: 'Jungla urbana', texto: 'Poned 5 plantas en la misma habitación', premio: { monedas: 150 }, check: c => c.plantasHab() >= 5 },
+  { id: 'calidez', icono: '💡', nombre: 'Luz cálida', texto: '4 luces encendidas en la misma habitación', premio: { monedas: 120 }, check: c => c.lucesHab() >= 4 },
+  { id: 'conjuntados', icono: '🎨', nombre: 'Conjuntados', texto: '5 muebles del mismo color en una habitación', premio: { monedas: 200, tickets: 1 }, check: c => c.mismoColorHab() >= 5 },
+  { id: 'llena', icono: '🧩', nombre: 'Ni un hueco', texto: '30 cosas colocadas en una sola habitación', premio: { monedas: 300, tickets: 1 }, check: c => c.objetosHab() >= 30 },
+  { id: 'temporadeo', icono: '🍂', nombre: 'Al día', texto: 'Tened 3 cosas de temporada colocadas', premio: { monedas: 150 }, check: c => c.temporadaColocados() >= 3 },
+  { id: 'cafeteros', icono: '☕', nombre: 'Cafeteros', texto: 'Haced 10 cafés', premio: { monedas: 120 }, check: c => c.stat('cafe') >= 10 },
+  { id: 'novedades', icono: '🆕', nombre: 'A la última', texto: 'Colocad 8 muebles nuevos (de los que llevan la etiqueta NUEVO)', premio: { monedas: 250, tickets: 1 }, check: c => c.novedadesColocadas() >= 8 },
   { id: 'cucarachas', icono: '🪳', nombre: 'Adiós, cucarachas', texto: 'Echad a las cucarachas', check: c => c.arreglado('cucarachas') },
   { id: 'reforma', icono: '🔨', nombre: 'Manitas', texto: 'Reformad la primera habitación entera', check: c => c.reformaCompleta() },
   { id: 'muebles10', icono: '🛋️', nombre: 'Casa amueblada', texto: 'Tened 10 muebles colocados', check: c => c.numMuebles() >= 10 },
@@ -105,9 +121,9 @@ export const LOGROS = [
 ];
 
 const LUCES = ['lampara', 'lampara-mesa', 'lampara-lava', 'arbol-navidad', 'calabaza', 'lampara-corazon', 'acuario', 'chimenea', 'lampara-arco', 'neon-corazon'];
-const PLANTAS = ['planta', 'cactus', 'jarron', 'cerezo', 'huerto', 'rosas', 'monstera', 'bonsai'];
+const PLANTAS = ['planta', 'cactus', 'jarron', 'cerezo', 'huerto', 'rosas', 'monstera', 'bonsai', 'tulipanes'];
 const ASIENTOS = ['sofa', 'silla', 'puff', 'puff-corazon', 'sillon-huevo', 'cama', 'cama-doble', 'sofa-dos', 'butaca', 'taburete'];
-const TEXTILES = ['alfombra', 'cojin-corazon', 'peluche', 'cama', 'cama-doble'];
+const TEXTILES = ['alfombra', 'cojin-corazon', 'peluche', 'cama', 'cama-doble', 'alfombra-bano', 'toallero'];
 
 export function calcularAcogedor({ muebles, limpieza, paredesPintadas, fotos, mascotas, noche, extras = [] }) {
   const ids = muebles.map(m => m.userData.def.id);

@@ -908,6 +908,14 @@ export class Edificio {
     this.pisosV.raiz.visible = !jardin;
   }
 
+  ponerEstacion(e) {
+    const hoja = { primavera: 0xf0a6c4, verano: 0x5f9e4e, otono: 0xd9862e, invierno: 0xe9f0f4 }[e] || 0x6aa35a;
+    this.matHoja.color.setHex(hoja);
+    this.matTecho.color.setHex(e === 'invierno' ? 0xf1f4f7 : 0x8e8a84);
+    this.matAcera.color.setHex(e === 'invierno' ? 0xeef3f7 : 0xffffff);
+    this.estacion = e;
+  }
+
   ponerNoche(k, colorNiebla) {
     this.noche = k;
     const brillo = k * 1.25;

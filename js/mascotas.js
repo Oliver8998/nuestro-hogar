@@ -844,7 +844,7 @@ export class GestorMascotas {
         return pelota && this.ir(m, this.celdaDeMueble(pelota), () => this.jugarCon(m, pelota), 'correr');
       }],
       [e.gato ? 0.1 : 0, () => {
-        const rascador = this.buscarMueble(d => d.id === 'rascador');
+        const rascador = this.buscarMueble(d => d.id === 'rascador' || d.id === 'torre-gato');
         const celda = rascador && this.celdaJunto(rascador);
         return celda && this.ir(m, celda, () => this.accion(m, 'rascar', 3, { objetivoMirar: rascador.position.clone() }));
       }],
