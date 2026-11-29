@@ -258,6 +258,7 @@ export class Duo {
           const hoy = new Date().toDateString();
           if (!est.duoHoy || est.duoHoy.dia !== hoy) est.duoHoy = { dia: hoy, n: 0 };
           est.duoHoy.n++;
+          if (window.__trabajoDuo && this.ctx.trabajoHecho) { this.ctx.trabajoHecho(window.__trabajoDuo); window.__trabajoDuo = null; }
           const factor = est.duoHoy.n <= 3 ? 1 : 0.3;
           const monedas = Math.max(5, Math.round(paga(Math.round(40 + 120 * puntos)) * factor));
           this.enviar('fin', { texto, p: puntos, monedas });

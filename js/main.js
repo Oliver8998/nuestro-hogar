@@ -2481,6 +2481,7 @@ sync = new Sync({
 });
 
 const duo = new Duo({
+  trabajoHecho: id => trabajos.marcarHecho(id),
   sync, ui, sonido, juegos, estado, miniaturas,
   registrar: e => registrar(e),
   guardar: () => guardar(),
@@ -2695,7 +2696,7 @@ function abrirTrabajar() {
   try {
     if (!localStorage.getItem('hogar-vio-trabajar')) {
       localStorage.setItem('hogar-vio-trabajar', '1');
-      setTimeout(() => ui.avisoSuave('💼 Cada día hay 3 trabajos: los 3 primeros turnos se pagan enteros'), 500);
+      setTimeout(() => ui.avisoSuave('💼 Cada día hay 3 trabajos distintos y cada uno se hace una vez'), 500);
     }
   } catch (e) {}
   const ofertas = trabajos.ofertasDia();
@@ -2712,13 +2713,13 @@ function abrirTrabajar() {
   const pendientes = encargos.datos().activos.length;
   const mejor = trabajos.datos().mejor || {};
   const cuerpo = ui.abrirGen('💼 Trabajar', `
-    <div class="tr-turnos tr-turnos-sueltos">${[0, 1, 2].map(i => `<i class="${i < hechos ? 'hecho' : ''}">${i < hechos ? '✓' : i + 1}</i>`).join('')}<em>${quedan ? `Te ${quedan === 1 ? 'queda 1 turno' : `quedan ${quedan} turnos`} con paga entera hoy` : 'Turnos de hoy hechos: ahora son horas extra al 30%'}</em></div>
+    <div class="tr-turnos tr-turnos-sueltos">${[0, 1, 2].map(i => `<i class="${i < hechos ? 'hecho' : ''}">${i < hechos ? '✓' : i + 1}</i>`).join('')}<em>${quedan ? `Te ${quedan === 1 ? 'queda 1 trabajo' : `quedan ${quedan} trabajos`} hoy` : '¡Jornada terminada! Mañana hay ofertas nuevas'}</em></div>
     <h4 class="gen-sub">Ofertas de hoy · elegid una</h4>
     <div class="tr-ofertas">${ofertas.map((t, i) => `
-      <button class="tr-oferta" data-i="${i}">
+      <button class="tr-oferta${trabajos.hechoHoy(t.id) ? ' hecha' : ''}" data-i="${i}">
         <span class="tr-ico">${t.icono}</span>
         <div><b>${t.nombre}</b><small>${t.texto}</small>${mejor[t.id] ? `<em>🏅 Vuestro mejor: ${Math.round(mejor[t.id] * 100)}%</em>` : '<em>✨ Nuevo para vosotros</em>'}</div>
-        <i>🪙 ${paga(t.duo ? t.pago : quedan ? t.pago : Math.round(t.pago * 0.3))}</i>${t.duo ? '<b class="tr-de-dos">👫 De 2</b>' : ''}
+        <i>${trabajos.hechoHoy(t.id) ? '✅ Hecho' : `🪙 ${paga(t.pago)}`}</i>${t.duo ? '<b class="tr-de-dos">👫 De 2</b>' : ''}
       </button>`).join('')}</div>
     <h4 class="gen-sub">Más formas de ganar</h4>
     <div class="tr-otros">
@@ -2726,7 +2727,9 @@ function abrirTrabajar() {
     </div>`);
   cuerpo.querySelectorAll('.tr-oferta').forEach(b => b.addEventListener('click', () => {
     const t = ofertas[Number(b.dataset.i)];
-    if (t.duo) duo.invitar(t.duo);
+    if (trabajos.hechoHoy(t.id)) return ui.aviso('Ese ya lo habéis hecho hoy', true);
+    if (trabajos.turnosHoy() >= 3) return ui.aviso('Por hoy ya está. ¡Mañana hay ofertas nuevas!', true);
+    if (t.duo) { window.__trabajoDuo = t.id; duo.invitar(t.duo); }
     else trabajos.trabajar(t);
   }));
   cuerpo.querySelector('[data-a="encargos"]').addEventListener('click', () => abrirEncargos());

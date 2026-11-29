@@ -1057,6 +1057,7 @@ export const TRABAJOS = [
 ];
 
 TRABAJOS.push(...TRABAJOS2, ...TRABAJOS3);
+for (const t of TRABAJOS) t.pago = Math.round(t.pago * 1.3);
 
 export class Trabajos {
   constructor(ctx) {
@@ -1097,7 +1098,9 @@ export class Trabajos {
     if (d.dia !== hoy) {
       d.dia = hoy;
       d.turnos = 0;
+      d.hoy = [];
     }
+    if (!d.hoy) d.hoy = [];
     if (!d.mejor) d.mejor = {};
     if (!d.hechos) d.hechos = [];
     return d;
@@ -1125,19 +1128,40 @@ export class Trabajos {
         <b>${t.nombre}</b>
         <small>${t.texto}</small>
         <div class="trabajo-datos"><em>🪙 hasta ${paga(t.pago)}</em><em>⏱️ Turnos ${Math.min(d.turnos, TURNOS)}/${TURNOS}</em>${mejor ? `<em>🏅 Mejor ${Math.round(mejor * 100)}%</em>` : ''}</div>
-        <button class="primario" id="ir-trabajar">${d.turnos < TURNOS ? '¡A trabajar!' : 'Hacer horas extra (paga reducida)'}</button>
+        <button class="primario" id="ir-trabajar"${d.turnos >= TURNOS || d.hoy.includes(t.id) ? ' disabled' : ''}>${d.turnos >= TURNOS ? 'Volved mañana' : d.hoy.includes(t.id) ? 'Hecho hoy ✅' : '¡A trabajar!'}</button>
       </div>
 `, () => (window.abrirGanar || this.ctx.abrirMas)());
     cuerpo.querySelector('#ir-trabajar').addEventListener('click', () => this.trabajar(t));
   }
 
+  hechoHoy(id) {
+    return this.datos().hoy.includes(id);
+  }
+
+  marcarHecho(id) {
+    const d = this.datos();
+    if (!d.hoy.includes(id)) d.hoy.push(id);
+    d.turnos = Math.max(d.turnos, d.hoy.length);
+    this.ctx.guardar();
+  }
+
   async trabajar(t) {
     const { ui, juegos, sonido } = this.ctx;
+    if (this.datos().turnos >= TURNOS) {
+      ui.aviso('Por hoy ya habéis trabajado bastante. ¡Mañana hay ofertas nuevas!', true);
+      return;
+    }
+    if (this.hechoHoy(t.id)) {
+      ui.aviso('Ese trabajo ya lo habéis hecho hoy. ¡Probad otro!', true);
+      return;
+    }
     ui.cerrarHojas();
     const puntos = await juegos.custom(t.icono, t.nombre, j => t.jugar(j, { sonido }), { clave: `trab:${t.id}`, que: t.texto, extra: `🪙 Hasta ${paga(t.pago)} monedas según lo bien que lo hagáis` });
     if (puntos === null || puntos === undefined) return;
     const d = this.datos();
-    const factor = d.turnos < TURNOS ? 1 : 0.3;
+    if (d.turnos >= TURNOS || d.hoy.includes(t.id)) return;
+    const factor = 1;
+    d.hoy.push(t.id);
     d.turnos++;
     if (!d.hechos.includes(t.id)) d.hechos.push(t.id);
     const antes = d.mejor[t.id] || 0;

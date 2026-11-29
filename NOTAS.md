@@ -883,3 +883,8 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## Icono de la ruleta (v134)
 - El 🎡 era una noria. El banner de Más y la ficha de Objetivos usan ahora `ICONO_RULETA` (ruleta.js): un SVG de ruleta con las 8 casillas de colores, aro dorado y flechita roja, que no gira. En textos sueltos el emoji pasa a 🎰.
+
+## Límite diario de trabajos (v135)
+- Cada día hay 3 ofertas y cada una se puede hacer **una sola vez** (`trabajos.datos().hoy`, `hechoHoy`, `marcarHecho`). Con 3 hechos se acaba la jornada: se quitan las horas extra al 30 %, se ve «¡Jornada terminada! Mañana hay ofertas nuevas» y las ofertas hechas salen en gris con «✅ Hecho».
+- El trabajo de dos se marca como hecho al terminar la partida a dúo (`window.__trabajoDuo` → `ctx.trabajoHecho`).
+- Para compensar que no se puede repetir, la paga de todos los trabajos sube un 30 %.
