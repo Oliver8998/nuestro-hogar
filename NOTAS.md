@@ -961,3 +961,9 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - sync.reclamar(clave): inserta un `mensajes` tipo 'reclamo' {c: clave} y lee los reclamos/liberaciones de esa clave de los últimos 10 min (orden creado, id): gana el primer reclamo cuyo autor no lo haya soltado. Sin conexión o si falla, deja hacerlo. sync.liberar(clave) inserta 'libera'.
 - main.js: `turnoUnico(clave)` (aviso «X ya se está encargando de eso») y `soltarTurno`, también en window para los módulos.
 - Claves: limpiar `limp:<id>`, reparar `rep:<hab>:<id>`, paquetes `paq:<id>`, visitas `vis:<ultimaVisita>`, averías `ave:<tipo>:<desde>`, encargos `enc:<id>`, tesoro `tes:<uid>`, gato `gato:<hasta>`. Si se cancela el minijuego se suelta; al terminar se comprueba que la cosa siga existiendo.
+
+## 19 muebles nuevos (v153)
+- catalogo.js: cama-doble, sofa-dos, butaca, mesa-centro, libreria, taburete, recibidor, perchero, monstera, bonsai (raro), tocadiscos, lampara-arco, reloj-pie (épico), neon-corazon (épico), consola, hamaca, gnomo (raro), bici, jacuzzi (legendario). `NOVEDADES` → `d.nuevo` → etiqueta NUEVO en la tienda; aviso único (localStorage 'hogar-nov-153').
+- usos.js: tocadiscos = música como la radio (disco gira); consola → Neon Run; reloj de pie con péndulo animado y «La hora» (campanadas); butaca «Leer»; bici «Dar una vuelta»; relax en sofa-dos, hamaca y jacuzzi (burbujas animadas). Monstera y bonsái se riegan como plantas; cama-doble/sofa-dos/butaca se desgastan y las mascotas se suben.
+- progreso.js (acogedor): nuevas luces, plantas, asientos y textiles. Misión de la cama y clientes de la inmobiliaria aceptan cama-doble/sofa-dos/monstera.
+- Ojo con 'cil' girado: ancho = diámetro, alto = grosor (antes salían ruedas como tambores).

@@ -14,10 +14,10 @@ const TIPOS_PISO = {
 
 export const INQUILINOS = [
   { id: 'estudiante', nombre: 'Lucas, estudiante', icono: '🎓', texto: 'Le vale con lo básico, pero paga poco', mult: 0.85, quiere: [] },
-  { id: 'pareja', nombre: 'Ana y Leo, pareja joven', icono: '💑', texto: 'Quieren cocina y alguna planta', mult: 1, quiere: [['cocina'], ['planta', 'cactus', 'maceta-grande']] },
-  { id: 'gato', nombre: 'Doña Carmen y su gato', icono: '🐈', texto: 'Su gato necesita un rascador y ella un sofá', mult: 1, quiere: [['rascador'], ['sofa']] },
+  { id: 'pareja', nombre: 'Ana y Leo, pareja joven', icono: '💑', texto: 'Quieren cocina y alguna planta', mult: 1, quiere: [['cocina'], ['planta', 'cactus', 'maceta-grande', 'monstera']] },
+  { id: 'gato', nombre: 'Doña Carmen y su gato', icono: '🐈', texto: 'Su gato necesita un rascador y ella un sofá', mult: 1, quiere: [['rascador'], ['sofa', 'sofa-dos']] },
   { id: 'teletrabajo', nombre: 'Marta, teletrabaja', icono: '💻', texto: 'Necesita escritorio y una lámpara', mult: 1, quiere: [['escritorio'], ['lampara', 'lampara-mesa']] },
-  { id: 'familia', nombre: 'Familia García', icono: '👨‍👩‍👧', texto: 'Buscan cama, sofá y tele', mult: 1.1, quiere: [['cama'], ['sofa'], ['tele']] }
+  { id: 'familia', nombre: 'Familia García', icono: '👨‍👩‍👧', texto: 'Buscan cama, sofá y tele', mult: 1.1, quiere: [['cama', 'cama-doble'], ['sofa', 'sofa-dos'], ['tele']] }
 ];
 
 const AVERIAS = [

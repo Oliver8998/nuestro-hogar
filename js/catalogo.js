@@ -609,7 +609,217 @@ export const CATALOGO = [
 
   { id: 'cojin-corazon', categoria: 'temporada', temporada: 'sanvalentin', enTienda: false, nombre: 'Cojín corazón', precio: 70, ancho: 1, fondo: 1, piezas: [
     [0.36, 0.32, 0.14, 0, 0.17, 0.02, 0xf06080, 'corazon', { rx: -0.18 }]
-  ], colores: { grupos: [[0]], paleta: [[0xf06080], [0xe0505f], [0xf4b3be], [0xb39ddb]] }}
+  ], colores: { grupos: [[0]], paleta: [[0xf06080], [0xe0505f], [0xf4b3be], [0xb39ddb]] }},
+  { id: 'cama-doble', categoria: 'muebles', nombre: 'Cama de matrimonio', precio: 560, ancho: 4, fondo: 4, piezas: [
+    [1.9, 0.3, 1.95, 0, 0.15, 0, 0xd9c4a8],
+    [1.8, 0.22, 1.8, 0, 0.41, 0.05, 0xf6f2ea],
+    [1.95, 1.0, 0.14, 0, 0.6, -0.95, 0xb8a48c],
+    [1.75, 0.6, 0.06, 0, 0.75, -0.87, 0xcdb9a0],
+    [0.7, 0.13, 0.34, -0.42, 0.58, -0.68, 0xffffff],
+    [0.7, 0.13, 0.34, 0.42, 0.58, -0.68, 0xffffff],
+    [1.84, 0.05, 1.2, 0, 0.54, 0.35, 0x8fa9c9],
+    [1.86, 0.06, 0.28, 0, 0.56, 0.86, 0x6f8db3]
+  ], colores: { grupos: [[0, 2], [3], [6], [7]], paleta: [
+    [0xd9c4a8, 0xcdb9a0, 0x8fa9c9, 0x6f8db3], [0x8b5a3c, 0xa8794f, 0xe8b4bd, 0xd98a9a], [0xf2efe9, 0xe0d8cc, 0x93b884, 0x6f9a5f], [0x3d3d3d, 0x5a5a5a, 0xf2d06b, 0xd9b04a]
+  ]}},
+
+  { id: 'sofa-dos', categoria: 'muebles', nombre: 'Sofá de dos plazas', precio: 200, ancho: 3, fondo: 2, piezas: [
+    [1.35, 0.38, 0.8, 0, 0.19, 0.05, 0xd98a6a],
+    [1.35, 0.5, 0.18, 0, 0.55, -0.36, 0xc4775a],
+    [0.16, 0.55, 0.8, -0.6, 0.29, 0.05, 0xc4775a],
+    [0.16, 0.55, 0.8, 0.6, 0.29, 0.05, 0xc4775a],
+    [0.5, 0.1, 0.56, -0.26, 0.43, 0.08, 0xe8a07f],
+    [0.5, 0.1, 0.56, 0.26, 0.43, 0.08, 0xe8a07f],
+    [0.05, 0.1, 0.05, -0.6, 0.02, 0.38, 0x5a3d2a, 'cil'],
+    [0.05, 0.1, 0.05, 0.6, 0.02, 0.38, 0x5a3d2a, 'cil']
+  ], colores: { grupos: [[0], [1, 2, 3], [4, 5]], paleta: [
+    [0xd98a6a, 0xc4775a, 0xe8a07f], [0x6b9e8a, 0x5a8a77, 0x84b5a1], [0x9a8bc4, 0x8576b0, 0xb3a6d9], [0xe6d5b8, 0xd4c2a3, 0xf2e6d0], [0x4a4a52, 0x3a3a42, 0x62626c]
+  ]}},
+
+  { id: 'butaca', categoria: 'muebles', nombre: 'Butaca de lectura', precio: 170, ancho: 2, fondo: 2, piezas: [
+    [0.72, 0.32, 0.7, 0, 0.26, 0.04, 0x7a9e6b],
+    [0.72, 0.62, 0.16, 0, 0.62, -0.3, 0x6a8c5c],
+    [0.12, 0.42, 0.66, -0.33, 0.42, 0.04, 0x6a8c5c],
+    [0.12, 0.42, 0.66, 0.33, 0.42, 0.04, 0x6a8c5c],
+    [0.52, 0.08, 0.52, 0, 0.45, 0.08, 0x93b884],
+    [0.04, 0.12, 0.04, -0.3, 0.05, 0.3, 0x5a3d2a, 'cil'],
+    [0.04, 0.12, 0.04, 0.3, 0.05, 0.3, 0x5a3d2a, 'cil'],
+    [0.04, 0.12, 0.04, -0.3, 0.05, -0.28, 0x5a3d2a, 'cil'],
+    [0.04, 0.12, 0.04, 0.3, 0.05, -0.28, 0x5a3d2a, 'cil']
+  ], colores: { grupos: [[0], [1, 2, 3], [4]], paleta: [
+    [0x7a9e6b, 0x6a8c5c, 0x93b884], [0xb5524a, 0x9e443d, 0xcc6a61], [0xe2bb6a, 0xd1a34a, 0xf0d08c], [0x5d7fa1, 0x4e6d8c, 0x7fa3c6]
+  ]}},
+
+  { id: 'mesa-centro', categoria: 'muebles', nombre: 'Mesa de centro', precio: 90, ancho: 2, fondo: 1, soporte: 0.42, piezas: [
+    [0.95, 0.05, 0.48, 0, 0.4, 0, 0xc49a6c],
+    [0.85, 0.03, 0.4, 0, 0.14, 0, 0xc49a6c],
+    [0.05, 0.4, 0.05, -0.42, 0.2, -0.19, 0x3d3d3d, 'cil'],
+    [0.05, 0.4, 0.05, 0.42, 0.2, -0.19, 0x3d3d3d, 'cil'],
+    [0.05, 0.4, 0.05, -0.42, 0.2, 0.19, 0x3d3d3d, 'cil'],
+    [0.05, 0.4, 0.05, 0.42, 0.2, 0.19, 0x3d3d3d, 'cil'],
+    [0.2, 0.06, 0.15, 0.2, 0.19, 0, 0xe58f9e]
+  ], colores: { grupos: [[0, 1], [2, 3, 4, 5]], paleta: [
+    [0xc49a6c, 0x3d3d3d], [0xf2efe9, 0xd9b98c], [0x3d3d3d, 0xb08d57], [0xdfeef5, 0xc9c9c9]
+  ]}},
+
+  { id: 'libreria', categoria: 'muebles', nombre: 'Librería', precio: 220, ancho: 2, fondo: 1, piezas: [
+    [0.96, 1.8, 0.04, 0, 0.9, -0.2, 0xe8dccb],
+    [0.04, 1.8, 0.42, -0.46, 0.9, 0, 0xe8dccb],
+    [0.04, 1.8, 0.42, 0.46, 0.9, 0, 0xe8dccb],
+    [0.96, 0.04, 0.42, 0, 0.02, 0, 0xe8dccb],
+    [0.96, 0.04, 0.42, 0, 0.6, 0, 0xe8dccb],
+    [0.96, 0.04, 0.42, 0, 1.2, 0, 0xe8dccb],
+    [0.96, 0.04, 0.42, 0, 1.8, 0, 0xe8dccb],
+    [0.08, 0.42, 0.3, -0.35, 0.25, 0, 0xc0504d],
+    [0.07, 0.38, 0.3, -0.27, 0.23, 0, 0x4f81bd],
+    [0.09, 0.44, 0.3, -0.18, 0.26, 0, 0xf2c14e],
+    [0.07, 0.36, 0.3, -0.09, 0.22, 0, 0x6db35a],
+    [0.24, 0.3, 0.3, 0.25, 0.19, 0, 0x9a8bc4, 'esfera'],
+    [0.08, 0.4, 0.3, 0.3, 0.84, 0, 0x8b5a3c],
+    [0.07, 0.42, 0.3, 0.21, 0.85, 0, 0xe58f9e],
+    [0.08, 0.38, 0.3, 0.12, 0.83, 0, 0x5a9fd6],
+    [0.16, 0.22, 0.16, -0.28, 0.73, 0, 0x6db35a, 'esfera'],
+    [0.14, 0.14, 0.14, -0.28, 0.66, 0, 0xc96f4a, 'cil'],
+    [0.08, 0.44, 0.3, -0.36, 1.46, 0, 0x3d3d3d],
+    [0.07, 0.4, 0.3, -0.28, 1.44, 0, 0xf2efe9],
+    [0.08, 0.42, 0.3, -0.19, 1.45, 0, 0xc0504d],
+    [0.3, 0.05, 0.24, 0.24, 1.25, 0, 0x4f81bd],
+    [0.28, 0.05, 0.24, 0.24, 1.3, 0, 0xf2c14e]
+  ], colores: { grupos: [[0, 1, 2, 3, 4, 5, 6]], paleta: [[0xe8dccb], [0xa8794f], [0x3d3d3d], [0xf2efe9], [0x9bb8d9]] }},
+
+  { id: 'taburete', categoria: 'muebles', nombre: 'Taburete alto', precio: 55, ancho: 1, fondo: 1, soporte: 0.72, piezas: [
+    [0.34, 0.05, 0.34, 0, 0.7, 0, 0xd9b98c, 'cil'],
+    [0.03, 0.68, 0.03, -0.12, 0.34, -0.12, 0x3d3d3d, 'cil'],
+    [0.03, 0.68, 0.03, 0.12, 0.34, -0.12, 0x3d3d3d, 'cil'],
+    [0.03, 0.68, 0.03, -0.12, 0.34, 0.12, 0x3d3d3d, 'cil'],
+    [0.03, 0.68, 0.03, 0.12, 0.34, 0.12, 0x3d3d3d, 'cil'],
+    [0.3, 0.02, 0.3, 0, 0.25, 0, 0x3d3d3d, 'cil']
+  ], colores: { grupos: [[0]], paleta: [[0xd9b98c], [0xe58f9e], [0x5a9fd6], [0xf2d06b], [0x3d3d3d]] }},
+
+  { id: 'recibidor', categoria: 'muebles', nombre: 'Mueble recibidor', precio: 130, ancho: 2, fondo: 1, soporte: 0.82, piezas: [
+    [0.96, 0.7, 0.36, 0, 0.43, 0, 0xf2efe9],
+    [0.98, 0.04, 0.38, 0, 0.8, 0, 0xc49a6c],
+    [0.04, 0.1, 0.04, -0.42, 0.04, 0.14, 0xc49a6c, 'cil'],
+    [0.04, 0.1, 0.04, 0.42, 0.04, 0.14, 0xc49a6c, 'cil'],
+    [0.04, 0.1, 0.04, -0.42, 0.04, -0.14, 0xc49a6c, 'cil'],
+    [0.04, 0.1, 0.04, 0.42, 0.04, -0.14, 0xc49a6c, 'cil'],
+    [0.002, 0.6, 0.002, 0, 0.43, 0.181, 0xd8d2c8],
+    [0.03, 0.03, 0.02, -0.06, 0.45, 0.19, 0xc9a35a, 'esfera'],
+    [0.03, 0.03, 0.02, 0.06, 0.45, 0.19, 0xc9a35a, 'esfera'],
+    [0.2, 0.05, 0.2, 0.28, 0.845, 0, 0xc96f4a, 'cil'],
+    [0.06, 0.02, 0.04, 0.26, 0.875, 0.02, 0xc9a35a]
+  ], colores: { grupos: [[0], [1, 2, 3, 4, 5]], paleta: [[0xf2efe9, 0xc49a6c], [0x6b8fb3, 0xf2efe9], [0x3d3d3d, 0xc49a6c], [0xa8d8c8, 0xf2efe9], [0xe8b4bd, 0xf2efe9]] }},
+
+  { id: 'perchero', categoria: 'muebles', nombre: 'Perchero', precio: 60, ancho: 1, fondo: 1, piezas: [
+    [0.3, 0.04, 0.3, 0, 0.02, 0, 0x8b5a3c, 'cil'],
+    [0.04, 1.6, 0.04, 0, 0.82, 0, 0x8b5a3c, 'cil'],
+    [0.03, 0.22, 0.03, 0, 1.55, 0, 0x8b5a3c, 'cil', { rz: PI / 2 }],
+    [0.03, 0.22, 0.03, 0, 1.55, 0, 0x8b5a3c, 'cil', { rx: PI / 2 }],
+    [0.26, 0.5, 0.12, 0.1, 1.25, 0.04, 0xc0504d, { rz: 0.1 }],
+    [0.22, 0.12, 0.22, -0.02, 1.66, 0, 0x3d3d3d, 'cil'],
+    [0.3, 0.02, 0.3, -0.02, 1.6, 0, 0x3d3d3d, 'cil']
+  ], colores: { grupos: [[4]], paleta: [[0xc0504d], [0x5d7fa1], [0xe2bb6a], [0x6a8c5c]] }},
+
+  { id: 'monstera', categoria: 'deco', nombre: 'Monstera', precio: 85, ancho: 1, fondo: 1, piezas: [
+    [0.34, 0.34, 0.34, 0, 0.17, 0, 0xf2efe9, 'cil'],
+    [0.03, 0.6, 0.03, 0, 0.6, 0, 0x4f7a3a, 'cil'],
+    [0.42, 0.04, 0.3, -0.18, 0.86, 0.05, 0x3f8f4a, 'esfera', { rz: 0.5 }],
+    [0.4, 0.04, 0.3, 0.2, 0.95, -0.04, 0x47a052, 'esfera', { rz: -0.5 }],
+    [0.36, 0.04, 0.28, 0.02, 1.08, 0.14, 0x3f8f4a, 'esfera', { rx: -0.5 }],
+    [0.34, 0.04, 0.3, -0.04, 0.78, -0.18, 0x47a052, 'esfera', { rx: 0.6 }],
+    [0.3, 0.04, 0.24, 0.16, 0.7, 0.16, 0x52ad5c, 'esfera', { rz: -0.8 }]
+  ], colores: { grupos: [[0]], paleta: [[0xf2efe9], [0xc96f4a], [0x3d3d3d], [0xd9b98c]] }},
+
+  { id: 'bonsai', categoria: 'deco', nombre: 'Bonsái', enTienda: false, rareza: 'raro', ancho: 1, fondo: 1, piezas: [
+    [0.32, 0.08, 0.22, 0, 0.04, 0, 0x6a4a3a],
+    [0.04, 0.2, 0.04, 0, 0.17, 0, 0x7a5a3a, 'cil', { rz: 0.3 }],
+    [0.04, 0.14, 0.04, 0.05, 0.3, 0, 0x7a5a3a, 'cil', { rz: -0.6 }],
+    [0.2, 0.1, 0.16, -0.05, 0.3, 0, 0x5a9e4b, 'esfera'],
+    [0.18, 0.09, 0.14, 0.1, 0.38, 0.02, 0x6db35a, 'esfera'],
+    [0.14, 0.08, 0.12, -0.02, 0.43, -0.02, 0x5a9e4b, 'esfera']
+  ]},
+
+  { id: 'tocadiscos', categoria: 'deco', nombre: 'Tocadiscos', precio: 120, ancho: 1, fondo: 1, piezas: [
+    [0.42, 0.1, 0.34, 0, 0.05, 0, 0x8b5a3c],
+    [0.3, 0.012, 0.3, -0.04, 0.106, 0, 0x1a1a1a, 'cil'],
+    [0.09, 0.014, 0.09, -0.04, 0.108, 0, 0xe05050, 'cil'],
+    [0.02, 0.02, 0.18, 0.15, 0.12, 0.02, 0xc9c9c9, { ry: 0.3 }],
+    [0.4, 0.012, 0.32, 0, 0.165, -0.16, 0xdfeef5, { transparente: 0.4, rx: -1.2 }]
+  ], colores: { grupos: [[0]], paleta: [[0x8b5a3c], [0xf2efe9], [0x3d3d3d], [0x7fa3c6], [0xe58f9e]] }},
+
+  { id: 'lampara-arco', categoria: 'deco', nombre: 'Lámpara de arco', precio: 150, ancho: 2, fondo: 1, piezas: [
+    [0.28, 0.06, 0.28, -0.35, 0.03, 0, 0xdfe2e6, 'cil', { metal: 0.2, rugosidad: 0.3 }],
+    [0.03, 1.5, 0.03, -0.35, 0.78, 0, 0xc9a35a, 'cil', { metal: 0.6, rugosidad: 0.3 }],
+    [0.03, 0.75, 0.03, -0.08, 1.62, 0, 0xc9a35a, 'cil', { rz: -1.0, metal: 0.6, rugosidad: 0.3 }],
+    [0.32, 0.22, 0.32, 0.2, 1.5, 0, 0xfff1c9, 'cono']
+  ], encendible: { piezas: [3], luz: 1.3, intensidad: 2, inicial: true },
+  colores: { grupos: [[1, 2]], paleta: [[0xc9a35a], [0x3d3d3d], [0xf2efe9], [0xb5524a]] }},
+
+  { id: 'reloj-pie', categoria: 'deco', nombre: 'Reloj de pie', enTienda: false, rareza: 'epico', ancho: 1, fondo: 1, piezas: [
+    [0.42, 1.8, 0.3, 0, 0.9, -0.02, 0x6a3f24],
+    [0.34, 0.02, 0.34, 0, 1.5, 0.135, 0xf2e6d0, 'cil', { rx: PI / 2 }],
+    [0.012, 0.12, 0.01, 0, 1.54, 0.15, 0x222222],
+    [0.08, 0.012, 0.01, 0.03, 1.5, 0.15, 0x222222],
+    [0.28, 0.8, 0.02, 0, 0.75, 0.135, 0x2a1a10, { transparente: 0.55 }],
+    [0.015, 0.5, 0.015, 0, 0.86, 0.11, 0xc9a35a, 'cil', { metal: 0.7, rugosidad: 0.3 }],
+    [0.12, 0.03, 0.12, 0, 0.6, 0.11, 0xe0c060, 'cil', { rx: PI / 2, metal: 0.7, rugosidad: 0.3 }],
+    [0.48, 0.1, 0.34, 0, 1.82, -0.02, 0x5a341d]
+  ], colores: { grupos: [[0, 7]], paleta: [[0x6a3f24, 0x5a341d], [0x1a1a1a, 0x111111], [0xf2efe9, 0xe0d8cc], [0x6b8fb3, 0x5d7fa1]] }},
+
+  { id: 'neon-corazon', categoria: 'deco', nombre: 'Neón de corazón', enTienda: false, rareza: 'epico', ancho: 1, fondo: 1, piezas: [
+    [0.5, 0.04, 0.4, 0, 0.02, 0, 0x222222],
+    [0.04, 0.6, 0.04, 0, 0.32, -0.12, 0x222222, 'cil'],
+    [0.5, 0.46, 0.08, 0, 0.82, -0.1, 0xff4fa3, 'corazon', { brillo: true }]
+  ], encendible: { piezas: [2], brillo: 0xff4fa3, luz: 0.85, intensidad: 1.6, colorLuz: 0xff4fa3, inicial: true },
+  colores: { grupos: [[2]], paleta: [[0xff4fa3], [0x4fd8ff], [0xb36bff], [0xffd23f]] }},
+
+  { id: 'consola', categoria: 'deco', nombre: 'Videoconsola', precio: 160, ancho: 1, fondo: 1, piezas: [
+    [0.36, 0.08, 0.26, 0, 0.04, 0, 0xf2efe9],
+    [0.3, 0.012, 0.2, 0, 0.086, 0, 0x3d3d3d],
+    [0.06, 0.01, 0.01, 0.1, 0.05, 0.131, 0x4fd8ff, { brillo: true }],
+    [0.16, 0.04, 0.09, -0.05, 0.11, 0.06, 0x3d3d3d, { ry: 0.3 }],
+    [0.16, 0.04, 0.09, 0.12, 0.11, 0.06, 0xe05050, { ry: -0.2 }]
+  ], colores: { grupos: [[0]], paleta: [[0xf2efe9], [0x1a1a1a], [0xb36bff], [0xe05050]] }},
+
+  { id: 'hamaca', categoria: 'exterior', exterior: true, nivel: 2, nombre: 'Hamaca', precio: 230, ancho: 4, fondo: 2, piezas: [
+    [0.08, 1.5, 0.08, -0.9, 0.75, 0, 0x8a5a3c, 'cil'],
+    [0.08, 1.5, 0.08, 0.9, 0.75, 0, 0x8a5a3c, 'cil'],
+    [1.45, 0.2, 0.6, 0, 0.6, 0, 0xf2d06b, 'esfera'],
+    [0.02, 0.82, 0.02, -0.78, 1.02, 0, 0xd9c29a, 'cil', { rz: 0.31 }],
+    [0.02, 0.82, 0.02, 0.78, 1.02, 0, 0xd9c29a, 'cil', { rz: -0.31 }],
+    [0.36, 0.12, 0.26, 0.48, 0.74, 0, 0xffffff, 'esfera']
+  ], colores: { grupos: [[2]], paleta: [[0xf2d06b], [0xe05050], [0x5a9fd6], [0x6cc08a], [0xf2efe9]] }},
+
+  { id: 'gnomo', categoria: 'exterior', exterior: true, nombre: 'Gnomo de jardín', enTienda: false, rareza: 'raro', ancho: 1, fondo: 1, piezas: [
+    [0.24, 0.26, 0.2, 0, 0.13, 0, 0x5a9fd6, 'esfera'],
+    [0.16, 0.16, 0.15, 0, 0.32, 0, 0xf2c9a0, 'esfera'],
+    [0.14, 0.14, 0.1, 0, 0.27, 0.05, 0xf2efe9, 'esfera'],
+    [0.18, 0.3, 0.18, 0, 0.52, 0, 0xe05050, 'cono'],
+    [0.04, 0.04, 0.04, 0, 0.33, 0.08, 0xe58f9e, 'esfera']
+  ]},
+
+  { id: 'bici', categoria: 'exterior', exterior: true, nivel: 2, nombre: 'Bicicleta', precio: 200, ancho: 3, fondo: 1, piezas: [
+    [0.6, 0.05, 0.6, -0.5, 0.3, 0, 0x2a2a2a, 'cil', { rx: PI / 2 }],
+    [0.6, 0.05, 0.6, 0.5, 0.3, 0, 0x2a2a2a, 'cil', { rx: PI / 2 }],
+    [0.48, 0.055, 0.48, -0.5, 0.3, 0, 0xd8d8d8, 'cil', { rx: PI / 2 }],
+    [0.48, 0.055, 0.48, 0.5, 0.3, 0, 0xd8d8d8, 'cil', { rx: PI / 2 }],
+    [0.04, 0.8, 0.04, 0, 0.52, 0, 0x5a9fd6, 'cil', { rz: PI / 2 }],
+    [0.04, 0.5, 0.04, -0.15, 0.42, 0, 0x5a9fd6, 'cil', { rz: 0.6 }],
+    [0.04, 0.4, 0.04, 0.45, 0.48, 0, 0x5a9fd6, 'cil', { rz: -0.3 }],
+    [0.18, 0.05, 0.1, -0.2, 0.68, 0, 0x3d3d3d],
+    [0.04, 0.34, 0.04, 0.5, 0.7, 0, 0x3d3d3d, 'cil', { rx: PI / 2 }],
+    [0.22, 0.12, 0.2, 0.62, 0.6, 0, 0xc49a6c]
+  ], colores: { grupos: [[4, 5, 6]], paleta: [[0x5a9fd6], [0xe05050], [0x6cc08a], [0xf2d06b], [0xe58f9e]] }},
+
+  { id: 'jacuzzi', categoria: 'exterior', exterior: true, nivel: 3, nombre: 'Jacuzzi', enTienda: false, rareza: 'legendario', ancho: 3, fondo: 3, soporte: 0.62, piezas: [
+    [1.4, 0.6, 1.4, 0, 0.3, 0, 0x8a6a4a],
+    [1.24, 0.04, 1.24, 0, 0.57, 0, 0x6fd3f0, { transparente: 0.75, rugosidad: 0.05 }],
+    [0.1, 0.05, 0.1, -0.3, 0.6, 0.2, 0xffffff, 'esfera'],
+    [0.08, 0.04, 0.08, 0.25, 0.6, -0.3, 0xffffff, 'esfera'],
+    [0.07, 0.04, 0.07, 0.1, 0.6, 0.35, 0xffffff, 'esfera'],
+    [1.46, 0.06, 1.46, 0, 0.62, 0, 0xa8845e]
+  ], encendible: { piezas: [1], brillo: 0x6fd3f0, luz: 0.7, intensidad: 1.2, colorLuz: 0x6fd3f0, inicial: true },
+  colores: { grupos: [[0, 5]], paleta: [[0x8a6a4a, 0xa8845e], [0xf2efe9, 0xdfe2e6], [0x3d3d3d, 0x5a5a5a]] }}
 ];
 
 function pintura(id, nombre, color) {
@@ -778,9 +988,19 @@ const USOS = {
   caseta: 'Una casita para que descansen las mascotas',
   robot: 'Va limpiando solo la suciedad del suelo',
   arenero: 'Gatos, conejos y koalas hacen aquí sus cosas en vez de en el suelo',
-  trampa: 'Atrapa los bichos que aparezcan por casa'
+  trampa: 'Atrapa los bichos que aparezcan por casa',
+  'cama-doble': 'Una cama grande para los dos. Con el uso se desgasta y se puede tapizar',
+  'sofa-dos': 'Relax: las mascotas se suben a haceros compañía. Con el uso se desgasta y se puede tapizar',
+  butaca: 'Leed un rato: os relaja y suma a lo acogedor',
+  libreria: 'Cuanto más llena, más acogedora la casa',
+  tocadiscos: 'Pone vinilos: música relajante para toda la casa',
+  'reloj-pie': 'Su péndulo no para y da las horas',
+  consola: 'Para echar unas partidas a Neon Run desde el sofá',
+  hamaca: 'Para echarse la siesta al aire libre',
+  bici: 'Dad un paseo por el barrio',
+  jacuzzi: 'Burbujas calentitas para los dos'
 };
-const PLANTAS_USO = ['planta', 'cactus', 'jarron', 'cerezo', 'rosas', 'maceta-grande'];
+const PLANTAS_USO = ['planta', 'cactus', 'jarron', 'cerezo', 'rosas', 'maceta-grande', 'monstera', 'bonsai'];
 for (const d of CATALOGO) {
   if (d.uso) continue;
   if (USOS[d.id]) d.uso = USOS[d.id];
@@ -791,9 +1011,12 @@ for (const d of CATALOGO) {
 const ESCALA_VISUAL = {
   jarron: 1.7, cactus: 1.6, radio: 1.35, 'lampara-mesa': 1.4, libros: 1.3, pelota: 1.4, trampa: 1.35, comedero: 1.3,
   'lampara-lava': 1.3, calendario: 1.4, 'tarro-preguntas': 1.5, velas: 1.45, 'lampara-corazon': 1.4, rosas: 1.5,
-  'cojin-corazon': 1.25, impresora: 1.1, peluche: 1.15, caballete: 0.9
+  'cojin-corazon': 1.25, impresora: 1.1, peluche: 1.15, caballete: 0.9, bonsai: 1.5, tocadiscos: 1.25, consola: 1.3, gnomo: 1.4
 };
 for (const d of CATALOGO) if (ESCALA_VISUAL[d.id]) d.escala = ESCALA_VISUAL[d.id];
+
+export const NOVEDADES = ['cama-doble', 'sofa-dos', 'butaca', 'mesa-centro', 'libreria', 'taburete', 'recibidor', 'perchero', 'monstera', 'bonsai', 'tocadiscos', 'lampara-arco', 'reloj-pie', 'neon-corazon', 'consola', 'hamaca', 'gnomo', 'bici', 'jacuzzi'];
+for (const d of CATALOGO) if (NOVEDADES.includes(d.id)) d.nuevo = true;
 
 encarecer(CATALOGO);
 encarecer(MATERIALES);

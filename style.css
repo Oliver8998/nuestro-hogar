@@ -4160,3 +4160,5 @@ body:has(> #inicio:not(.fuera)) #dialogo { z-index: 100; }
 .arc-botones { display: flex; gap: 10px; margin-top: 6px; }
 .arc-botones button { font: 900 15px "Courier New", monospace; border: 0; border-radius: 10px; padding: 10px 16px; color: #fff; background: #7b2cff; box-shadow: 0 0 14px rgba(123,44,255,.6); }
 .arc-botones .arc-fuera { background: rgba(255,255,255,.14); box-shadow: none; }
+
+.etq-oferta.etq-nuevo { background: linear-gradient(135deg, #7b2cff, #ff4fd8); color: #fff; font-size: 9px; letter-spacing: .5px; }

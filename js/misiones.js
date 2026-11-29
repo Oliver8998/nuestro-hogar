@@ -16,7 +16,7 @@ export const HISTORIA = [
   { texto: 'Cambia el cristal de la ventana', check: c => c.arreglado('ventana'), premio: { monedas: 40 } },
   { texto: 'Friega la mancha y clava la tabla del suelo', check: c => c.arreglado('mancha') && c.arreglado('tabla'), premio: { monedas: 30 } },
   { texto: 'Tapa las grietas y quita la humedad', check: c => c.arreglado('grietas') && c.arreglado('humedad'), premio: { monedas: 40 } },
-  { texto: 'Compra una cama de verdad y colócala', check: c => c.tieneMueble('cama'), premio: { monedas: 80 } },
+  { texto: 'Compra una cama de verdad y colócala', check: c => c.tieneMueble('cama') || c.tieneMueble('cama-doble'), premio: { monedas: 80 } },
   { texto: 'Pinta las 4 paredes', check: c => c.paredesPintadas() >= 4, premio: { monedas: 60 } },
   { texto: 'Adopta una mascota', check: c => c.numMascotas() >= 1, premio: { tickets: 1 } },
   { texto: 'Pon un robot friegasuelos', check: c => c.tieneMueble('robot'), premio: { monedas: 60 } },

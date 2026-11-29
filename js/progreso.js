@@ -104,10 +104,10 @@ export const LOGROS = [
   { id: 'reyes', secreto: true, icono: '👑', nombre: 'Reyes del barrio', texto: 'Quedad primeros en el ranking de amigos', check: c => c.stat('ranking-primero') >= 1 }
 ];
 
-const LUCES = ['lampara', 'lampara-mesa', 'lampara-lava', 'arbol-navidad', 'calabaza', 'lampara-corazon', 'acuario', 'chimenea'];
-const PLANTAS = ['planta', 'cactus', 'jarron', 'cerezo', 'huerto', 'rosas'];
-const ASIENTOS = ['sofa', 'silla', 'puff', 'puff-corazon', 'sillon-huevo', 'cama'];
-const TEXTILES = ['alfombra', 'cojin-corazon', 'peluche', 'cama'];
+const LUCES = ['lampara', 'lampara-mesa', 'lampara-lava', 'arbol-navidad', 'calabaza', 'lampara-corazon', 'acuario', 'chimenea', 'lampara-arco', 'neon-corazon'];
+const PLANTAS = ['planta', 'cactus', 'jarron', 'cerezo', 'huerto', 'rosas', 'monstera', 'bonsai'];
+const ASIENTOS = ['sofa', 'silla', 'puff', 'puff-corazon', 'sillon-huevo', 'cama', 'cama-doble', 'sofa-dos', 'butaca', 'taburete'];
+const TEXTILES = ['alfombra', 'cojin-corazon', 'peluche', 'cama', 'cama-doble'];
 
 export function calcularAcogedor({ muebles, limpieza, paredesPintadas, fotos, mascotas, noche, extras = [] }) {
   const ids = muebles.map(m => m.userData.def.id);

@@ -22,7 +22,7 @@ for (const e of Object.values(ESPECIES)) if (typeof e.precio === 'number') e.pre
 
 const CELDA = 0.5;
 const SUBIBLE = { sofa: 0.5, cama: 0.55, puff: 0.375, 'puff-corazon': 0.42, mesita: 0.5, caja: 0.42, comoda: 0.8, escritorio: 0.75, mesa: 0.755, tumbona: 0.3, 'sillon-huevo': 0.62, lavadora: 0.85, rascador: 0.9, estanteria: 1.6, nevera: 1.8, piano: 1.08, 'mesa-picnic': 0.75 };
-const CON_RESPALDO = new Set(['sofa', 'cama', 'sillon-huevo']);
+const CON_RESPALDO = new Set(['sofa', 'cama', 'sillon-huevo', 'cama-doble', 'sofa-dos', 'butaca']);
 const QUIETO_ENCIMA = ['sentado', 'tumbado', 'mirar', 'acicalarse', 'bostezo', 'mirar'];
 const Q = new THREE.Quaternion();
 const EJES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
@@ -813,7 +813,7 @@ export class GestorMascotas {
       if (!this.muebles.muebles.includes(e.mueble) || d.x0 !== e.x0 || d.z0 !== e.z0) {
         this.soltar(m);
       } else {
-        const cama = ['sofa', 'cama', 'sillon-huevo', 'puff', 'puff-corazon'].includes(d.def.id);
+        const cama = ['sofa', 'cama', 'sillon-huevo', 'puff', 'puff-corazon', 'cama-doble', 'sofa-dos', 'butaca', 'hamaca'].includes(d.def.id);
         if (m.energia < 25 && cama) { this.dormir(m, null); return; }
         if (m.t > e.hasta || m.energia < 25 || Math.random() < 0.12) {
           if (m.e.vuela && Math.random() < 0.5 && this.volarAlgo(m)) return;

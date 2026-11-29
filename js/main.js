@@ -3852,3 +3852,10 @@ document.addEventListener('visibilitychange', () => {
 chat = new Chat({ sync, ui, sonido, estado, alCambiar: () => pintarPresencia() });
 document.getElementById('pill-pareja').addEventListener('click', () => { sonido.tocar(); chat.abrir(); });
 setTimeout(() => sync && sync.activo && chat.sincronizar(), 6000);
+setTimeout(() => {
+  try {
+    if (!estado.bienvenida || localStorage.getItem('hogar-nov-153')) return;
+    localStorage.setItem('hogar-nov-153', '1');
+    ui.aviso('🆕 ¡Pilar ha traído 19 muebles nuevos! Buscad la etiqueta NUEVO en la tienda');
+  } catch (e) {}
+}, 9000);

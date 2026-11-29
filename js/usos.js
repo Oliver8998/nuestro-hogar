@@ -3,7 +3,7 @@ import { enSala } from './medidas.js';
 import * as THREE from 'three';
 import { dibujarMapa } from './pareja2.js';
 
-const PLANTAS = ['planta', 'cactus', 'jarron', 'cerezo', 'rosas', 'maceta-grande'];
+const PLANTAS = ['planta', 'cactus', 'jarron', 'cerezo', 'rosas', 'maceta-grande', 'monstera', 'bonsai'];
 const FASES_PLANTA = [[0, '🌱 Brote'], [0.25, '🌿 Pequeña'], [0.5, '🪴 Creciendo'], [0.75, '🌳 Casi adulta'], [1, '🌸 Adulta']];
 let texturaSed = null;
 function spriteSed() {
@@ -30,7 +30,7 @@ function spriteSed() {
   sp.renderOrder = 20;
   return sp;
 }
-const BLANDOS = ['sofa', 'silla', 'cama', 'puff', 'puff-corazon', 'sillon-huevo'];
+const BLANDOS = ['sofa', 'silla', 'cama', 'puff', 'puff-corazon', 'sillon-huevo', 'cama-doble', 'sofa-dos', 'butaca'];
 const DIA = 86400000;
 
 function diaDe(t) {
@@ -355,11 +355,15 @@ export class Usos {
     if (def.id === 'radio' && this.estado.pareja && this.estado.pareja.cancion) {
       ops.push({ icono: '💕', texto: 'Nuestra canción', accion: () => { window.open(this.estado.pareja.cancion, '_blank'); this.ctx.registrar('cancion'); } });
     }
-    if (def.id === 'radio') {
-      ops.push({ icono: this.musica ? '🔇' : '🎵', texto: this.musica ? 'Parar' : 'Música', accion: () => { this.alternarMusica(m); this.ctx.refrescarMenu(); } });
+    if (def.id === 'radio' || def.id === 'tocadiscos') {
+      ops.push({ icono: this.musica ? '🔇' : '🎵', texto: this.musica ? 'Parar' : def.id === 'tocadiscos' ? 'Poner vinilo' : 'Música', accion: () => { this.alternarMusica(m); this.ctx.refrescarMenu(); } });
     }
     if (def.id === 'piano') ops.push({ icono: '🎹', texto: 'Tocar', accion: () => this.abrirPiano() });
-    if (def.id === 'sofa' || def.id === 'sillon-huevo' || def.id === 'puff' || def.id === 'puff-corazon') {
+    if (def.id === 'consola' && this.ctx.abrirArcade) ops.push({ icono: '🎮', texto: 'Jugar', accion: () => this.ctx.abrirArcade() });
+    if (def.id === 'reloj-pie') ops.push({ icono: '🕰️', texto: 'La hora', accion: () => { const d = new Date(); const h = d.getHours() % 12 || 12; for (let i = 0; i < Math.min(h, 6); i++) sonido.tono(392, i * 0.55, 0.5, { tipo: 'sine', volumen: 0.06 }); ui.aviso(`🕰️ ¡Dong! Son las ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`); } });
+    if (def.id === 'butaca') ops.push({ icono: '📖', texto: 'Leer', accion: () => { this.ctx.particulaEn(m, '📖', 2); sonido.mascota(); ui.aviso(['📖 Un capítulo más y ya…', '📚 Qué bien se lee aquí con una mantita', '☕ Lectura y cafecito: plan perfecto'][Math.floor(Math.random() * 3)]); this.ctx.registrar('relax'); } });
+    if (def.id === 'bici') ops.push({ icono: '🚲', texto: 'Dar una vuelta', accion: () => { sonido.tono(880, 0, 0.08, { tipo: 'square', volumen: 0.04 }); sonido.tono(880, 0.14, 0.08, { tipo: 'square', volumen: 0.04 }); this.ctx.particulaEn(m, '💨', 3); ui.aviso(['🚲 Vuelta por el parque: ¡qué bien sienta el aire!', '🚲 Habéis pasado por la panadería y olía de maravilla', '🚲 Ramón os ha saludado desde el banco'][Math.floor(Math.random() * 3)]); this.ctx.registrar('relax'); } });
+    if (def.id === 'sofa' || def.id === 'sillon-huevo' || def.id === 'puff' || def.id === 'puff-corazon' || def.id === 'sofa-dos' || def.id === 'hamaca' || def.id === 'jacuzzi') {
       ops.push({ icono: '🛋️', texto: 'Relax', accion: () => { const n = this.ctx.mascotas.alSofa(m); sonido.mascota(); ui.aviso(n ? '🛋️ ¡Las mascotas se suben a hacer compañía!' : '🛋️ Un ratito de relax… (con mascotas sería mejor)'); this.ctx.registrar('relax'); } });
     }
     return ops;
@@ -670,6 +674,18 @@ export class Usos {
         }
       }
       if (def.id === 'acuario') this.animarAcuario(m, dt);
+      if (def.id === 'reloj-pie' && m.userData.mallas) {
+        const ms = m.userData.mallas;
+        const a = Math.sin(this.t * Math.PI) * 0.22;
+        if (ms[5]) { ms[5].rotation.z = a; ms[5].position.x = Math.sin(a) * 0.25; }
+        if (ms[6]) ms[6].position.x = Math.sin(a) * 0.5;
+      }
+      if (def.id === 'tocadiscos' && m.userData.mallas && this.musica && this.musica.m === m) {
+        for (const i of [1, 2]) if (m.userData.mallas[i]) m.userData.mallas[i].rotation.y += dt * 3.5;
+      }
+      if (def.id === 'jacuzzi' && m.userData.mallas) {
+        m.userData.mallas.slice(2, 5).forEach((b, i) => { b.position.y = 0.6 + Math.abs(Math.sin(this.t * 2.2 + i * 1.7)) * 0.05; });
+      }
     }
     if (llovio) {
       (this.ctx.ui.avisoSuave || this.ctx.ui.aviso).call(this.ctx.ui, '🌧️ La lluvia ha regado las plantas');
