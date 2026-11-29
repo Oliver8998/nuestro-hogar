@@ -107,7 +107,7 @@ export class Mas {
     const GRUPOS = [
       ['💑 Vosotros', ['juntos', 'mascotas', 'fotos']],
       ['🏠 La casa', ['casas', 'reformas', 'cocina', 'taller', 'inmobiliaria']],
-      ['🏘️ El barrio', ['amigos', 'reto']],
+      ['🏘️ El barrio', ['amigos']],
       ['⭐ Progreso', ['nivel', 'objetivos']]
     ];
     const usados = new Set([...GRUPOS.flatMap(g => g[1]), 'ruleta']);

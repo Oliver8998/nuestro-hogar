@@ -13,7 +13,7 @@ const TAREAS_PASE = [
   { id: 'trabajar', icono: '💼', texto: 'Cobrad trabajos', meta: 5, premio: { monedas: 100 } },
   { id: 'ruleta', icono: '🎰', texto: 'Tirad en la ruleta', meta: 10, premio: { monedas: 150 } },
   { id: 'visita', icono: '🚪', texto: 'Atended visitas', meta: 3, premio: { monedas: 80 } },
-  { id: 'reto', icono: '🎨', texto: 'Haced retos de decoración', meta: 2, premio: { tickets: 1 } }
+  { id: 'duo', icono: '👫', texto: 'Haced trabajos de 2', meta: 3, premio: { tickets: 1 } }
 ];
 
 function semilla(texto) {

@@ -941,3 +941,7 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## Estrellas de trabajos más difíciles (v147)
 - juegos.final(): si la clave es `trab:*`, las estrellas piden 40 % / 72 % / 93 % (antes 15 / 45 / 75, que siguen para el resto de juegos). El pago no cambia (sigue proporcional a los puntos).
+
+## Reto de decoración quitado (v148)
+- Fuera del menú Más (main.js extras + mas.js GRUPOS), de los desbloqueos de nivel y su chip (`RETO_ACTIVO = false` en main.js; el código de empezarReto/verReto sigue ahí para recuperarlo).
+- En el pase del mes la tarea «retos de decoración» pasa a ser «Haced trabajos de 2» (stats `duo`, meta 3, 1 ticket).

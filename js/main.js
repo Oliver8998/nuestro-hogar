@@ -212,6 +212,7 @@ const suciedad = new Suciedad(escena, {
 
 const minijuegos = new Minijuegos(sonido);
 
+const RETO_ACTIVO = false;
 const LOCALES = ['dia', 'bienvenida', 'juegosHoy', 'gratis', 'habActual', 'reforma'];
 let sync = null;
 let pareja = null;
@@ -2869,8 +2870,7 @@ window.extrasMenu = () => {
     { id: 'reformas', icono: '🪵', texto: 'Reformas', sub: 'Suelos, papel pintado, ventanas y luces LED', bloqueo: bloqueoSi(nivel >= 1 || h >= 4, 'Arreglad las grietas y la humedad'), accion: () => casa2.abrirReformas() },
     { id: 'cocina', icono: '🍳', texto: 'Cocina', sub: `${Object.values(estado.despensa || {}).reduce((a, b) => a + b, 0)} ingredientes · ${casa2.totalPlatos()} platos`, bloqueo: bloqueoSi(nivel >= 2 || tieneCocina || habsCasa().includes('Cocina'), 'Comprad un mueble de cocina o haced la obra de la cocina'), accion: () => casa2.abrirCocina(null) },
     { id: 'amigos', icono: '🏘️', texto: 'Amigos', sub: 'Visitad casas, ranking y fiestas', bloqueo: bloqueoSi(nivel >= 1 || h >= 6, 'Avanzad en la historia (6/10)'), accion: () => social.abrir() },
-    { id: 'taller', icono: '🔨', texto: 'Taller', sub: 'Reciclar, fabricar y encargos a medida', bloqueo: bloqueoSi(nivel >= 1 || h >= 8, 'Avanzad en la historia (8/10)'), accion: () => economia.abrirTaller() },
-    { id: 'reto', icono: '🎨', texto: 'Reto de decoración', sub: '10 minutos y tu pareja puntúa', bloqueo: bloqueoSi(nivel >= 1 || nivelXp() >= 6, 'Llegad al nivel 6'), accion: () => (estado.reto && !estado.reto.terminado ? verReto() : empezarReto()) }
+    { id: 'taller', icono: '🔨', texto: 'Taller', sub: 'Reciclar, fabricar y encargos a medida', bloqueo: bloqueoSi(nivel >= 1 || h >= 8, 'Avanzad en la historia (8/10)'), accion: () => economia.abrirTaller() }
   ];
 };
 
@@ -3290,7 +3290,7 @@ function pintarChipsVida() {
   const ca = pareja2.chipCuentaAtras();
   if (ca) chips.push({ id: 'cuenta', texto: ca, accion: () => pareja2.abrirCuentaAtras() });
   if (pareja2.pendientePregunta() && gestor.muebles.some(m => m.userData.def.id === 'tarro-preguntas')) chips.push({ id: 'pregunta', texto: '💬 Pregunta del día', accion: () => pareja2.abrirPregunta() });
-  if (estado.reto && !estado.reto.terminado) {
+  if (RETO_ACTIVO && estado.reto && !estado.reto.terminado) {
     const min = Math.max(0, Math.ceil((estado.reto.fin - Date.now()) / 60000));
     chips.push({ id: 'reto', texto: `🎨 ${min} min`, accion: () => verReto() });
   }

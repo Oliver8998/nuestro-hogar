@@ -33,7 +33,6 @@ export const NIVEL_OBJETO = { 2: 8, 3: 14, 4: 20 };
 
 export function desbloqueos() {
   const l = [
-    { nivel: 6, icono: '🎨', texto: 'Reto de decoración' },
     { nivel: 9, icono: '🔑', texto: 'Inmobiliaria: pisos para reformar y vender o alquilar' },
     { nivel: 8, icono: '🌿', texto: 'Objetos de exterior en la tienda (si tenéis terraza o jardín)' },
     { nivel: 14, icono: '🔥', texto: 'Chimenea, columpio, piscina hinchable y mesa de picnic' },
