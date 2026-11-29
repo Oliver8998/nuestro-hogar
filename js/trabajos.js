@@ -1057,7 +1057,7 @@ export const TRABAJOS = [
 ];
 
 TRABAJOS.push(...TRABAJOS2, ...TRABAJOS3);
-for (const t of TRABAJOS) t.pago = Math.round(t.pago * 1.4);
+for (const t of TRABAJOS) t.pago = Math.round(t.pago * 1.2);
 
 export class Trabajos {
   constructor(ctx) {

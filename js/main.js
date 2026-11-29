@@ -477,6 +477,8 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
   const actividadAntes = (estado.actividad || []).length ? estado.actividad[estado.actividad.length - 1].t : 0;
   const visitaAntes = estado.visita ? `${estado.visita.quien}-${estado.visita.ev}` : null;
   const decorAntes = JSON.stringify(estado.decor || null);
+  const preguntasLocal = estado.preguntas ? JSON.parse(JSON.stringify(estado.preguntas)) : null;
+  const arcadeLocal = estado.arcade ? JSON.parse(JSON.stringify(estado.arcade)) : null;
   const baseAntes = baseSync;
   const locales = conflicto && baseAntes ? { monedas: estado.monedas - baseAntes.monedas, tickets: (estado.tickets || 0) - baseAntes.tickets, inv: inventario.serializar() } : null;
   const mios = {};
@@ -489,6 +491,22 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
   }
   for (const [k, v] of Object.entries(datos.estado)) if (!LOCALES.includes(k)) estado[k] = v;
   Object.assign(estado, mios);
+  if (preguntasLocal) {
+    if (!estado.preguntas) estado.preguntas = {};
+    for (const [dia, x] of Object.entries(preguntasLocal)) {
+      const r = estado.preguntas[dia];
+      if (!r) { estado.preguntas[dia] = x; continue; }
+      if (!Array.isArray(r.r)) r.r = ['', ''];
+      for (const i of [0, 1]) if (!r.r[i] && x.r && x.r[i]) r.r[i] = x.r[i];
+    }
+  }
+  if (arcadeLocal) {
+    const a = estado.arcade || (estado.arcade = { top: [], mejor: {} });
+    const vistos = new Set((a.top || []).map(x => `${x.yo}-${x.t}-${x.p}`));
+    a.top = [...(a.top || []), ...(arcadeLocal.top || []).filter(x => !vistos.has(`${x.yo}-${x.t}-${x.p}`))].sort((x, y) => y.p - x.p).slice(0, 8);
+    a.mejor = a.mejor || {};
+    for (const i of [0, 1]) a.mejor[i] = Math.max(a.mejor[i] || 0, (arcadeLocal.mejor || {})[i] || 0);
+  }
   migrarTam(estado, datos.estado.tamV);
   const visitaAhora = estado.visita ? `${estado.visita.quien}-${estado.visita.ev}` : null;
   if (visitaAhora !== visitaAntes) setTimeout(() => (visitaAhora && !inicial ? vida.visitaRemota() : vida.quitarVisitante()), 0);
@@ -2766,7 +2784,7 @@ function abrirTrabajar() {
     const id = ids[(hoy.getFullYear() * 400 + hoy.getMonth() * 31 + hoy.getDate()) % ids.length];
     const g = JUEGOS_DUO[id];
     const nombres = (estado.pareja && estado.pareja.nombres) || [];
-    ofertas[2] = { duo: id, id: `duo-${id}`, icono: g.icono, nombre: g.nombre, texto: `👫 Trabajo de dos: con ${nombres[1 - sync.yo] || 'tu pareja'}, cada uno desde su móvil. ${g.texto}`, pago: 160 };
+    ofertas[2] = { duo: id, id: `duo-${id}`, icono: g.icono, nombre: g.nombre, texto: `👫 Trabajo de dos: con ${nombres[1 - sync.yo] || 'tu pareja'}, cada uno desde su móvil. ${g.texto}`, pago: 250 };
   }
   const hechos = Math.min(5, trabajos.datos().hoy.length);
   const quedan = trabajos.pendientesHoy();

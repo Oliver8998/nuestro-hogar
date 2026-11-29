@@ -930,3 +930,11 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - js/arcade.js: «NEON RUN», carrera en primera persona estilo synthwave (3 carriles, muros que esquivar, estrellas +50, velocidad creciente). Se ve la máquina de frente: marquesina, pantalla CRT con scanlines, palanca y botones ◀ ▶ que se mueven. También toque izquierda/derecha en la pantalla y flechas del teclado.
 - No da monedas ni experiencia. Guarda `estado.arcade = { top: [{n, yo, p, t}] (8 mejores), mejor: {0, 1} }` (se sincroniza como el resto del estado). Al acabar: puntuación, récord y quién lo tiene, duelo entre los dos y top 5. Si le quitas el récord a tu pareja le llega un push.
 - Se abre con la opción «🕹️ Jugar» del menú de la máquina (usos.opciones → ctx.abrirArcade). `#arcade` cuenta en UI.ocupado (no molestan avisos) y en la presencia («Jugando a la máquina arcade»).
+
+## Pregunta del día y récords arcade fusionados (v145)
+- aplicarRemoto: `estado.preguntas` se fusiona respuesta a respuesta (si una de las dos está vacía en remoto y la tengo en local, se queda la mía). Antes, si respondíais casi a la vez, una respuesta pisaba a la otra y nunca salían las dos.
+- `estado.arcade`: se juntan los top de los dos (sin repetidos) y `mejor` coge el máximo de cada uno.
+
+## Pagos de trabajos (v146)
+- Trabajos de 1: ×1.2 (antes ×1.4) → unas 72–101 monedas como máximo.
+- Trabajos de 2 (duo.js): base 60 + 190 × puntos (antes 40 + 120) → hasta 150 monedas; la oferta muestra pago 250 (antes de `paga`).
