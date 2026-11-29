@@ -27,6 +27,7 @@ export const XP_EVENTO = {
 
 const SIN_TOPE = new Set(['trabajar', 'trabajo-perfecto', 'encargo', 'reformar', 'reto', 'cria', 'fiesta', 'fiesta-perfecta', 'ranking-primero', 'mision', 'logro', 'obra', 'gastar', 'alquiler', 'venta', 'compra-piso']);
 const TOPE_DIA = 15;
+const MULT_XP = 0.5;
 
 export const NIVEL_OBJETO = { 2: 8, 3: 14, 4: 20 };
 
@@ -102,7 +103,7 @@ export class Experiencia {
   }
 
   ganar(cantidad, x = null, y = null) {
-    cantidad = Math.round(cantidad);
+    cantidad = Math.round(cantidad * MULT_XP);
     if (cantidad <= 0) return;
     const antes = this.nivel();
     this.estado.xp = this.xp() + cantidad;

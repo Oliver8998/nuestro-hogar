@@ -3886,7 +3886,7 @@ textarea.carta-texto { font-family: 'Georgia', serif; line-height: 1.5; }
 
 #btn-ajustes { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 10px; width: 46px; height: 46px; border: none; background: none; padding: 0; font-size: 32px; line-height: 1; filter: drop-shadow(0 2px 3px rgba(40, 30, 20, .35)); z-index: 4; pointer-events: auto; }
 #btn-ajustes:active { transform: scale(.9) rotate(30deg); }
-#hud .hud-izquierda { margin-left: 50px; }
+#hud .hud-izquierda { margin-left: 0; margin-top: 50px; }
 
 /* juegos3: efectos comunes */
 .j3-flota { position: absolute; z-index: 30; pointer-events: none; transform: translate(-50%, -50%); font-weight: 900; font-size: 18px; color: #3a8f5a; text-shadow: 0 2px 0 #fff, 0 0 6px #fff; animation: j3-flota .9s ease-out forwards; white-space: nowrap; }

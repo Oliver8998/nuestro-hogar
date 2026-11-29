@@ -912,3 +912,7 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 ## Reformas sincronizadas (v140)
 - aplicarRemoto copiaba `estado.decor` pero solo repintaba la casa si cambiaba el nivel: ahora compara decor antes/después y llama a aplicarEstiloCasa (+ aviso suave "X ha hecho una reforma").
 - __h (debug) expone aplicarRemoto e instantanea para pruebas.
+
+## Nivel más lento y pastillas bajo el engranaje (v141)
+- experiencia.js: MULT_XP = 0.5 en ganar() (toda la experiencia vale la mitad; no cambia xpPara, así nadie baja de nivel).
+- style.css: `#hud .hud-izquierda` ya no va a la derecha del ⚙️ (margin-left 50) sino debajo (margin-top 50).
