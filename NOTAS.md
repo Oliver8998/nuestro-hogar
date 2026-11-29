@@ -1005,3 +1005,12 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Pase del mes fuera de Objetivos (el código de economia sigue, sin entrada).
 - Plantas: comprar ya no pide uso; es una planta vacía 5×5 «Planta 5ª» / «El bajo» que se amplía y se renombra desde el ascensor (✏️; cambia ampliaciones, plantas y tamPlantas). Flechas ▲▼ fijas a la derecha (#flechas-planta) para ir a la planta vuestra más cercana arriba/abajo; tras comprar parpadean 9 s. Se esconden con hojas/diálogos/minijuegos/vista de calle.
 - Pruebas: /tmp/rep r86 (temporada), r87 (pared), r88 (todo lo de esta tanda), r89 (muros móviles).
+
+## v159
+- Racha al entrar: el premio ya no se da solo; `estado.rachaPendiente` y se recoge tocando el día resaltado (`.racha-dia.hoy`) o con «🎁 Recoger y entrar». Bienvenida solo con la racha (`.bv-racha2`: llama, barra, semana); fuera postal y «La casa os necesita». Día 6 = «1 ticket», día 7 = «Objeto raro» (sin cifras).
+- Teléfono de pared rehecho: cuerpo con cuna, el auricular colgado delante con el teclado; al descolgar se levanta y gira.
+- Preguntas del tarro: js/preguntas.js (203 preguntas). `siguientePregunta('nuestro-hogar', usadas)` recorre una baraja fija con semilla (igual en los dos móviles) saltando las ya usadas (todas las `q` de `estado.preguntas`), así nunca se repiten hasta agotarlas.
+- Pared: el toque corto ya no abre «Pared pintada»; solo al mantener pulsado (esperar() en la rama final de controles.abajo).
+- Muebles: interacciones.txt() vacío (sin bocadillos de texto), fuera la frase de la ventana y la pista «mantén pulsado» al tocar muebles. Solo animación, partículas y sonido.
+- Esquinas: los muros ya no se solapan; cada pared tiene tapas de esquina (`userData.tapas.alto/bajo`) y `ajustarEsquinas()` deja visible solo una por esquina (la de la pared 0/1 si se ve, si no la de 2/3; abajo, la del zócalo de 0/1) → sin parpadeo con colores distintos.
+- Pruebas: /tmp/rep r90 (esquinas), r91 (racha + preguntas), r92 (teléfono de cerca), r93 (sin bocadillos).

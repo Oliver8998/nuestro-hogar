@@ -61,10 +61,7 @@ export class Interacciones {
     this.ctx.ui.particula(emoji, p.x, p.y, n);
   }
 
-  txt(m, texto) {
-    const p = this.pos(m, 0.35);
-    this.ctx.ui.bocadillo(texto, p.x, p.y);
-  }
+  txt() {}
 
   anim(m, tipo, dur = 0.8, op = {}) {
     if (this.ctx.gestor.tieneEncima(m) && tipo !== 'luz') tipo = 'nada';

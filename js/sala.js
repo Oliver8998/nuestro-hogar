@@ -125,8 +125,15 @@ export function crearSala(escena) {
         m.geometry.dispose();
       }
       piezas.length = 0;
-      const largo = (i < 2 ? anchoActual : fondoActual) + GROSOR * 2;
+      const largo = i < 2 ? anchoActual : fondoActual;
       const marcar = m => { m.userData.tramo = true; return m; };
+      const tapas = { alto: [], bajo: [] };
+      for (const lado of [-1, 1]) {
+        const x0 = lado < 0 ? -largo / 2 - GROSOR : largo / 2;
+        tapas.alto.push(marcar(tramo(x0, x0 + GROSOR, -0.1, ALTO, grupo, piezas)));
+        tapas.bajo.push(marcar(tramo(x0, x0 + GROSOR, -0.1, 0.14, bajo)));
+      }
+      grupo.userData.tapas = tapas;
       const h = Math.min(grupo.userData.hueco || 0, largo / 2 - 0.25);
       if (h > 0.2) {
         marcar(tramo(-largo / 2, -h, -0.1, ALTO, grupo, piezas));
@@ -138,11 +145,16 @@ export function crearSala(escena) {
         marcar(tramo(-largo / 2, largo / 2, -0.1, ALTO, grupo, piezas));
         marcar(tramo(-largo / 2, largo / 2, -0.1, 0.14, bajo));
       }
-      if (grupo.userData.piezas) grupo.userData.muro = piezas[0];
+      const iMuro = piezas.findIndex(m => !tapas.alto.includes(m));
+      if (iMuro > 0) piezas.unshift(piezas.splice(iMuro, 1)[0]);
+      if (grupo.userData.piezas) {
+        grupo.userData.muro = piezas[0];
+        grupo.userData.tapas = tapas;
+      }
     };
     construirTramos();
 
-    grupo.userData = { normal: d.n, muro: piezas[0], piezas, bajo, pintura: null, requisito: null, desperfectos: [], construirTramos };
+    grupo.userData = { normal: d.n, muro: piezas[0], piezas, bajo, tapas: grupo.userData.tapas, pintura: null, requisito: null, desperfectos: [], construirTramos, rot: d.rot };
     sala.add(grupo);
     sala.add(bajo);
     paredes.push(grupo);
@@ -425,9 +437,35 @@ export function crearSala(escena) {
       p.visible = ver.has(i);
       p.userData.bajo.visible = !p.visible;
     });
+    ajustarEsquinas();
     if (patio) {
       patio.userData.cristalera.visible = ver.has(3);
       patio.userData.cristalera.children.forEach(o => { if (o.material.transparent) o.visible = true; });
+    }
+  }
+
+  function ladoTapa(i, k) {
+    const p = paredes[i];
+    const x = k === 0 ? -1 : 1;
+    const r = p.userData.rot;
+    return [Math.sign(Math.round(p.position.x * 100) / 100 + x * Math.cos(r)), Math.sign(Math.round(p.position.z * 100) / 100 - x * Math.sin(r))];
+  }
+
+  function ajustarEsquinas() {
+    for (const a of [0, 1]) {
+      for (const ka of [0, 1]) {
+        const [sx] = ladoTapa(a, ka);
+        const b = sx < 0 ? 2 : 3;
+        const sz = Math.sign(paredes[a].position.z);
+        const kb = [0, 1].find(k => ladoTapa(b, k)[1] === sz);
+        const A = paredes[a].userData.tapas;
+        const B = paredes[b].userData.tapas;
+        if (!A || !B || kb === undefined) continue;
+        A.alto[ka].visible = true;
+        B.alto[kb].visible = !paredes[a].visible;
+        A.bajo[ka].visible = !paredes[b].visible;
+        B.bajo[kb].visible = false;
+      }
     }
   }
 
@@ -843,6 +881,7 @@ export function crearSala(escena) {
       p.userData.construirTramos();
       p.userData.muro.material = pintura;
     }
+    ajustarEsquinas();
     tablas.forEach((t, i) => {
       t.visible = i < Math.round(ancho / 0.5);
       t.position.x = -mx + 0.25 + i * 0.5;

@@ -278,8 +278,6 @@ export class ObjetosPared {
       sonido.ruido(0.6, { freq: 1000, q: 0.4, volumen: 0.05 });
       ui.particula(['🍃', '🐦', '☀️', '🦋'][Math.floor(Math.random() * 4)], s.x, s.y, 3);
     }
-    const frases = noche ? ['Qué noche tan bonita', 'Mira cuántas estrellas'] : ['Entra un aire fresquito', '¡Qué buen día hace!', 'Pío, pío'];
-    ui.bocadillo(frases[Math.floor(Math.random() * frases.length)], s.x, s.y - 30);
     const k0 = g.scale.x;
     let t = 0;
     const paso = () => {

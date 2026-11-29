@@ -1,13 +1,4 @@
-const PREGUNTAS = [
-  '¿Cuál fue nuestra primera cita?', '¿Qué te enamoró de mí?', '¿Cuál es tu recuerdo favorito juntos?', '¿A dónde te gustaría viajar conmigo?',
-  '¿Qué canción te recuerda a nosotros?', '¿Qué es lo que más te hace reír de mí?', '¿Cuál es tu comida favorita que hago yo?', '¿Qué plan perfecto harías un domingo?',
-  '¿Qué tres cosas meterías en nuestra casa ideal?', '¿Qué superpoder te gustaría tener?', '¿Cuál ha sido el mejor regalo que te he hecho?', '¿Qué serie veríamos otra vez desde el principio?',
-  '¿Qué mascota tendríamos si pudiéramos tener cualquiera?', '¿Cuál es tu manía más rara?', '¿Qué es lo primero que pensaste de mí?', '¿Qué te gustaría que hiciéramos este año?',
-  '¿Cuál es tu película favorita para ver juntos?', '¿Qué te hace sentir más querido/a?', '¿Qué sueño tienes que aún no me has contado?', '¿Dónde te gustaría que viviéramos de mayores?',
-  '¿Qué es lo más bonito que te he dicho?', '¿Qué apodo te gusta más que te diga?', '¿Qué echas de menos cuando no estamos juntos?', '¿Cuál es nuestro chiste privado favorito?',
-  '¿Qué cosa de casa te encanta hacer conmigo?', '¿Qué canción pondrías en nuestra boda?', '¿Qué día de los que hemos pasado repetirías?', '¿Qué es lo que más admiras de mí?',
-  '¿Qué plato aprenderías a cocinar para mí?', '¿Qué haríamos si nos tocara la lotería?'
-];
+import { siguientePregunta } from './preguntas.js';
 
 export const CIUDADES = {
   'Madrid': [-3.7, 40.4], 'Barcelona': [2.17, 41.38], 'Valencia': [-0.38, 39.47], 'Sevilla': [-5.98, 37.39], 'Málaga': [-4.42, 36.72], 'Granada': [-3.6, 37.18],
@@ -83,9 +74,8 @@ export class Pareja2 {
   }
 
   preguntaHoy() {
-    const d = new Date();
-    const n = Math.floor(d.getTime() / 86400000);
-    return PREGUNTAS[n % PREGUNTAS.length];
+    const usadas = Object.values(this.estado.preguntas || {}).map(x => x && x.q).filter(Boolean);
+    return siguientePregunta('nuestro-hogar', usadas);
   }
 
   abrirPregunta() {

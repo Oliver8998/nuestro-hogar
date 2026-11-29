@@ -283,6 +283,21 @@ export class Controles {
       }
       this.modo = 'rotar';
       this.cam.agarrar();
+      if (!this.capturaToque) {
+        const x0 = e.clientX;
+        const y0 = e.clientY;
+        const id = e.pointerId;
+        this.esperar(() => {
+          const p = this.punteros.get(id);
+          if (this.modo !== 'rotar' || !p || Math.hypot(p.x - x0, p.y - y0) > 10) return;
+          const obj = this.sala.tocar(this.rayo(x0, y0), this.gestor.muebles);
+          if (!obj || obj.tipo !== 'pared') return;
+          this.vibrar();
+          this.cam.soltar(false);
+          this.modo = 'hecho';
+          this.eventos.alTocarDesperfecto(obj);
+        });
+      }
     } else if (this.punteros.size === 2) {
       this.cancelarEspera();
       if (this.modo === 'pared' && this.eventos.cancelarPared) this.eventos.cancelarPared();
@@ -423,7 +438,7 @@ export class Controles {
           }
           {
             const obj = this.sala.tocar(this.rayo(e.clientX, e.clientY), this.gestor.muebles);
-            if (obj) this.eventos.alTocarDesperfecto(obj);
+            if (obj && obj.tipo !== 'pared') this.eventos.alTocarDesperfecto(obj);
           }
         }
       }

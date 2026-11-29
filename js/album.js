@@ -27,10 +27,10 @@ export const PREMIOS_RACHA = [
   { icono: '🪙', monedas: 30, texto: '30 monedas' },
   { icono: '🪙', monedas: 45, texto: '45 monedas' },
   { icono: '💰', monedas: 60, texto: '60 monedas' },
-  { icono: '🍖', monedas: 30, items: [['pienso', 2]], texto: 'Pienso + 30' },
+  { icono: '🍖', monedas: 0, items: [['pienso', 2]], texto: '2 de pienso' },
   { icono: '💰', monedas: 80, texto: '80 monedas' },
-  { icono: '🎟️', monedas: 40, tickets: 1, texto: 'Ticket + 40' },
-  { icono: '🎁', monedas: 100, raro: true, texto: 'Objeto raro + 100' }
+  { icono: '🎟️', monedas: 0, tickets: 1, texto: '1 ticket' },
+  { icono: '🎁', monedas: 0, raro: true, texto: 'Objeto raro' }
 ];
 
 function todas() {
@@ -203,16 +203,21 @@ export class Album {
     });
   }
 
-  rachaHtml(racha) {
+  rachaHtml(racha, recogido = false) {
     const dia = ((racha - 1) % 7) + 1;
-    return `<div class="racha-semana">${PREMIOS_RACHA.map((p, i) => `<div class="racha-dia ${i + 1 < dia ? 'hecho' : i + 1 === dia ? 'hoy' : ''} ${i === 6 ? 'grande' : ''}">
-      <small>Día ${i + 1}</small><span>${i + 1 < dia ? '✅' : p.icono}</span><em>${this.textoPremio(p)}</em></div>`).join('')}</div>`;
+    return `<div class="racha-semana">${PREMIOS_RACHA.map((p, i) => {
+      const hecho = i + 1 < dia || (recogido && i + 1 === dia);
+      const hoy = i + 1 === dia && !recogido;
+      return `<button type="button" class="racha-dia ${hecho ? 'hecho' : hoy ? 'hoy' : ''} ${i === 6 ? 'grande' : ''}" data-dia="${i + 1}" ${hoy ? '' : 'tabindex="-1"'}>
+      <small>Día ${i + 1}</small><span>${hecho ? '✅' : p.icono}</span><em>${this.textoPremio(p)}</em>${hoy ? '<b class="racha-toca">¡Recoger!</b>' : ''}</button>`;
+    }).join('')}</div>`;
   }
 
   textoPremio(p) {
-    const m = paga(p.monedas);
-    const cosas = [p.raro ? 'Objeto raro' : null, p.items ? 'Pienso' : null, p.tickets ? `${p.tickets} ticket${p.tickets > 1 ? 's' : ''}` : null].filter(Boolean);
-    return cosas.length ? `${cosas.join(' + ')} + ${m}` : `${m} monedas`;
+    if (p.raro) return 'Objeto raro';
+    if (p.tickets) return `${p.tickets} ticket${p.tickets > 1 ? 's' : ''}`;
+    if (p.items) return p.texto;
+    return `${paga(p.monedas)} 🪙`;
   }
 
   premioRacha(racha) {
@@ -220,7 +225,7 @@ export class Album {
     const dia = ((racha - 1) % 7) + 1;
     const p = PREMIOS_RACHA[dia - 1];
     const extra = Math.min(3, Math.floor((racha - 1) / 7));
-    const monedas = paga(p.monedas + extra * 10);
+    const monedas = p.monedas ? paga(p.monedas + extra * 10) : 0;
     estado.monedas += monedas;
     if (p.tickets) estado.tickets += p.tickets;
     const cosas = [];

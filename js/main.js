@@ -213,7 +213,7 @@ const suciedad = new Suciedad(escena, {
 const minijuegos = new Minijuegos(sonido);
 
 const RETO_ACTIVO = false;
-const LOCALES = ['dia', 'bienvenida', 'juegosHoy', 'gratis', 'habActual', 'reforma'];
+const LOCALES = ['dia', 'bienvenida', 'juegosHoy', 'gratis', 'habActual', 'reforma', 'rachaPendiente'];
 let sync = null;
 let pareja = null;
 let casa2 = null;
@@ -1708,7 +1708,6 @@ controles = new Controles(canvas, camaraIso, gestor, sala, mascotas, entregas, {
   },
   alInteractuar(m) {
     interacciones.tocar(m);
-    pistaMantener('💡 Mantén pulsado un objeto para moverlo o ver sus opciones');
   },
   alInteractuarMascota(m) {
     interacciones.tocarMascota(m);
@@ -4075,22 +4074,35 @@ setTimeout(function alEntrar() {
   if (rp) d.rachaPareja = rp;
   if (nuevoDia && habiaPartida) {
     const racha = estado.racha ? estado.racha.n : 1;
-    const premio = album.premioRacha(racha);
+    estado.rachaPendiente = racha;
+    const diaR = ((racha - 1) % 7) + 1;
     if (diasFuera >= 3) {
       const extra = Math.min(150, 30 * diasFuera);
       estado.monedas += extra;
       estado.tickets += 1;
       d.vuelta = `Hacía ${diasFuera} días que no veníais. Pilar os ha guardado +${extra} monedas y 1 ticket`;
     }
-    const partes = [`+${premio.monedas} 🪙`];
-    if (premio.tickets) partes.push(`${premio.tickets} 🎟️`);
-    partes.push(...premio.cosas);
-    d.racha = { titulo: premio.dia === 7 ? '¡Semana completa!' : `Día ${premio.dia} de 7`, premio: partes.join(' · '), html: album.rachaHtml(racha) };
+    d.racha = {
+      titulo: diaR === 7 ? '¡Semana completa!' : `Día ${diaR} de 7`,
+      racha,
+      html: album.rachaHtml(racha),
+      reclamar: () => {
+        if (!estado.rachaPendiente) return null;
+        const premio = album.premioRacha(estado.rachaPendiente);
+        estado.rachaPendiente = null;
+        const partes = [];
+        if (premio.monedas) partes.push(`+${premio.monedas} 🪙`);
+        if (premio.tickets) partes.push(`+${premio.tickets} 🎟️`);
+        partes.push(...premio.cosas);
+        sonido.premio();
+        refrescarHud();
+        guardar();
+        return partes.join(' · ');
+      }
+    };
     if (rachaPerdonada) d.vuelta = 'Ayer no pasasteis por casa, pero os hemos guardado la racha 😉 (un día de gracia por semana)';
     if (racha > 1) d.etiqueta = { texto: `🔥 ${racha} días seguidos`, color: '#f2a03c' };
-    if (premio.dia === 7) d.confeti = true;
-    const postal = mas.postalHoy();
-    if (postal) d.postal = postal;
+    if (diaR === 7) d.confeti = true;
   }
   if (sync && sync.activo) {
     const otro = (estado.pareja && estado.pareja.nombres && estado.pareja.nombres[1 - sync.yo]) || 'Tu pareja';
@@ -4099,11 +4111,9 @@ setTimeout(function alEntrar() {
     marcarActividadVista();
   }
   const ausencia = habiaPartida && tUltimaSesion && Date.now() - tUltimaSesion > 2 * 3600000;
-  if (d.racha || d.fecha || ausencia || (d.pareja && d.pareja.length >= 2)) d.pendientes = pendientesCasa();
   refrescarHud();
   guardar();
-  if (d.racha || d.fecha || d.pareja || d.rachaPareja || (ausencia && d.pendientes && d.pendientes.length)) {
-    if (d.racha && !d.fecha) sonido.premio();
+  if (d.racha || d.fecha || d.pareja || d.rachaPareja) {
     mostrarBienvenida(ui, d);
   }
 }, 600);

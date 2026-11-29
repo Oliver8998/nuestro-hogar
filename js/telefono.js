@@ -43,67 +43,67 @@ function modeloTelefono() {
   const pantalla = mat(0x9fe0c4, { roughness: 0.3, emissive: 0x4fbf94, emissiveIntensity: 0.35 });
   const metal = mat(0xe3cf98, { roughness: 0.3, metalness: 0.6 });
 
-  const placa = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.44, 0.022, 3, 0.03), crema);
+  const placa = new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.46, 0.022, 3, 0.03), crema);
   placa.position.set(0, 0, 0.011);
   raiz.add(placa);
 
   const cuerpo = new THREE.Group();
-  cuerpo.position.set(0.035, 0, 0.022);
+  cuerpo.position.set(0, 0, 0.022);
   raiz.add(cuerpo);
-  const caja = new THREE.Mesh(new RoundedBoxGeometry(0.17, 0.34, 0.07, 4, 0.03), carcasa);
-  caja.position.z = 0.035;
+  const caja = new THREE.Mesh(new RoundedBoxGeometry(0.17, 0.4, 0.06, 4, 0.03), carcasa);
+  caja.position.z = 0.03;
   caja.castShadow = true;
   cuerpo.add(caja);
-  const frente = new THREE.Mesh(new RoundedBoxGeometry(0.13, 0.24, 0.01, 3, 0.012), crema);
-  frente.position.set(0, -0.03, 0.071);
-  cuerpo.add(frente);
   const pant = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.035, 0.006, 2, 0.006), pantalla);
-  pant.position.set(0, 0.055, 0.077);
+  pant.position.set(0, 0.165, 0.062);
   cuerpo.add(pant);
-  const tecla = new RoundedBoxGeometry(0.026, 0.02, 0.008, 2, 0.005);
-  const teclas = [carcasaOsc, oscuro];
-  for (let f = 0; f < 4; f++) {
-    for (let c = 0; c < 3; c++) {
-      const t = new THREE.Mesh(tecla, f === 3 && c !== 1 ? teclas[0] : teclas[1]);
-      t.position.set((c - 1) * 0.036, 0.012 - f * 0.03, 0.078);
-      cuerpo.add(t);
-    }
-  }
-  const campanilla = new THREE.Mesh(new THREE.SphereGeometry(0.018, 14, 10), metal);
-  campanilla.position.set(0, 0.145, 0.06);
+  const campanilla = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 8), metal);
+  campanilla.position.set(0.055, 0.165, 0.062);
   cuerpo.add(campanilla);
-
-  const gancho = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.05, 0.045, 2, 0.01), carcasaOsc);
-  gancho.position.set(-0.105, 0.12, 0.05);
+  const cuna = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.3, 0.012, 3, 0.02), carcasaOsc);
+  cuna.position.set(0, -0.035, 0.062);
+  cuerpo.add(cuna);
+  const apoyo = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.025, 0.05, 2, 0.01), carcasaOsc);
+  apoyo.position.set(0, -0.19, 0.08);
+  cuerpo.add(apoyo);
+  const gancho = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.018, 0.04, 2, 0.007), carcasaOsc);
+  gancho.position.set(0, 0.115, 0.08);
   cuerpo.add(gancho);
 
   const auricular = new THREE.Group();
-  auricular.position.set(-0.12, 0.0, 0.085);
+  auricular.position.set(0, -0.035, 0.09);
   cuerpo.add(auricular);
-  const mango = new THREE.Mesh(new RoundedBoxGeometry(0.045, 0.24, 0.04, 3, 0.018), carcasa);
+  const mango = new THREE.Mesh(new RoundedBoxGeometry(0.085, 0.3, 0.04, 4, 0.02), carcasa);
   mango.castShadow = true;
   auricular.add(mango);
-  for (const y of [0.105, -0.105]) {
-    const copa = new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.07, 0.05, 3, 0.02), carcasa);
-    copa.position.set(0, y, 0.012);
-    copa.castShadow = true;
-    auricular.add(copa);
-    const rejilla = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.004, 14), oscuro);
+  for (const y of [0.115, -0.115]) {
+    const rejilla = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.004, 16), oscuro);
     rejilla.rotation.x = Math.PI / 2;
-    rejilla.position.set(0, y, 0.039);
+    rejilla.position.set(0, y, 0.021);
     auricular.add(rejilla);
+  }
+  const panel = new THREE.Mesh(new RoundedBoxGeometry(0.07, 0.15, 0.004, 2, 0.01), crema);
+  panel.position.set(0, 0, 0.021);
+  auricular.add(panel);
+  const tecla = new RoundedBoxGeometry(0.018, 0.016, 0.006, 2, 0.004);
+  for (let f = 0; f < 4; f++) {
+    for (let c = 0; c < 3; c++) {
+      const t = new THREE.Mesh(tecla, f === 3 && c !== 1 ? carcasaOsc : oscuro);
+      t.position.set((c - 1) * 0.022, 0.048 - f * 0.032, 0.024);
+      auricular.add(t);
+    }
   }
 
   const puntos = [];
-  const vueltas = 8;
+  const vueltas = 7;
   for (let i = 0; i <= 140; i++) {
     const k = i / 140;
     const a = k * vueltas * Math.PI * 2;
-    const x = -0.12 + k * 0.09;
-    const y = -0.14 - Math.sin(k * Math.PI) * 0.07;
-    puntos.push(new THREE.Vector3(x + Math.cos(a) * 0.01, y, 0.07 + Math.sin(a) * 0.01));
+    const x = -0.03 - Math.sin(k * Math.PI) * 0.06;
+    const y = -0.19 - k * 0.0 - Math.sin(k * Math.PI) * 0.06;
+    puntos.push(new THREE.Vector3(x + Math.cos(a) * 0.009, y, 0.085 - k * 0.04 + Math.sin(a) * 0.009));
   }
-  const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos), 280, 0.0035, 6), oscuro);
+  const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos), 260, 0.0035, 6), oscuro);
   cuerpo.add(cable);
 
   return { raiz, cuerpo, auricular, campanilla };
@@ -220,11 +220,11 @@ export class Telefono {
     if (this.descolgado > 0) {
       this.descolgado -= dt;
       const k = Math.min(1, Math.sin(Math.min(1, (1.4 - this.descolgado) / 1.4) * Math.PI) * 1.6);
-      this.auricular.position.set(this.reposoAuricular.x - k * 0.05, this.reposoAuricular.y + k * 0.12, this.reposoAuricular.z + k * 0.1);
-      this.auricular.rotation.z = k * 0.5;
+      this.auricular.position.set(this.reposoAuricular.x - k * 0.12, this.reposoAuricular.y + k * 0.08, this.reposoAuricular.z + k * 0.14);
+      this.auricular.rotation.set(-k * 0.35, k * 0.5, k * 0.9);
     } else {
       this.auricular.position.copy(this.reposoAuricular);
-      this.auricular.rotation.z = 0;
+      this.auricular.rotation.set(0, 0, 0);
     }
   }
 }

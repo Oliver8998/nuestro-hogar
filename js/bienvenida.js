@@ -73,11 +73,10 @@ export function mostrarBienvenida(ui, d) {
   if (d.fecha) {
     secciones.push(`<div class="bv-tarjeta bv-fecha"><span>${d.fecha.icono}</span><div><b>${d.fecha.titulo}</b><small>${d.fecha.texto}</small></div></div>`);
   }
-  if (d.postal) {
-    secciones.push(`<div class="bv-postal"><img src="${d.postal.data}" alt=""><button class="bv-album">🖼️ Al álbum</button></div>`);
-  }
   if (d.racha) {
-    secciones.push(`<div class="bv-tarjeta bv-racha"><div class="bv-cab"><b>🔥 ${d.racha.titulo}</b><em>${d.racha.premio}</em></div>${d.racha.html}</div>`);
+    const dia = ((d.racha.racha - 1) % 7) + 1;
+    secciones.push(`<div class="bv-racha2"><div class="bv-racha-cab"><span class="bv-llama">🔥</span><div><b>${d.racha.racha} día${d.racha.racha > 1 ? 's' : ''} seguido${d.racha.racha > 1 ? 's' : ''}</b><small>${d.racha.titulo} · tocad el regalo de hoy</small></div></div>
+      <div class="bv-racha-barra"><i style="width:${Math.round(dia / 7 * 100)}%"></i></div>${d.racha.html}<div class="bv-racha-premio oculto"></div></div>`);
   }
   const extras = [];
   if (d.vuelta) extras.push(`<li>🏡 ${d.vuelta}</li>`);
@@ -86,9 +85,6 @@ export function mostrarBienvenida(ui, d) {
   if (d.pareja && d.pareja.length) {
     secciones.push(`<div class="bv-tarjeta"><b class="bv-sub">Mientras no estabas</b><ul class="bv-lista">${d.pareja.slice(-6).reverse().map(x => `<li>${x.icono} ${x.texto} <small>${hace(x.t)}</small></li>`).join('')}</ul></div>`);
   }
-  if (d.pendientes && d.pendientes.length) {
-    secciones.push(`<div class="bv-tarjeta"><b class="bv-sub">La casa os necesita</b><div class="bv-chips">${d.pendientes.map(p => `<span>${p}</span>`).join('')}</div></div>`);
-  }
   if (!secciones.length) return false;
   const { caja } = ui.dialogo({
     titulo: `${saludo()}${d.nombre ? ` ${d.nombre}` : ''}`,
@@ -96,16 +92,26 @@ export function mostrarBienvenida(ui, d) {
     html: `<div class="bv">${secciones.join('')}</div>`,
     botones: [
       ...(d.fecha && d.fecha.boton ? [{ texto: d.fecha.boton.texto, tipo: 'secundario', accion: d.fecha.boton.accion }] : []),
-      { texto: '🏠 ¡A casa!', tipo: 'primario' }
+      { texto: d.racha ? '🎁 Recoger y entrar' : '🏠 ¡A casa!', tipo: 'primario', accion: () => { if (d.racha && d.racha.reclamar) d.racha.reclamar(); } }
     ],
     confeti: !!d.confeti
   });
-  const b = caja.querySelector('.bv-album');
-  if (b && d.postal && d.postal.alAlbum) b.addEventListener('click', () => {
-    d.postal.alAlbum();
-    b.textContent = '✅ Guardada';
-    b.disabled = true;
-  });
+  if (d.racha) {
+    const hoy = caja.querySelector('.racha-dia.hoy');
+    const premio = caja.querySelector('.bv-racha-premio');
+    if (hoy) hoy.addEventListener('click', () => {
+      const texto = d.racha.reclamar();
+      if (!texto) return;
+      hoy.classList.remove('hoy');
+      hoy.classList.add('hecho', 'recogido');
+      hoy.querySelector('span').textContent = '✅';
+      const t = hoy.querySelector('.racha-toca');
+      if (t) t.remove();
+      if (premio) { premio.textContent = `🎉 ${texto}`; premio.classList.remove('oculto'); }
+      const boton = [...caja.querySelectorAll('.dialogo-botones button, button')].find(x => x.textContent.includes('Recoger y entrar'));
+      if (boton) boton.textContent = '🏠 ¡A casa!';
+    });
+  }
   return true;
 }
 

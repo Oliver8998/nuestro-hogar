@@ -4207,3 +4207,21 @@ body:has(> #inicio:not(.fuera)) #dialogo { z-index: 100; }
 #nombre-planta { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; border: 2px solid #e3d6c2; font: inherit; font-size: 17px; font-weight: 700; color: #4b3426; background: #fffaf2; }
 
 .jg-falta { margin: 6px 0 2px; padding: 6px 12px; border-radius: 12px; background: #fff1d6; color: #8a5a1e; font-weight: 800; font-size: 14px; }
+
+/* Racha diaria */
+.bv-racha2 { border-radius: 20px; padding: 12px; background: linear-gradient(160deg, #fff6e4, #ffe9c7); box-shadow: inset 0 0 0 2px #f6d9a6; }
+.bv-racha-cab { display: flex; align-items: center; gap: 10px; }
+.bv-llama { font-size: 34px; animation: latido 1.4s infinite; }
+.bv-racha-cab b { display: block; font-size: 18px; color: #8a4a12; }
+.bv-racha-cab small { display: block; font-weight: 800; color: #b07a44; font-size: 12px; }
+.bv-racha-barra { height: 8px; border-radius: 8px; background: rgba(242,160,60,.2); margin: 10px 2px 2px; overflow: hidden; }
+.bv-racha-barra i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, #f7c548, #f2803c); }
+.bv-racha2 .racha-semana { grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 10px 0 2px; }
+.bv-racha2 .racha-dia { border: none; font: inherit; color: #4b3426; background: #fffaf2; box-shadow: 0 2px 0 rgba(0,0,0,.06); padding: 8px 2px 7px; border-radius: 14px; position: relative; pointer-events: none; }
+.bv-racha2 .racha-dia.hoy { pointer-events: auto; cursor: pointer; background: linear-gradient(#fff3d6, #ffdf9e); box-shadow: 0 0 0 2px #f2a03c, 0 4px 14px rgba(242,160,60,.5); transform-origin: center; }
+.bv-racha2 .racha-dia.grande { grid-column: span 1; background: linear-gradient(#f4e8ff, #e6d2ff); }
+.bv-racha2 .racha-dia.grande.hoy { background: linear-gradient(#fff3d6, #ffdf9e); }
+.bv-racha2 .racha-dia em { font-size: 10.5px; }
+.bv-racha2 .racha-dia.recogido { opacity: 1; background: #e8f6e4; box-shadow: 0 0 0 2px #7cc46a; }
+.racha-toca { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); white-space: nowrap; font-size: 10px; font-weight: 900; color: #fff; background: #f2803c; border-radius: 8px; padding: 2px 6px; }
+.bv-racha-premio { margin-top: 12px; text-align: center; font-weight: 900; color: #3f8a33; font-size: 16px; animation: asc-entrar .3s; }
