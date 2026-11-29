@@ -213,7 +213,9 @@ export class Sorpresas {
     return null;
   }
 
-  atenderGato() {
+  async atenderGato() {
+    const sg = this.estado.sorpresa;
+    if (!sg || (window.turnoUnico && !(await window.turnoUnico(`gato:${sg.hasta || 0}`)))) return;
     const { ui, sonido } = this.ctx;
     ui.dialogo({
       imagen: this.ctx.miniaturas.mascota('gato'),
@@ -282,10 +284,14 @@ export class Sorpresas {
     return [{ icono: '🔍', texto: 'Buscar', accion: () => this.buscar(m) }];
   }
 
-  buscar(m) {
+  async buscar(m) {
     const { ui, sonido, inventario } = this.ctx;
-    const s = this.estado.sorpresa;
+    let s = this.estado.sorpresa;
+    if (!s) return;
     if (m.userData.uid === s.uid) {
+      if (window.turnoUnico && !(await window.turnoUnico(`tes:${s.uid}`))) return;
+      s = this.estado.sorpresa;
+      if (!s || s.uid !== m.userData.uid) return;
       this.estado.sorpresa = null;
       const raros = CATALOGO.filter(d => (d.rareza === 'raro' || d.rareza === 'epico') && !d.mascota);
       const it = raros[Math.floor(Math.random() * raros.length)];

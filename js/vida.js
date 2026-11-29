@@ -199,9 +199,15 @@ export class Vida {
     }
   }
 
-  atenderVisita() {
-    const v = this.estado.visita;
-    if (!v) return;
+  async atenderVisita() {
+    let v = this.estado.visita;
+    if (!v || this.reclamando) return;
+    const claveVisita = this.estado.ultimaVisita || 0;
+    this.reclamando = true;
+    const mio = !window.turnoUnico || (await window.turnoUnico(`vis:${claveVisita}`));
+    this.reclamando = false;
+    if (!mio || !this.estado.visita || (this.estado.ultimaVisita || 0) !== claveVisita) return;
+    v = this.estado.visita;
     const info = VISITANTES[v.quien];
     if (v.ev && v.ev !== 'saludo' && EVENTOS[v.ev]) {
       v.hasta = Math.max(v.hasta, Date.now() + 5 * 60000);
@@ -322,8 +328,11 @@ export class Vida {
   async arreglarAveria() {
     const a = this.estado.averia;
     if (!a) return;
+    const clave = `ave:${a.tipo}:${a.desde || 0}`;
+    if (window.turnoUnico && !(await window.turnoUnico(clave))) return;
     const ok = await this.ctx.juegos.jugar(a.tipo === 'gotera' ? 'gotera' : 'luz');
-    if (!ok) return;
+    if (!ok) { if (window.soltarTurno) window.soltarTurno(clave); return; }
+    if (!this.estado.averia) return;
     this.estado.averia = null;
     this.mostrarAveria(null);
     this.ctx.ambiente.calcular();

@@ -956,3 +956,8 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 ## Aún menos suciedad (v151)
 - suciedad.js: polvo cada 1080 s (máx 2), telaraña 2700 (1), hormigas 3600 (1), mancha 2400 (1); TOPE_SUCIEDAD 3; al volver como mucho 2 nuevas.
 - Mascotas: caca cada 20–35 min (antes 6–12), pis cada 15–30 min (antes 5–11); fuera del juego, 1 caca/pis por mascota a partir de 1 h (antes 30 min).
+
+## Solo uno de los dos puede hacer cada cosa (v152)
+- sync.reclamar(clave): inserta un `mensajes` tipo 'reclamo' {c: clave} y lee los reclamos/liberaciones de esa clave de los últimos 10 min (orden creado, id): gana el primer reclamo cuyo autor no lo haya soltado. Sin conexión o si falla, deja hacerlo. sync.liberar(clave) inserta 'libera'.
+- main.js: `turnoUnico(clave)` (aviso «X ya se está encargando de eso») y `soltarTurno`, también en window para los módulos.
+- Claves: limpiar `limp:<id>`, reparar `rep:<hab>:<id>`, paquetes `paq:<id>`, visitas `vis:<ultimaVisita>`, averías `ave:<tipo>:<desde>`, encargos `enc:<id>`, tesoro `tes:<uid>`, gato `gato:<hasta>`. Si se cancela el minijuego se suelta; al terminar se comprueba que la cosa siga existiendo.

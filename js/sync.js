@@ -225,6 +225,32 @@ export class Sync {
     }
   }
 
+  async reclamar(clave) {
+    if (!this.activo || !this.codigo) return true;
+    const desde = new Date(Date.now() - 10 * 60000).toISOString();
+    try {
+      await pedir('mensajes', {
+        method: 'POST',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ hogar: this.codigo, tipo: 'reclamo', de: this.dispositivo, datos: { c: clave } })
+      });
+      const filas = (await pedir(`mensajes?hogar=eq.${this.codigo}&tipo=in.(reclamo,libera)&datos->>c=eq.${encodeURIComponent(clave)}&creado=gte.${encodeURIComponent(desde)}&order=creado.asc,id.asc&select=de,tipo,creado`)) || [];
+      for (const f of filas) {
+        if (f.tipo !== 'reclamo') continue;
+        const soltado = filas.some(g => g.tipo === 'libera' && g.de === f.de && g.creado > f.creado);
+        if (!soltado) return f.de === this.dispositivo;
+      }
+      return true;
+    } catch (e) {
+      return true;
+    }
+  }
+
+  liberar(clave) {
+    if (!this.activo || !this.codigo) return;
+    this.mandar('libera', { c: clave });
+  }
+
   async historialChat() {
     if (!this.activo) return [];
     try {

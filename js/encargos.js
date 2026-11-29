@@ -207,7 +207,8 @@ export class Encargos {
     return '❤️'.repeat(n) + '🤍'.repeat(5 - n);
   }
 
-  abrir(e) {
+  async abrir(e) {
+    if (window.turnoUnico && !(await window.turnoUnico(`enc:${e.id}`))) return;
     const { ui, miniaturas } = this.ctx;
     const c = CLIENTES[e.quien];
     const t = this.tipo(e);

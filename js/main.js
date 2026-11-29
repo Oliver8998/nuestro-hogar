@@ -575,16 +575,38 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
 }
 
 
+async function turnoUnico(clave) {
+  if (!sync || !sync.activo) return true;
+  const ok = await sync.reclamar(clave);
+  if (!ok) {
+    sonido.error();
+    ui.aviso(`💗 ${pareja ? pareja.otro() : 'Tu pareja'} ya se está encargando de eso`, true);
+  }
+  return ok;
+}
+function soltarTurno(clave) {
+  if (sync && sync.activo) sync.liberar(clave);
+}
+window.turnoUnico = turnoUnico;
+window.soltarTurno = soltarTurno;
+
 async function jugarMinijuego(d) {
   const producto = TIPOS_SUCIEDAD[d.tipo].producto;
   if (!inventario.cantidad(producto)) return;
+  if (d.reclamando) return;
+  d.reclamando = true;
+  const clave = `limp:${d.id}`;
+  const mio = await turnoUnico(clave);
+  d.reclamando = false;
+  if (!mio) return;
   ui.cerrarInventario();
   const ok = await minijuegos.jugar(d.tipo === 'pis' ? 'barro' : d.tipo);
   if (!ok) {
+    soltarTurno(clave);
     ui.aviso('Lo dejáis para luego');
     return;
   }
-  if (d.limpia) return;
+  if (d.limpia || !suciedad.lista.includes(d)) return;
   inventario.usar(producto, null, infoItem(producto).usos || 1);
   ui.pintarInventario(inventario);
   suciedad.eventos.particula('✨', d.grupo.position, 5);
@@ -596,10 +618,13 @@ const JUEGO_ARREGLO = { cucarachas: 'cucas', mancha: 'mancha', tabla: 'clavos', 
 
 async function jugarReparacion(a, obj) {
   const tipo = JUEGO_ARREGLO[obj.d.id];
+  const clave = `rep:${estado.habActual || 0}:${obj.d.id}`;
+  if (!(await turnoUnico(clave))) return;
   ui.cerrarInventario();
   if (tipo) {
     const ok = await minijuegos.jugar(tipo);
     if (!ok) {
+      soltarTurno(clave);
       ui.aviso('Lo dejáis para luego');
       return;
     }
@@ -683,7 +708,12 @@ function pedirReforma(cat, id, nombre, precio, clave) {
   guardar();
 }
 
-function abrirPaquete(p) {
+async function abrirPaquete(p) {
+  if (p.reclamando || p.estado === 'abierto') return;
+  p.reclamando = true;
+  const mio = await turnoUnico(`paq:${p.id}`);
+  p.reclamando = false;
+  if (!mio || p.estado === 'abierto' || !entregas.pedidos.includes(p)) return;
   const pos = p.paquete ? pantalla(p.paquete.position.clone().add(new THREE.Vector3(0, 0.3, 0))) : null;
   const todos = entregas.abrir(p);
   const reformas = todos.filter(it => String(it.id).startsWith('reforma:'));
