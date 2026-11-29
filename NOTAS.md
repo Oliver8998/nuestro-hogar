@@ -925,3 +925,8 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## Trabajos sin límite (v143)
 - 5 ofertas al día (TURNOS = 5), se pueden repetir sin tope; los puntitos cuentan ofertas probadas (`pendientesHoy`). Pago ×1.4 (antes ×1.6).
+
+## Máquina arcade jugable (v144)
+- js/arcade.js: «NEON RUN», carrera en primera persona estilo synthwave (3 carriles, muros que esquivar, estrellas +50, velocidad creciente). Se ve la máquina de frente: marquesina, pantalla CRT con scanlines, palanca y botones ◀ ▶ que se mueven. También toque izquierda/derecha en la pantalla y flechas del teclado.
+- No da monedas ni experiencia. Guarda `estado.arcade = { top: [{n, yo, p, t}] (8 mejores), mejor: {0, 1} }` (se sincroniza como el resto del estado). Al acabar: puntuación, récord y quién lo tiene, duelo entre los dos y top 5. Si le quitas el récord a tu pareja le llega un push.
+- Se abre con la opción «🕹️ Jugar» del menú de la máquina (usos.opciones → ctx.abrirArcade). `#arcade` cuenta en UI.ocupado (no molestan avisos) y en la presencia («Jugando a la máquina arcade»).

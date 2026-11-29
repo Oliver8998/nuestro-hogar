@@ -4120,3 +4120,43 @@ body:has(> #inicio:not(.fuera)) #dialogo { z-index: 100; }
 .chat-form input { flex: 1; min-width: 0; border: 2px solid var(--borde); border-radius: 22px; padding: 11px 16px; font: inherit; font-size: 16px; font-weight: 700; background: #fff; color: var(--texto); }
 .chat-form button { border: none; border-radius: 50%; width: 46px; height: 46px; font-size: 18px; flex: none; }
 #pill-pareja { pointer-events: auto; cursor: pointer; }
+
+/* Máquina arcade en primera persona */
+#arcade { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 35%, #2b1446 0%, #0d0618 60%, #050208 100%); opacity: 0; transition: opacity .25s; touch-action: none; user-select: none; -webkit-user-select: none; }
+#arcade.abierto { opacity: 1; }
+#arcade .arc-salir { position: absolute; top: calc(env(safe-area-inset-top) + 10px); right: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: #fff; font-size: 18px; font-weight: 900; z-index: 2; }
+.arc-cab { width: min(96vw, 460px); height: min(94vh, 860px); display: flex; flex-direction: column; background: linear-gradient(90deg, #1a0c2e 0%, #3a1a62 8%, #2a1248 50%, #3a1a62 92%, #1a0c2e 100%); border-radius: 22px 22px 8px 8px; box-shadow: 0 0 0 3px #12081f, 0 30px 80px rgba(0,0,0,.8), inset 0 0 40px rgba(0,0,0,.5); padding: 10px 14px 0; transform: perspective(900px) rotateX(4deg); transform-origin: 50% 100%; }
+.arc-marquesina { height: 54px; flex: none; border-radius: 12px; background: linear-gradient(180deg, #ff4fd8, #7b2cff); display: grid; place-items: center; box-shadow: 0 0 24px rgba(255,79,216,.6), inset 0 -4px 0 rgba(0,0,0,.25); }
+.arc-marquesina b { font: 900 26px/1 "Courier New", monospace; letter-spacing: 6px; color: #fff; text-shadow: 0 0 10px #fff, 0 0 22px #4fd8ff; animation: arc-neon 2.4s infinite; }
+@keyframes arc-neon { 0%, 92%, 100% { opacity: 1; } 94% { opacity: .4; } 96% { opacity: 1; } 98% { opacity: .6; } }
+.arc-pantalla { position: relative; flex: 1; margin: 12px 4px; border-radius: 18px / 22px; overflow: hidden; background: #000; box-shadow: 0 0 0 10px #0a0612, 0 0 0 12px #2c1a44, inset 0 0 30px rgba(0,0,0,.9); }
+.arc-pantalla canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.arc-crt { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); box-shadow: inset 0 0 60px rgba(120,200,255,.08); }
+.arc-crt::after { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.08) 0%, transparent 35%); }
+.arc-panel { flex: none; height: 110px; margin: 0 -14px; border-radius: 0 0 8px 8px; background: linear-gradient(180deg, #4a2378 0%, #2a1248 100%); display: flex; align-items: center; justify-content: space-around; box-shadow: inset 0 6px 0 rgba(255,255,255,.08); transform: perspective(500px) rotateX(28deg); transform-origin: top; }
+.arc-boton { width: 74px; height: 74px; border-radius: 50%; border: 0; font-size: 26px; font-weight: 900; color: #fff; background: radial-gradient(circle at 35% 30%, #ff8fb0, #e8245a 60%, #9d0f36); box-shadow: 0 6px 0 #5e0820, 0 10px 18px rgba(0,0,0,.5); touch-action: none; }
+.arc-boton.der { background: radial-gradient(circle at 35% 30%, #8fe8ff, #1fa3e8 60%, #0b5f8f); box-shadow: 0 6px 0 #073c5c, 0 10px 18px rgba(0,0,0,.5); }
+.arc-boton:active { transform: translateY(5px); box-shadow: 0 1px 0 #3b0515, 0 4px 8px rgba(0,0,0,.5); }
+.arc-palanca { position: relative; width: 70px; height: 70px; border-radius: 50%; background: radial-gradient(circle, #111 0 30%, #2b2b2b 31% 100%); box-shadow: inset 0 3px 6px rgba(0,0,0,.6); }
+.arc-palanca i { position: absolute; left: 50%; bottom: 50%; width: 10px; height: 48px; margin-left: -5px; background: linear-gradient(90deg, #888, #ddd, #888); border-radius: 5px; transform-origin: 50% 100%; transition: transform .12s; }
+.arc-palanca i::after { content: ''; position: absolute; left: 50%; top: -20px; width: 36px; height: 36px; margin-left: -18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9ad1, #d9148a 65%, #7a0a4d); box-shadow: 0 4px 8px rgba(0,0,0,.5); }
+.arc-palanca.izq i { transform: rotate(-28deg); }
+.arc-palanca.der i { transform: rotate(28deg); }
+.arc-fin { position: absolute; inset: 0; background: rgba(6,2,14,.82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; color: #bff4ff; font-family: "Courier New", monospace; text-align: center; }
+.arc-go { font-size: 30px; font-weight: 900; color: #ff4d6d; text-shadow: 0 0 12px #ff3355; letter-spacing: 3px; }
+.arc-pts small { display: block; font-size: 12px; letter-spacing: 3px; opacity: .8; }
+.arc-pts strong { display: block; font-size: 44px; color: #fff; text-shadow: 0 0 14px #4fd8ff; }
+.arc-pts em { display: block; font-style: normal; font-weight: 900; color: #ffe14d; text-shadow: 0 0 10px #ffb400; animation: arc-neon 1s infinite; }
+.arc-rec { font-weight: 900; color: #ffe14d; }
+.arc-duelo { display: flex; gap: 10px; }
+.arc-duelo span { background: rgba(255,255,255,.08); border-radius: 10px; padding: 6px 10px; font-size: 13px; }
+.arc-duelo b { color: #fff; }
+.arc-top { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 260px; }
+.arc-top li { display: flex; gap: 8px; padding: 4px 8px; font-size: 14px; border-bottom: 1px dashed rgba(191,244,255,.2); }
+.arc-top li i { font-style: normal; color: #ff9ff0; width: 18px; }
+.arc-top li span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arc-top li b { color: #fff; }
+.arc-top li.nuevo { background: rgba(255,225,77,.18); border-radius: 6px; }
+.arc-botones { display: flex; gap: 10px; margin-top: 6px; }
+.arc-botones button { font: 900 15px "Courier New", monospace; border: 0; border-radius: 10px; padding: 10px 16px; color: #fff; background: #7b2cff; box-shadow: 0 0 14px rgba(123,44,255,.6); }
+.arc-botones .arc-fuera { background: rgba(255,255,255,.14); box-shadow: none; }

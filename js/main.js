@@ -40,6 +40,7 @@ import { activarTraduccion, idioma } from './i18n.js';
 import { Guia } from './guia.js';
 import * as avisos from './avisos.js';
 import { Chat } from './chat.js';
+import { Arcade } from './arcade.js';
 import { Telefono } from './telefono.js';
 import { Interacciones } from './interacciones.js';
 import { ObjetosPared } from './paredObjs.js';
@@ -405,6 +406,7 @@ function actividadActual() {
   if (document.hidden) return 'fuera';
   if (enMenu()) return '🏠 En el menú';
   if (chat && chat.abierto()) return '💬 Chateando contigo';
+  if (document.getElementById('arcade')) return '🕹️ Jugando a la máquina arcade';
   const j = document.getElementById('juego');
   if (j && j.classList.contains('abierto')) {
     const titulo = (j.querySelector('.jg-titulo') || {}).textContent || '';
@@ -2349,8 +2351,10 @@ function ganar(n, m = null, emoji = '🪙', exacto = false, texto = null) {
   guardar();
 }
 
+const arcade = new Arcade({ estado, sonido, get sync() { return sync; }, guardar: () => guardar() });
 const usos = new Usos({
   estado, ui, sonido, gestor, mascotas, miniaturas, escena,
+  abrirArcade: () => { controles.seleccionar(null); arcade.abrir(); },
   cosecha: () => (casa2 ? casa2.cosecha() : []),
   lloviendo: () => ambiente.clima === 'lluvia' && sala.esExterior(),
   exterior: () => sala.esExterior(),

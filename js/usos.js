@@ -256,6 +256,7 @@ export class Usos {
     if (m.userData.datos && m.userData.datos.tirado) {
       ops.push({ icono: '🙌', texto: 'Levantar', accion: () => { m.userData.datos.tirado = false; m.userData.rebote = 0.8; sonido.arreglo(); guardar(); this.ctx.refrescarMenu(); } });
     }
+    if (def.id === 'arcade' && this.ctx.abrirArcade) ops.push({ icono: '🕹️', texto: 'Jugar', accion: () => this.ctx.abrirArcade() });
     if (PLANTAS.includes(def.id)) {
       const d = this.planta(m);
       if (d.ultimoDia !== diaDe(ahora())) {
