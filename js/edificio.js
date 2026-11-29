@@ -341,10 +341,15 @@ export class Edificio {
     this.tipo = null;
     this.noche = 0;
     this.t = 0;
+    this.planta = 3;
+    this.infoPlantas = {};
+    this.offY = 0;
+    this.offYVis = 0;
+    this.torreVisible = false;
   }
 
   construir(ancho, fondo, extraX = 0) {
-    const clave = `${ancho}x${fondo}+${extraX}`;
+    const clave = `${ancho}x${fondo}+${extraX}@${this.planta}:${JSON.stringify(this.infoPlantas)}`;
     if (this.medidas === clave) return;
     this.medidas = clave;
     this.extraX = extraX;
@@ -361,9 +366,15 @@ export class Edificio {
     const voladizo = new THREE.Mesh(caja(-W / 2 - 0.12, W / 2 + 0.12, CALLE_Y + PISO - 0.18, CALLE_Y + PISO, -D / 2 - 0.12, D / 2 + 0.12), this.matCornisa);
     this.bloque.add(bajo, voladizo);
     R.add(this.bloque);
+    const p = this.planta;
+    this.bloque.visible = p >= 1;
     const niveles = [];
-    for (let k = 1; k < ABAJO; k++) niveles.push(BASE_Y - k * PISO + 0.5);
+    for (let j = p - 1; j >= 1; j--) niveles.push(CALLE_Y + j * PISO + 0.5);
     this.pisosV.construir(ancho, fondo, niveles);
+    this.offY = -(p - ABAJO) * PISO;
+    if (!this.animar) this.offYVis = this.offY;
+    this.animar = false;
+    this.construirTorre(W, D);
 
     this.calles(W, D);
     this.ciudad(W, D);
@@ -895,6 +906,63 @@ export class Edificio {
     S.activos.push({ m, t: 0, dur, opac: 0.55 + Math.random() * 0.25, mueve, dir, vel: mueve ? 0.4 / dur : 0, salta: tipo === 1 && Math.random() < 0.4, y0 });
   }
 
+  construirTorre(W, D) {
+    const p = this.planta;
+    this.torre = new THREE.Group();
+    const techo = 7;
+    if (p < techo) {
+      const y0 = CALLE_Y + (p + 1) * PISO;
+      const y1 = CALLE_Y + (techo + 1) * PISO;
+      const cuerpo = new THREE.Mesh(caja(-W / 2, W / 2, y0, y1, -D / 2, D / 2), [this.estilos[1], this.estilos[1], this.matTecho, this.matTecho, this.estilos[1], this.estilos[1]]);
+      this.torre.add(cuerpo);
+      for (let k = p + 1; k <= techo + 1; k++) {
+        const y = CALLE_Y + k * PISO;
+        this.torre.add(new THREE.Mesh(caja(-W / 2 - 0.1, W / 2 + 0.1, y - 0.12, y, -D / 2 - 0.1, D / 2 + 0.1), this.matCornisa));
+      }
+      const pret = 0.5;
+      for (const [x0, x1, z0, z1] of [[-W / 2, W / 2, -D / 2, -D / 2 + 0.15], [-W / 2, W / 2, D / 2 - 0.15, D / 2], [-W / 2, -W / 2 + 0.15, -D / 2, D / 2], [W / 2 - 0.15, W / 2, -D / 2, D / 2]]) {
+        this.torre.add(new THREE.Mesh(caja(x0, x1, y1, y1 + pret, z0, z1), this.matCornisa));
+      }
+    }
+    for (let k = 0; k <= techo; k++) {
+      if (k === p) continue;
+      const info = this.infoPlantas[k];
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 64;
+      const g = c.getContext('2d');
+      g.fillStyle = info ? 'rgba(255,248,236,.95)' : 'rgba(224,80,95,.95)';
+      g.beginPath();
+      g.roundRect(4, 6, 248, 52, 26);
+      g.fill();
+      g.fillStyle = info ? '#4b3426' : '#ffffff';
+      g.font = '800 26px "Nunito", system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(info ? info : (k === 0 ? '🔑 BAJO · SE VENDE' : `🔑 ${k}ª · SE VENDE`), 128, 33, 236);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      sp.scale.set(5.2, 1.3, 1);
+      sp.position.set(0, CALLE_Y + k * PISO + PISO * 0.55, 0);
+      sp.renderOrder = 60;
+      this.torre.add(sp);
+    }
+    this.torre.visible = this.torreVisible;
+    this.raiz.add(this.torre);
+  }
+
+  ponerPlanta(p, info, animar = false) {
+    if (p !== this.planta) this.animar = animar;
+    this.planta = p;
+    this.infoPlantas = info || {};
+  }
+
+  verTorre(si) {
+    this.torreVisible = !!si;
+    if (this.torre) this.torre.visible = this.torreVisible;
+  }
+
   ponerTipo(tipo) {
     this.tipo = tipo || null;
     this.aplicarTipo();
@@ -903,7 +971,7 @@ export class Edificio {
   aplicarTipo() {
     if (!this.bloque) return;
     const jardin = this.tipo === 'jardin' || this.tipo === 'casa';
-    this.raiz.position.y = jardin ? ABAJO * PISO : 0;
+    this.raiz.position.y = jardin ? ABAJO * PISO : this.offYVis;
     this.bloque.visible = !jardin;
     this.pisosV.raiz.visible = !jardin;
   }
@@ -937,6 +1005,11 @@ export class Edificio {
   actualizar(dt, cam, paredesVisibles) {
     if (!this.bloque) return;
     this.t += dt;
+    if (Math.abs(this.offYVis - this.offY) > 0.002) {
+      this.offYVis += (this.offY - this.offYVis) * Math.min(1, dt * 3);
+      if (Math.abs(this.offYVis - this.offY) <= 0.002) this.offYVis = this.offY;
+      this.aplicarTipo();
+    }
     if (this.pisosV.raiz.visible) this.pisosV.actualizar(dt, cam ? cam.direccionHorizontal() : null, null);
     this.siluetas(dt, cam);
     if (this.calle) {

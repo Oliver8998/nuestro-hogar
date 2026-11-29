@@ -4165,3 +4165,25 @@ body:has(> #inicio:not(.fuera)) #dialogo { z-index: 100; }
 .mf-marcos { pointer-events: auto; position: absolute; right: 14px; top: calc(env(safe-area-inset-top) + 64px); width: 72px; border: none; border-radius: 18px; padding: 6px 0; background: rgba(0,0,0,.45); color: #fff; display: flex; flex-direction: column; align-items: center; gap: 1px; z-index: 3; }
 .mf-marcos span { font-size: 22px; }
 .mf-marcos small { font-weight: 800; font-size: 11px; }
+
+/* Ascensor (edificio por plantas) */
+.ascensor { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; padding: 10px; border-radius: 18px; background: linear-gradient(180deg, #efe6d8, #e3d6c2); box-shadow: inset 0 2px 6px rgba(0,0,0,.08); }
+.asc-planta { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 10px; border: none; border-radius: 14px; padding: 10px 12px; text-align: left; font: inherit; background: #fffaf2; box-shadow: 0 2px 0 rgba(0,0,0,.06); }
+.asc-planta em { font-style: normal; font-weight: 900; font-size: 15px; color: #fff; background: #8a6b52; border-radius: 10px; padding: 5px 0; text-align: center; }
+.asc-planta span { font-weight: 800; color: #4b3426; }
+.asc-planta small { font-weight: 800; color: #9a826b; font-size: 12px; }
+.asc-planta.aqui { background: #fff1d6; outline: 2px solid #f0b44a; }
+.asc-planta.aqui em { background: #f0b44a; }
+.asc-planta.libre { background: repeating-linear-gradient(135deg, #f7efe3 0 10px, #f1e6d6 10px 20px); }
+.asc-planta.libre em { background: #c9b8a2; }
+.asc-planta.libre span { color: #c0504d; }
+.asc-planta.libre small { color: #4b3426; }
+.asc-extras { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.asc-extra { border: none; border-radius: 12px; padding: 8px 12px; font: inherit; font-weight: 800; background: #fffaf2; color: #4b3426; }
+.asc-ampliar { width: 100%; margin-top: 4px; }
+.ascensor-efecto { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(40, 28, 20, .55); color: #fff; pointer-events: none; animation: asc-entrar .25s ease-out; transition: opacity .6s; }
+.ascensor-efecto b { font-size: 54px; line-height: 1; animation: asc-flecha .6s ease-in-out infinite alternate; }
+.ascensor-efecto span { font-weight: 900; font-size: 18px; background: rgba(0,0,0,.35); padding: 8px 16px; border-radius: 20px; }
+.ascensor-efecto.fuera { opacity: 0; }
+@keyframes asc-entrar { from { opacity: 0; } to { opacity: 1; } }
+@keyframes asc-flecha { from { transform: translateY(-6px); } to { transform: translateY(6px); } }

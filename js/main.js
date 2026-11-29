@@ -289,8 +289,65 @@ function migrarTam(e, tenia) {
 }
 
 function tamHab(i = estado.habActual || 0, e = estado) {
-  return i === 0 ? TAM_SALON[Math.min(TAM_SALON.length - 1, e.salonFilas || 0)] : [6, 6];
+  if (i === 0) return TAM_SALON[Math.min(TAM_SALON.length - 1, e.salonFilas || 0)];
+  const nombre = habsCasa(e)[i];
+  const paso = e.tamPlantas && nombre ? e.tamPlantas[nombre] : undefined;
+  return paso === undefined ? [6, 6] : TAM_PLANTA[Math.min(TAM_PLANTA.length - 1, paso)];
 }
+
+const PLANTA_SALON = 3;
+const TECHO_EDIFICIO = 7;
+const TAM_PLANTA = [[5, 5], [6, 6], [7, 7], [8, 8]];
+const PRECIO_AMPLIAR_PLANTA = [2500, 4500, 7000];
+const USOS_PLANTA = [
+  ['Dormitorio', '🛏️'], ['Cocina', '🍳'], ['Baño', '🛁'], ['Estudio', '💻'], ['Sala de juegos', '🎮'], ['Gimnasio', '🏋️'],
+  ['Biblioteca', '📚'], ['Cuarto de invitados', '🛋️'], ['Vestidor', '👗'], ['Taller', '🛠️'], ['Sala de cine', '🎬'], ['Invernadero', '🪴']
+];
+const ORDEN_PLANTAS = [4, 5, 2, 6, 1, 7, 0];
+
+function iconoHab(nombre) {
+  const u = USOS_PLANTA.find(x => nombre && nombre.startsWith(x[0]));
+  return u ? u[1] : nombre === 'Salón' ? '🛋️' : '🚪';
+}
+
+function asegurarPlantas(e = estado) {
+  if (!e.plantas) e.plantas = {};
+  const habs = habsCasa(e);
+  const usadas = new Set([PLANTA_SALON, ...Object.values(e.plantas)]);
+  for (const nombre of habs.slice(1)) {
+    if (EXTERIORES[nombre] || e.plantas[nombre] !== undefined) continue;
+    const libre = ORDEN_PLANTAS.find(n => !usadas.has(n));
+    if (libre === undefined) break;
+    e.plantas[nombre] = libre;
+    usadas.add(libre);
+  }
+}
+
+function plantaDe(i, e = estado) {
+  if (i === INV) return PLANTA_SALON;
+  if (i === 0) return PLANTA_SALON;
+  const nombre = habsCasa(e)[i];
+  if (!nombre || EXTERIORES[nombre]) return PLANTA_SALON;
+  const p = e.plantas ? e.plantas[nombre] : undefined;
+  return p === undefined ? PLANTA_SALON : p;
+}
+
+function nombrePlanta(n) {
+  return n === 0 ? 'Bajo' : `${n}ª`;
+}
+
+function infoPlantas() {
+  const info = {};
+  const habs = habsCasa();
+  habs.forEach((h, i) => {
+    if (EXTERIORES[h]) return;
+    if (i !== 0 && (!estado.plantas || estado.plantas[h] === undefined)) return;
+    info[plantaDe(i)] = `${iconoHab(h)} ${nombrePlanta(plantaDe(i))} · ${h}`;
+  });
+  return info;
+}
+
+let animarPlanta = false;
 
 const TAM_PATIO = [[2, 2], [3, 3], [3, 4], [4, 5], [5, 6]];
 const RANGO_PATIO = { perro: 0, terraza: 1, jardin: 2 };
@@ -309,6 +366,7 @@ function patioActual() {
 
 let anchoVisita = null;
 function aplicarTam() {
+  if (!visitando) asegurarPlantas();
   const [ancho, fondo] = visitando && anchoVisita ? anchoVisita : tamHab();
   const patio = patioActual();
   const E = patio ? patio.ancho : 0;
@@ -317,6 +375,8 @@ function aplicarTam() {
   sala.ponerPatio(patio ? patio.tipo : null, E, patio ? patio.fondo : 0);
   gestor.ajustarTam(ancho, fondo, E, patio ? patio.fondo : 0);
   camaraIso.ajustar(ancho, fondo, E, patio ? patio.fondo : 0);
+  edificio.ponerPlanta(visitando ? PLANTA_SALON : plantaDe(estado.habActual || 0), visitando ? {} : infoPlantas(), animarPlanta);
+  animarPlanta = false;
   edificio.construir(ancho, fondo, E);
   edificio.raiz.position.x = 0;
   suciedad.jardin = !!estado.jardin || !!estado.patio;
@@ -424,10 +484,12 @@ function actividadActual() {
   if (hoja === 'refugio') return '🐾 En el refugio de animales';
   if (hoja === 'ruleta') return '🎰 En la ruleta';
   if (hoja === 'misiones') return '📋 Mirando las misiones';
+  if (hoja === 'hoja-gen' && ((document.getElementById('gen-titulo') || {}).textContent || '').includes('Ascensor')) return '🛗 En el ascensor';
   if (hoja === 'hoja-gen') return `📱 ${(document.getElementById('gen-titulo') || {}).textContent || 'En los menús'}`;
   if (!document.getElementById('barra').classList.contains('cerrado')) return '🛋️ Decorando';
   if (document.getElementById('dialogo').classList.contains('abierto')) return '💬 Leyendo un mensaje';
-  return '🏡 En casa';
+  const nh = habsCasa()[estado.habActual || 0];
+  return estado.habActual === INV ? '🔑 En el piso de inversión' : `${iconoHab(nh)} En ${nh === 'Salón' ? 'el salón' : nh ? nh.toLowerCase() : 'casa'} · ${nombrePlanta(plantaDe(estado.habActual || 0))}`;
 }
 
 function revisarPresencia(dt) {
@@ -1798,8 +1860,9 @@ function aplicarEstiloCasa() {
   if (enPiso()) sala.pintarParedes(sala.estado().paredes, null);
   else if (nivelCasa() > 0 || hab > 0) sala.pintarParedes(sala.estado().paredes, casa.pared);
   const pill = document.getElementById('pill-hab');
-  pill.classList.toggle('oculto', habsCasa().length < 2 && !estado.inversion);
-  pill.textContent = enPiso() ? `${nombreHab(INV)} ▾` : `${casa.icono} ${habsCasa()[hab] || 'Salón'} ▾`;
+  pill.classList.toggle('oculto', habsCasa().length < 2 && !estado.inversion && nivelCasa() < 1);
+  const nh = habsCasa()[hab] || 'Salón';
+  pill.textContent = enPiso() ? `${nombreHab(INV)} ▾` : EXTERIORES[nh] ? `🌳 ${nh} ▾` : `🛗 ${nombrePlanta(plantaDe(hab))} · ${nh} ▾`;
   if (casa2) {
     casa2.aplicar();
     mas.cuadros.terminar(false);
@@ -1818,6 +1881,12 @@ function cambiarHabitacion(i) {
   estado.habs = todasHabitaciones();
   for (const m of [...gestor.muebles]) gestor.quitar(m);
   suciedad.sincronizar([]);
+  const pAntes = plantaDe(actual);
+  const pDespues = plantaDe(i);
+  if (pAntes !== pDespues) {
+    animarPlanta = true;
+    efectoAscensor(pDespues > pAntes ? '▲' : '▼', `${nombrePlanta(pDespues)} · ${habsCasa()[i] || ''}`);
+  }
   estado.habActual = i;
   aplicarTam();
   const h = habDe(i) || { muebles: [], suciedad: [], paredes: [null, null, null, null] };
@@ -1845,7 +1914,147 @@ function cambiarHabitacion(i) {
   guardar();
 }
 
+function efectoAscensor(flecha, texto) {
+  const el = document.createElement('div');
+  el.className = 'ascensor-efecto';
+  el.innerHTML = `<b>${flecha}</b><span>🛗 ${texto}</span>`;
+  document.body.appendChild(el);
+  sonido.tono(660, 0, 0.12, { tipo: 'sine', volumen: 0.05 });
+  sonido.tono(880, 0.5, 0.25, { tipo: 'sine', volumen: 0.05 });
+  setTimeout(() => el.classList.add('fuera'), 650);
+  setTimeout(() => el.remove(), 1300);
+}
+
+function precioPlanta() {
+  return Math.round((5000 * Math.pow(1.5, estado.comprasPlantas || 0)) / 50) * 50;
+}
+
+function comprarPlanta(n) {
+  if (visitando) return;
+  const precio = precioPlanta();
+  const habs = habsCasa();
+  const libres = USOS_PLANTA.filter(([nombre]) => !habs.includes(nombre));
+  ui.dialogo({
+    titulo: `🔑 La ${nombrePlanta(n)} planta`,
+    texto: `Cuesta 🪙 ${precio}. Empieza pequeñita (5×5) y luego la podéis ampliar. ¿Para qué la queréis?`,
+    botones: [
+      ...libres.map(([nombre, icono]) => ({ texto: `${icono} ${nombre}`, tipo: 'primario', accion: () => setTimeout(() => confirmarPlanta(n, nombre, precio), 200) })),
+      { texto: 'Ahora no', tipo: 'secundario' }
+    ],
+    columna: true
+  });
+}
+
+function confirmarPlanta(n, nombre, precio) {
+  if (estado.monedas < precio) {
+    sonido.error();
+    ui.aviso(`Os faltan 🪙 ${precio - estado.monedas} para esta planta`, true);
+    return;
+  }
+  asegurarPlantas();
+  if (Object.values(estado.plantas).includes(n) || n === PLANTA_SALON) return;
+  estado.habs = todasHabitaciones();
+  estado.monedas -= precio;
+  pista('🔑', `Planta ${nombrePlanta(n)}: ${nombre}`);
+  if (!estado.ampliaciones) estado.ampliaciones = [];
+  if (!habsCasa().includes(nombre)) estado.ampliaciones.push(nombre);
+  estado.plantas[nombre] = n;
+  if (!estado.tamPlantas) estado.tamPlantas = {};
+  estado.tamPlantas[nombre] = 0;
+  estado.comprasPlantas = (estado.comprasPlantas || 0) + 1;
+  estado.habs = todasHabitaciones();
+  registrar('obra');
+  if (experiencia) experiencia.ganar(80);
+  pareja.recordar(null, iconoHab(nombre), `Compramos la ${nombrePlanta(n)} planta para ${nombre.toLowerCase()}`);
+  sonido.premio();
+  guardar();
+  refrescarHud();
+  const i = habsCasa().indexOf(nombre);
+  if (i >= 0) setTimeout(() => cambiarHabitacion(i), 250);
+  setTimeout(() => ui.aviso(`🎉 ¡La ${nombrePlanta(n)} planta es vuestra! ${iconoHab(nombre)} ${nombre}`), 1400);
+}
+
+function ampliarPlanta(i) {
+  const nombre = habsCasa()[i];
+  if (!nombre || i === 0) return;
+  if (!estado.tamPlantas) estado.tamPlantas = {};
+  const paso = estado.tamPlantas[nombre] ?? 1;
+  if (paso >= TAM_PLANTA.length - 1) return;
+  const precio = PRECIO_AMPLIAR_PLANTA[paso];
+  const [a, f] = TAM_PLANTA[paso + 1];
+  ui.dialogo({
+    titulo: `📐 Ampliar ${nombre}`,
+    texto: `Pasará a medir ${a}×${f}. Cuesta 🪙 ${precio}.`,
+    botones: [
+      { texto: `Ampliar · 🪙 ${precio}`, tipo: 'primario', accion: () => {
+        if (estado.monedas < precio) { sonido.error(); ui.aviso(`Os faltan 🪙 ${precio - estado.monedas}`, true); return; }
+        estado.monedas -= precio;
+        pista('📐', `Ampliar ${nombre}`);
+        estado.tamPlantas[nombre] = paso + 1;
+        registrar('obra');
+        if ((estado.habActual || 0) === i) aplicarTam();
+        sonido.premio();
+        ui.aviso(`📐 ¡${nombre} ahora mide ${a}×${f}!`);
+        refrescarHud();
+        guardar();
+      } },
+      { texto: 'Ahora no', tipo: 'secundario' }
+    ]
+  });
+}
+
 function abrirHabitaciones() {
+  if (visitando) return;
+  asegurarPlantas();
+  const actual = estado.habActual || 0;
+  const habs = habsCasa();
+  const porPlanta = {};
+  habs.forEach((h, i) => {
+    if (EXTERIORES[h]) return;
+    if (i !== 0 && (!estado.plantas || estado.plantas[h] === undefined)) return;
+    porPlanta[plantaDe(i)] = i;
+  });
+  const precio = precioPlanta();
+  const filas = [];
+  for (let n = TECHO_EDIFICIO; n >= 0; n--) {
+    const i = porPlanta[n];
+    if (i !== undefined) {
+      const aqui = i === actual;
+      filas.push(`<button class="asc-planta mia${aqui ? ' aqui' : ''}" data-i="${i}"><em>${nombrePlanta(n)}</em><span>${iconoHab(habs[i])} ${habs[i]}</span><small>${aqui ? '📍 Estáis aquí' : `${tamHab(i).join('×')}`}</small></button>`);
+    } else {
+      filas.push(`<button class="asc-planta libre" data-n="${n}"><em>${nombrePlanta(n)}</em><span>🔑 Se vende</span><small>🪙 ${precio}</small></button>`);
+    }
+  }
+  const otras = habs.map((h, i) => ({ h, i })).filter(({ h, i }) => i !== 0 && (EXTERIORES[h] || !estado.plantas || estado.plantas[h] === undefined));
+  const extra = [
+    ...otras.map(({ h, i }) => `<button class="asc-extra" data-i="${i}">${i === actual ? '📍 ' : ''}${EXTERIORES[h] ? '🌳' : iconoHab(h)} ${h}</button>`),
+    ...(estado.inversion ? [`<button class="asc-extra" data-i="${INV}">${actual === INV ? '📍 ' : ''}${nombreHab(INV)}</button>`] : [])
+  ];
+  const nombreAct = habs[actual];
+  const paso = estado.tamPlantas && nombreAct ? estado.tamPlantas[nombreAct] ?? 1 : 1;
+  const ampliable = actual !== 0 && actual !== INV && nombreAct && !EXTERIORES[nombreAct] && paso < TAM_PLANTA.length - 1;
+  ui.abrirGen('🛗 Ascensor', `
+    <p class="gen-intro">Cada planta del edificio es una habitación. Tocad una para ir, o comprad las que están a la venta.</p>
+    <div class="ascensor">${filas.join('')}</div>
+    ${extra.length ? `<h4 class="gen-sub">Otros sitios</h4><div class="asc-extras">${extra.join('')}</div>` : ''}
+    ${ampliable ? `<button class="boton secundario asc-ampliar">📐 Ampliar ${nombreAct} · 🪙 ${PRECIO_AMPLIAR_PLANTA[paso]}</button>` : ''}`);
+  const caja = document.getElementById('gen-cuerpo') || document;
+  caja.querySelectorAll('.asc-planta.mia, .asc-extra').forEach(b => b.addEventListener('click', () => {
+    sonido.tocar();
+    const i = Number(b.dataset.i);
+    ui.cerrarHojas();
+    if (i !== actual) setTimeout(() => cambiarHabitacion(i), 150);
+  }));
+  caja.querySelectorAll('.asc-planta.libre').forEach(b => b.addEventListener('click', () => {
+    sonido.tocar();
+    ui.cerrarHojas();
+    setTimeout(() => comprarPlanta(Number(b.dataset.n)), 200);
+  }));
+  const amp = caja.querySelector('.asc-ampliar');
+  if (amp) amp.addEventListener('click', () => { sonido.tocar(); ui.cerrarHojas(); setTimeout(() => ampliarPlanta(actual), 200); });
+}
+
+function abrirHabitacionesViejo() {
   const casa = CASAS[nivelCasa()];
   const actual = estado.habActual || 0;
   ui.dialogo({
@@ -3036,7 +3245,7 @@ menuCamara.querySelectorAll('button').forEach(b => b.addEventListener('click', e
   menuCamara.classList.add('oculto');
   const c = b.dataset.c;
   if (c === 'centrar') camaraIso.reiniciar();
-  else if (c === 'calle') camaraIso.vistaCalle(!camaraIso.lejos);
+  else if (c === 'calle') { camaraIso.vistaCalle(!camaraIso.lejos); edificio.verTorre(camaraIso.lejos); }
   else if (c === 'girar') camaraIso.rotar(Math.PI / 2);
   else if (c === 'foto') mas.modoFoto();
 }));
