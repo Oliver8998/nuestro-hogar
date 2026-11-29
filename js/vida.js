@@ -138,7 +138,7 @@ export class Vida {
     const ultima = this.estado.ultimaVisita || 0;
     const h = this.ctx.ambiente.hora;
     if (h < 9 || h > 23 || Date.now() - ultima < 1.5 * 3600000) return;
-    if (Math.random() > 0.03) return;
+    if (Date.now() - ultima < 6 * 3600000 && Math.random() > 0.03) return;
     const ids = Object.keys(VISITANTES).filter(q => q !== this.estado.ultimoVisitante);
     this.forzarVisita(ids[Math.floor(Math.random() * ids.length)]);
   }

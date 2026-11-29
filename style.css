@@ -4090,7 +4090,7 @@ body:has(> #inicio:not(.fuera)) #dialogo { z-index: 100; }
 .mas-ruleta.lista em { background: var(--rosa); color: #fff; animation: j3-late .6s infinite alternate; }
 .mas-ruleta span { display: flex; } .ico-ruleta { width: 46px; height: 46px; display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,.2)); }
 .mas-tile .ico-ruleta { width: 34px; height: 34px; margin: 0 auto; }
-.tr-oferta.hecha { opacity: .55; filter: grayscale(.4); }
+.tr-oferta.hecha { opacity: .85; }
 .tr-oferta.hecha i { color: #3a8f5a; }
 #pill-pareja .pp-chat { position: relative; font-style: normal; font-size: 18px; margin-left: 2px; flex: none; }
 #pill-pareja .pp-chat u { position: absolute; top: -8px; right: -8px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: var(--rosa); color: #fff; font-size: 10px; font-weight: 900; line-height: 16px; text-align: center; text-decoration: none; box-shadow: 0 0 0 2px #fff; }

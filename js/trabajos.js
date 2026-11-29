@@ -3,7 +3,7 @@ import { TIEMPO, VELOCIDAD } from './favores2.js';
 import { TRABAJOS2 } from './trabajos2.js';
 import { TRABAJOS3 } from './juegos3.js';
 const DIA = 86400000;
-const TURNOS = 3;
+const TURNOS = 5;
 
 function barajar(a) {
   for (let i = a.length - 1; i > 0; i--) {
@@ -1057,7 +1057,7 @@ export const TRABAJOS = [
 ];
 
 TRABAJOS.push(...TRABAJOS2, ...TRABAJOS3);
-for (const t of TRABAJOS) t.pago = Math.round(t.pago * 1.6);
+for (const t of TRABAJOS) t.pago = Math.round(t.pago * 1.4);
 
 export class Trabajos {
   constructor(ctx) {
@@ -1083,7 +1083,7 @@ export class Trabajos {
     const r = hash(`ofertas-${fecha.getFullYear()}-${fecha.getMonth()}-${fecha.getDate()}`);
     const lista = [base];
     let k = 0;
-    while (lista.length < 3 && k < 50) {
+    while (lista.length < TURNOS && k < 50) {
       const t = TRABAJOS[(r + k * 7 + 3) % TRABAJOS.length];
       if (!lista.includes(t)) lista.push(t);
       k++;
@@ -1110,11 +1110,15 @@ export class Trabajos {
     return this.datos().turnos;
   }
 
+  pendientesHoy() {
+    return Math.max(0, TURNOS - this.datos().hoy.length);
+  }
+
   chip() {
     const d = this.datos();
     const t = this.delDia();
-    if (d.turnos >= TURNOS) return null;
-    return { id: 'trabajo', texto: `${t.icono} ${TURNOS - d.turnos}`, accion: () => (window.abrirGanar ? window.abrirGanar() : this.abrir()) };
+    if (d.hoy.length >= TURNOS) return null;
+    return { id: 'trabajo', texto: `${t.icono} ${TURNOS - d.hoy.length}`, accion: () => (window.abrirGanar ? window.abrirGanar() : this.abrir()) };
   }
 
   abrir() {
@@ -1127,8 +1131,8 @@ export class Trabajos {
         <span>${t.icono}</span>
         <b>${t.nombre}</b>
         <small>${t.texto}</small>
-        <div class="trabajo-datos"><em>🪙 hasta ${paga(t.pago)}</em><em>⏱️ Turnos ${Math.min(d.turnos, TURNOS)}/${TURNOS}</em>${mejor ? `<em>🏅 Mejor ${Math.round(mejor * 100)}%</em>` : ''}</div>
-        <button class="primario" id="ir-trabajar"${d.turnos >= TURNOS || d.hoy.includes(t.id) ? ' disabled' : ''}>${d.turnos >= TURNOS ? 'Volved mañana' : d.hoy.includes(t.id) ? 'Hecho hoy ✅' : '¡A trabajar!'}</button>
+        <div class="trabajo-datos"><em>🪙 hasta ${paga(t.pago)}</em><em>⏱️ Hoy ${d.turnos} turno${d.turnos === 1 ? '' : 's'}</em>${mejor ? `<em>🏅 Mejor ${Math.round(mejor * 100)}%</em>` : ''}</div>
+        <button class="primario" id="ir-trabajar">${d.hoy.includes(t.id) ? '¡Otra vez!' : '¡A trabajar!'}</button>
       </div>
 `, () => (window.abrirGanar || this.ctx.abrirMas)());
     cuerpo.querySelector('#ir-trabajar').addEventListener('click', () => this.trabajar(t));
@@ -1147,21 +1151,12 @@ export class Trabajos {
 
   async trabajar(t) {
     const { ui, juegos, sonido } = this.ctx;
-    if (this.datos().turnos >= TURNOS) {
-      ui.aviso('Por hoy ya habéis trabajado bastante. ¡Mañana hay ofertas nuevas!', true);
-      return;
-    }
-    if (this.hechoHoy(t.id)) {
-      ui.aviso('Ese trabajo ya lo habéis hecho hoy. ¡Probad otro!', true);
-      return;
-    }
     ui.cerrarHojas();
     const puntos = await juegos.custom(t.icono, t.nombre, j => t.jugar(j, { sonido }), { clave: `trab:${t.id}`, que: t.texto, extra: `🪙 Hasta ${paga(t.pago)} monedas según lo bien que lo hagáis` });
     if (puntos === null || puntos === undefined) return;
     const d = this.datos();
-    if (d.turnos >= TURNOS || d.hoy.includes(t.id)) return;
     const factor = 1;
-    d.hoy.push(t.id);
+    if (!d.hoy.includes(t.id)) d.hoy.push(t.id);
     d.turnos++;
     if (!d.hechos.includes(t.id)) d.hechos.push(t.id);
     const antes = d.mejor[t.id] || 0;

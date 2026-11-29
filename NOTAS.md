@@ -916,3 +916,12 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 ## Nivel más lento y pastillas bajo el engranaje (v141)
 - experiencia.js: MULT_XP = 0.5 en ganar() (toda la experiencia vale la mitad; no cambia xpPara, así nadie baja de nivel).
 - style.css: `#hud .hud-izquierda` ya no va a la derecha del ⚙️ (margin-left 50) sino debajo (margin-top 50).
+
+## Eventos aunque nadie juegue + generador (v142)
+- Bug: el turno de generador (`estado.generador`) lo renovaba también un móvil con el juego en segundo plano (setInterval sigue vivo), y ese móvil no ejecuta el bucle → nadie generaba llamadas/sorpresas. Ahora solo se reclama/renueva con `document.visibilityState === 'visible'` y al ocultarse se suelta (hasta: 0).
+- encargos.js: al volver, se crean las llamadas atrasadas (1 por cada 1,4 h desde `proximo`) con tope MAX_ACTIVOS (3), con `inicio` en el pasado, y aviso «Mientras no estabais os han llamado N veces».
+- Push programado `llamada` (clave única) a la hora de `proximo` para los dos, vía avisos.programar (necesita el SQL/edge de v136 desplegados).
+- vida.js: si han pasado 6 h sin visita, viene una en cuanto entráis (de 9 a 23 h).
+
+## Trabajos sin límite (v143)
+- 5 ofertas al día (TURNOS = 5), se pueden repetir sin tope; los puntitos cuentan ofertas probadas (`pendientesHoy`). Pago ×1.4 (antes ×1.6).

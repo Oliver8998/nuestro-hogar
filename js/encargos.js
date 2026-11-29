@@ -146,10 +146,27 @@ export class Encargos {
     }
     if (!this.ctx.puedeLlamar()) return;
     if (d.activos.length >= MAX_ACTIVOS || ahora < (d.proximo || 0)) return;
-    const e = this.crear();
+    const atrasadas = 1 + Math.floor((ahora - (d.proximo || ahora)) / (1.4 * HORA));
+    const cuantas = Math.max(1, Math.min(atrasadas, MAX_ACTIVOS - d.activos.length));
+    const nuevas = [];
+    for (let i = 0; i < cuantas; i++) {
+      const e = this.crear();
+      if (!e) break;
+      if (cuantas > 1) {
+        const hace = Math.min(ahora - d.proximo, (cuantas - i) * 1.4 * HORA) * Math.random();
+        e.inicio = ahora - hace;
+        e.id = `e${ahora}-${i}`;
+      }
+      nuevas.push(e);
+    }
     d.proximo = ahora + (0.75 + Math.random() * 1.25) * HORA;
-    if (!e) return;
-    this.anunciar(e);
+    if (d.activos.length < MAX_ACTIVOS && this.ctx.programarLlamada) this.ctx.programarLlamada(d.proximo);
+    if (!nuevas.length) return;
+    if (nuevas.length === 1) this.anunciar(nuevas[0]);
+    else {
+      this.anunciar(nuevas[0]);
+      setTimeout(() => this.ctx.ui.aviso(`📵 Mientras no estabais os han llamado ${nuevas.length} veces. Mirad el teléfono`), 2500);
+    }
     this.ctx.guardar();
   }
 

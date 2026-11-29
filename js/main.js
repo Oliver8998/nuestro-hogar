@@ -2566,7 +2566,7 @@ function soyGenerador() {
 }
 function turnoGenerador() {
   if (visitando) return;
-  if (sync && sync.activo && soyGenerador()) {
+  if (sync && sync.activo && soyGenerador() && document.visibilityState === 'visible') {
     const g = estado.generador;
     const ahora = Date.now();
     if (!g || g.yo !== sync.yo || g.hasta - ahora < TURNO_GEN / 2) {
@@ -2580,6 +2580,14 @@ function turnoGenerador() {
 }
 turnoGenerador();
 setInterval(turnoGenerador, 15000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') return turnoGenerador();
+  const g = estado.generador;
+  if (sync && sync.activo && g && g.yo === sync.yo && g.hasta > Date.now()) {
+    estado.generador = { yo: sync.yo, hasta: 0 };
+    guardar();
+  }
+});
 
 pareja = new Pareja({
   estado, ui, sonido, sync, miniaturas, inventario, infoItem,
@@ -2627,7 +2635,7 @@ const inicio = new Inicio({
     try {
       if (nuevoDia) novedades.push({ i: '🎁', t: 'Regalo' });
     } catch (e) {}
-    if (trabajos && trabajos.turnosHoy() < 3) novedades.push({ i: trabajos.delDia().icono, t: 'Trabajo' });
+    if (trabajos && trabajos.pendientesHoy()) novedades.push({ i: trabajos.delDia().icono, t: 'Trabajo' });
     if (mascotas.lista.length) {
       const triste = mascotas.lista.some(m => m.hambre < 40 || m.felicidad < 40);
       novedades.push({ i: triste ? '🥺' : '🐾', t: triste ? '¡Hambre!' : `${mascotas.lista.length}` });
@@ -2744,7 +2752,7 @@ function abrirTrabajar() {
   try {
     if (!localStorage.getItem('hogar-vio-trabajar')) {
       localStorage.setItem('hogar-vio-trabajar', '1');
-      setTimeout(() => ui.avisoSuave('💼 Cada día hay 3 trabajos distintos y cada uno se hace una vez'), 500);
+      setTimeout(() => ui.avisoSuave('💼 Cada día hay 5 ofertas nuevas y podéis repetirlas las veces que queráis'), 500);
     }
   } catch (e) {}
   const ofertas = trabajos.ofertasDia();
@@ -2756,18 +2764,18 @@ function abrirTrabajar() {
     const nombres = (estado.pareja && estado.pareja.nombres) || [];
     ofertas[2] = { duo: id, id: `duo-${id}`, icono: g.icono, nombre: g.nombre, texto: `👫 Trabajo de dos: con ${nombres[1 - sync.yo] || 'tu pareja'}, cada uno desde su móvil. ${g.texto}`, pago: 160 };
   }
-  const hechos = trabajos.turnosHoy();
-  const quedan = Math.max(0, 3 - hechos);
+  const hechos = Math.min(5, trabajos.datos().hoy.length);
+  const quedan = trabajos.pendientesHoy();
   const pendientes = encargos.datos().activos.length;
   const mejor = trabajos.datos().mejor || {};
   const cuerpo = ui.abrirGen('💼 Trabajar', `
-    <div class="tr-turnos tr-turnos-sueltos">${[0, 1, 2].map(i => `<i class="${i < hechos ? 'hecho' : ''}">${i < hechos ? '✓' : i + 1}</i>`).join('')}<em>${quedan ? `Te ${quedan === 1 ? 'queda 1 trabajo' : `quedan ${quedan} trabajos`} hoy` : '¡Jornada terminada! Mañana hay ofertas nuevas'}</em></div>
+    <div class="tr-turnos tr-turnos-sueltos">${[0, 1, 2, 3, 4].map(i => `<i class="${i < hechos ? 'hecho' : ''}">${i < hechos ? '✓' : i + 1}</i>`).join('')}<em>${quedan ? `${quedan === 1 ? 'Queda 1 oferta' : `Quedan ${quedan} ofertas`} por probar · se pueden repetir` : '¡Todas probadas! Podéis repetir las que queráis'}</em></div>
     <h4 class="gen-sub">Ofertas de hoy · elegid una</h4>
     <div class="tr-ofertas">${ofertas.map((t, i) => `
       <button class="tr-oferta${trabajos.hechoHoy(t.id) ? ' hecha' : ''}" data-i="${i}">
         <span class="tr-ico">${t.icono}</span>
         <div><b>${t.nombre}</b><small>${t.texto}</small>${mejor[t.id] ? `<em>🏅 Vuestro mejor: ${Math.round(mejor[t.id] * 100)}%</em>` : '<em>✨ Nuevo para vosotros</em>'}</div>
-        <i>${trabajos.hechoHoy(t.id) ? '✅ Hecho' : `🪙 ${paga(t.pago)}`}</i>${t.duo ? '<b class="tr-de-dos">👫 De 2</b>' : ''}
+        <i>${trabajos.hechoHoy(t.id) ? `✅ 🪙 ${paga(t.pago)}` : `🪙 ${paga(t.pago)}`}</i>${t.duo ? '<b class="tr-de-dos">👫 De 2</b>' : ''}
       </button>`).join('')}</div>
     <h4 class="gen-sub">Más formas de ganar</h4>
     <div class="tr-otros">
@@ -2775,8 +2783,6 @@ function abrirTrabajar() {
     </div>`);
   cuerpo.querySelectorAll('.tr-oferta').forEach(b => b.addEventListener('click', () => {
     const t = ofertas[Number(b.dataset.i)];
-    if (trabajos.hechoHoy(t.id)) return ui.aviso('Ese ya lo habéis hecho hoy', true);
-    if (trabajos.turnosHoy() >= 3) return ui.aviso('Por hoy ya está. ¡Mañana hay ofertas nuevas!', true);
     if (t.duo) { window.__trabajoDuo = t.id; duo.invitar(t.duo); }
     else trabajos.trabajar(t);
   }));
@@ -2802,7 +2808,7 @@ let firmaTrabajar = '';
 function refrescarTrabajar() {
   const b = document.getElementById('btn-trabajar');
   if (!b || !trabajos) return;
-  const quedan = Math.max(0, 3 - trabajos.turnosHoy());
+  const quedan = trabajos.pendientesHoy();
   const gratis = !!ui.ruletaGratis;
   const firma = `${quedan}|${gratis}`;
   if (firma === firmaTrabajar) return;
@@ -2884,6 +2890,7 @@ encargos = new Encargos({
   tieneCocina: () => tieneCocinaEnCasa(),
   cocinar: r => casa2.juegoCoccion(r),
   imagenPuzzle: () => (mas.fotos.length && Math.random() < 0.7 ? mas.fotos[Math.floor(Math.random() * mas.fotos.length)].data : mas.capturar(600).toDataURL('image/jpeg', 0.85)),
+  programarLlamada: cuando => { if (sync && sync.activo && sync.codigo) avisos.programar(sync.codigo, sync.yo, cuando, '📞 ¡Ring, ring!', 'Os han llamado por teléfono. Entrad a ver quién es y qué necesita', 'llamada', 'llamada'); },
   puedeLlamar: () => soyGenerador() && !visitando && !enMenu() && !(guia && guia.activa()) && !!estado.bienvenida && !document.querySelector('#juego.abierto:not(.oculto), #minijuego.abierto:not(.oculto)')
 });
 if (new URLSearchParams(location.search).has('encargo')) encargos.datos().proximo = 0;
@@ -3546,7 +3553,7 @@ function pendientesCasa() {
   if (cartas) l.push(`✉️ ${cartas} ${cartas === 1 ? 'carta sin leer' : 'cartas sin leer'}`);
   const listas = misionesListas();
   if (listas) l.push(`📋 ${listas} ${listas === 1 ? 'misión para recoger' : 'misiones para recoger'}`);
-  if (trabajos && trabajos.turnosHoy() < 3) l.push(`💼 ${3 - trabajos.turnosHoy()} turnos de trabajo hoy`);
+  if (trabajos && trabajos.pendientesHoy()) l.push(`💼 ${trabajos.pendientesHoy()} ofertas de trabajo sin probar hoy`);
   if (polvoVentana() > 0.5) l.push('🪟 El cristal de la ventana tiene polvo');
   return l;
 }
