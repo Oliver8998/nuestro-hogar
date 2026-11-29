@@ -11,13 +11,11 @@ const DESPLAZAMIENTO = 70;
 
 const CATEGORIAS = [
   { id: 'mostrador', nombre: 'Mostrador', icono: '🏪' },
-  { id: 'catalogo', nombre: 'Catálogo', icono: '📖' },
-  { id: 'reparar', nombre: 'Reparar', icono: '🧰' },
   { id: 'basicos', nombre: 'Básicos', icono: '🧴' },
-  { id: 'temporada', nombre: 'Temporada', icono: '🎁' },
-  { id: 'mercadillo', nombre: 'Mercadillo', icono: '🧺' }
+  { id: 'reparar', nombre: 'Reparar', icono: '🧰' },
+  { id: 'catalogo', nombre: 'Catálogo', icono: '📖' }
 ];
-const ALIAS_CATEGORIA = { muebles: 'mostrador', deco: 'mostrador', exterior: 'mostrador', limpieza: 'basicos', mascotas: 'basicos' };
+const ALIAS_CATEGORIA = { muebles: 'mostrador', deco: 'mostrador', exterior: 'mostrador', limpieza: 'basicos', mascotas: 'basicos', temporada: 'mostrador', mercadillo: 'mostrador' };
 
 const FRASES_MASCOTA = [
   '¡Mirad qué carita! Busca una familia.',
@@ -96,7 +94,6 @@ export class UI {
       b.dataset.cat = c.id;
       b.title = c.nombre;
       b.innerHTML = `<span>${c.icono}</span>${c.nombre}`;
-      if (c.id === 'temporada' || c.id === 'mercadillo') b.classList.add('oculto');
       b.addEventListener('click', () => {
         if (this.categoria === c.id) return;
         this.categoria = c.id;
@@ -106,11 +103,20 @@ export class UI {
       pestanas.appendChild(b);
     }
     this.escena3d.alTocarHueco = i => {
-      if (this.categoria !== 'mostrador' || !this.entradas[i]) return;
+      if (this.categoria !== 'mostrador' || !this.entradas[i] || this.entradas[i].vacio) return;
       this.ev.alSonido('tocar');
       this.seleccionarProducto(i);
     };
     $('det-comprar').addEventListener('click', () => this.comprarSeleccion());
+    $('det-reservar').addEventListener('click', () => {
+      if (!this.sel || !this.ev.alReservar) return;
+      this.ev.alSonido('tocar');
+      this.ev.alReservar({ id: this.sel.info.id, nombre: this.sel.info.nombre, precio: this.sel.precio, slot: this.sel.slot }, () => {
+        const r = this.ev.alReserva();
+        this.decirLola(r && r.id === this.sel.info.id ? '¡Os lo guardo! Se queda aquí hasta que lo compréis.' : 'Vale, lo vuelvo a dejar a la venta.');
+        this.pintarListaTienda(false);
+      });
+    });
     $('det-regalar').addEventListener('click', () => this.sel && this.ev.alRegalar(this.sel.info, this.sel.color, this.sel.precio));
     $('det-desear').addEventListener('click', () => {
       if (!this.sel) return;
@@ -185,19 +191,12 @@ export class UI {
   }
 
   ponerMercadillo(si) {
-    const b = document.querySelector('#tienda .pestanas-v button[data-cat="mercadillo"]');
-    if (b) b.classList.toggle('oculto', !si);
-    if (!si && this.categoria === 'mercadillo') this.categoria = 'mostrador';
+    this.mercadillo = !!si;
   }
 
   ponerTemporada(t, nombre) {
     this.temporada = t;
-    const b = document.querySelector('#tienda .pestanas-v button[data-cat="temporada"]');
-    if (b) {
-      b.classList.toggle('oculto', !t);
-      if (t) b.innerHTML = `<span>${nombre.split(' ')[0]}</span>${nombre.split(' ').slice(1).join(' ')}`;
-    }
-    if (!t && this.categoria === 'temporada') this.categoria = 'mostrador';
+    this.nombreTemporada = nombre;
   }
 
   abrirGen(titulo, html, atras = null) {
@@ -231,15 +230,25 @@ export class UI {
   entradasTienda() {
     const entradas = [];
     if (this.categoria === 'mostrador') {
-      const m = mostradorActual({ puede: this.puedeItem || (d => !d.nivel), imprescindibles: this.ev.alImprescindibles ? this.ev.alImprescindibles() : [] });
+      const reserva = this.ev.alReserva ? this.ev.alReserva() : null;
+      const m = mostradorActual({ puede: this.puedeItem || (d => !d.nivel), imprescindibles: this.ev.alImprescindibles ? this.ev.alImprescindibles() : [], reserva, hueco: this.ev.alHueco ? this.ev.alHueco() : null });
       this.mostradorInfo = m;
-      for (const x of m.items) entradas.push({ info: infoItem(x.id), precio: x.precio, oferta: x.oferta });
+      m.items.forEach((x, slot) => {
+        if (x.vacio) entradas.push({ vacio: true, slot, info: { id: 'vacio', nombre: 'Hueco libre' }, precio: 0, oferta: false });
+        else entradas.push({ info: infoItem(x.id), precio: x.precio, oferta: x.oferta, slot, reservado: !!(reserva && reserva.id === x.id) });
+      });
       const e = ESPECIES[m.mascota];
       const vendida = this.ev.alMascotaVendida ? this.ev.alMascotaVendida(m.periodo) : false;
       entradas.splice(5, 0, { mascota: m.mascota, vendida, info: { id: `mascota:${m.mascota}`, nombre: e.nombre, tipo: 'mascota' }, precio: e.precio, oferta: false });
       for (const id of (this.ev.alOfertasExtra ? this.ev.alOfertasExtra() : [])) {
         if (!infoItem(id) || entradas.some(x => x.info.id === id)) continue;
         entradas.push({ info: infoItem(id), precio: Math.round(infoItem(id).precio * 0.75), oferta: true, carta: true });
+      }
+      if (this.temporada) {
+        for (const d of CATALOGO) if (d.temporada === this.temporada && !entradas.some(x => x.info.id === d.id)) entradas.push({ info: infoItem(d.id), precio: d.precio, oferta: false, temporada: true });
+      }
+      if (this.mercadillo) {
+        for (const x of (this.ev.alMercadillo ? this.ev.alMercadillo() : [])) if (infoItem(x.id) && !entradas.some(y => y.info.id === x.id)) entradas.push({ info: infoItem(x.id), precio: x.precio, oferta: false, mercadillo: true });
       }
       return entradas;
     }
@@ -285,9 +294,17 @@ export class UI {
     }
     this.entradas.forEach((entrada, i) => {
       const b = document.createElement('button');
-      b.className = `item-lista${entrada.mascota ? ' es-mascota' : ''}${entrada.vendida ? ' vendida' : ''}`;
+      if (entrada.vacio) {
+        b.className = 'item-lista vacio-hueco';
+        b.innerHTML = '<span class="hueco-icono">🕳️</span><span class="nombre-item">Hueco libre</span><span>Vuelve mañana</span>';
+        b.addEventListener('click', () => { this.ev.alSonido('tocar'); this.decirLola('Ahí estaba lo que reservasteis. Mañana pongo algo nuevo.'); });
+        entrada.boton = b;
+        lista.appendChild(b);
+        return;
+      }
+      b.className = `item-lista${entrada.mascota ? ' es-mascota' : ''}${entrada.vendida ? ' vendida' : ''}${entrada.reservado ? ' reservado' : ''}`;
       const imagen = entrada.mascota ? this.mini.mascota(entrada.mascota) : this.mini.item(entrada.info.id, entrada.info.colores ? 0 : null);
-      const etiqueta = entrada.mascota ? '<span class="etq-oferta etq-mascota">🐾</span>' : entrada.info.nuevo && !entrada.oferta ? '<span class="etq-oferta etq-nuevo">NUEVO</span>' : entrada.oferta ? `<span class="etq-oferta">${entrada.carta ? '✉️' : ''}-${entrada.carta ? 25 : 30}%</span>` : '';
+      const etiqueta = entrada.mascota ? '<span class="etq-oferta etq-mascota">🐾</span>' : entrada.reservado ? '<span class="etq-oferta etq-reserva">📌</span>' : entrada.temporada ? `<span class="etq-oferta etq-temporada">${(this.nombreTemporada || '🎁').split(' ')[0]}</span>` : entrada.mercadillo ? '<span class="etq-oferta etq-temporada">🧺</span>' : entrada.info.nuevo && !entrada.oferta ? '<span class="etq-oferta etq-nuevo">NUEVO</span>' : entrada.oferta ? `<span class="etq-oferta">${entrada.carta ? '✉️' : ''}-${entrada.carta ? 25 : 30}%</span>` : '';
       b.innerHTML = `${etiqueta}${this.img(imagen)}<span class="nombre-item">${entrada.info.nombre}</span><span>${entrada.vendida ? '💕' : `🪙 ${entrada.precio}`}</span>`;
       b.addEventListener('click', () => {
         this.ev.alSonido('tocar');
@@ -296,12 +313,12 @@ export class UI {
       entrada.boton = b;
       lista.appendChild(b);
     });
-    let indice = 0;
+    let indice = Math.max(0, this.entradas.findIndex(e => !e.vacio));
     if (!elegirPrimero && this.sel) {
-      const k = this.entradas.findIndex(e => e.info.id === this.sel.info.id && e.oferta === this.sel.oferta);
+      const k = this.entradas.findIndex(e => !e.vacio && e.info.id === this.sel.info.id && e.oferta === this.sel.oferta);
       if (k >= 0) indice = k;
     }
-    if (this.entradas.length) this.seleccionarProducto(indice, elegirPrimero);
+    if (this.entradas.some(e => !e.vacio)) this.seleccionarProducto(indice, elegirPrimero);
   }
 
   seleccionarProducto(indice, silencio = false) {
@@ -444,6 +461,13 @@ export class UI {
     this.$('det-desear').classList.toggle('oculto', this.sel.info.tipo !== 'mueble');
     this.$('det-desear').textContent = this.ev.alEsDeseo && this.ev.alEsDeseo(this.sel.info.id) ? '❤️' : '🤍';
     this.$('det-proponer').classList.toggle('oculto', !regalable);
+    const reservable = this.categoria === 'mostrador' && this.sel.slot !== undefined && !this.sel.mascota && !this.sel.carta && !this.sel.temporada && !this.sel.mercadillo;
+    const r = this.ev.alReserva ? this.ev.alReserva() : null;
+    const mio = !!(r && r.id === this.sel.info.id);
+    this.$('det-reservar').classList.toggle('oculto', !reservable);
+    this.$('det-reservar').classList.toggle('activo', mio);
+    this.$('det-reservar').textContent = mio ? '📍' : '📌';
+    this.$('det-reservar').title = mio ? 'Reservado (tocar para quitar)' : 'Reservar';
     const n = this.inventario ? this.inventario.cantidad(this.sel.info.id) : 0;
     const t = this.$('det-tienes');
     t.textContent = `Tienes ${n}`;
@@ -463,6 +487,13 @@ export class UI {
       this.escena3d.reaccionar('no');
       this.decirLola('Uy… no os llega. ¡Probad suerte en la ruleta!');
       return;
+    }
+    if (this.categoria === 'mostrador' && this.ev.alReservaComprada) {
+      const r = this.ev.alReserva ? this.ev.alReserva() : null;
+      if (r && r.id === info.id) {
+        this.ev.alReservaComprada(this.mostradorInfo.periodo, this.sel.slot ?? r.slot);
+        setTimeout(() => this.pintarListaTienda(true), 400);
+      }
     }
     this.escena3d.reaccionar('feliz');
     this.decirLola(['¡Buena elección!', '¡Me encanta ese!', '¡Os va a quedar genial!', '¡Marchando! Os lo mando a casa.'][Math.floor(Math.random() * 4)]);

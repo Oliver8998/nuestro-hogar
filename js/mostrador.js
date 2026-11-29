@@ -46,7 +46,7 @@ export function textoCambio(t = Date.now()) {
   return `${Math.max(1, h)} h`;
 }
 
-export function mostradorActual({ puede = d => !d.nivel, imprescindibles = [] } = {}) {
+export function mostradorActual({ puede = d => !d.nivel, imprescindibles = [], reserva = null, hueco = null } = {}) {
   const periodo = periodoMostrador();
   const r = generador(periodo * 7919 + 13);
   const disponibles = CATALOGO.filter(d => d.enTienda !== false && !d.temporada && puede(d));
@@ -81,6 +81,13 @@ export function mostradorActual({ puede = d => !d.nivel, imprescindibles = [] } 
   }
   const oferta = Math.floor(r() * elegidos.length);
   const items = elegidos.map((d, i) => ({ id: d.id, precio: i === oferta ? Math.round(d.precio * 0.7) : d.precio, oferta: i === oferta }));
+  if (reserva && reserva.id) {
+    const ya = items.findIndex(x => x.id === reserva.id);
+    const slot = Math.max(0, Math.min(items.length - 1, reserva.slot ?? 0));
+    if (ya >= 0 && ya !== slot) items[ya] = items[slot];
+    items[slot] = { id: reserva.id, precio: reserva.precio, oferta: false, reservado: true };
+  }
+  if (hueco && hueco.periodo === periodo && hueco.slot !== undefined && items[hueco.slot] && !(reserva && items[hueco.slot].id === reserva.id)) items[hueco.slot] = { vacio: true };
   const especies = Object.keys(ESPECIES).filter(id => !ESPECIES[id].exclusivo);
   const mascota = especies[Math.floor(generador(periodo * 104729 + 7)() * especies.length)];
   return { periodo, items, mascota, cambia: textoCambio() };

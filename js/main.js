@@ -310,7 +310,7 @@ const USOS_BAJO = [['Garaje', '🚗'], ['Tienda propia', '🏪']];
 
 function iconoHab(nombre) {
   const u = [...USOS_PLANTA, ...USOS_BAJO].find(x => nombre && nombre.startsWith(x[0]));
-  return u ? u[1] : nombre === 'Salón' ? '🛋️' : nombre === 'Azotea' ? '🌇' : '🚪';
+  return u ? u[1] : nombre === 'Salón' ? '🛋️' : nombre === 'Azotea' ? '🌇' : '🏠';
 }
 
 function asegurarPlantas(e = estado) {
@@ -662,7 +662,8 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
 
 async function turnoUnico(clave) {
   if (!sync || !sync.activo) return true;
-  const ok = await sync.reclamar(clave);
+  const conectada = presencia.act && presencia.act !== 'fuera' && Date.now() - presencia.t < 25000;
+  const ok = await sync.reclamar(clave, !conectada);
   if (!ok) {
     sonido.error();
     ui.aviso(`💗 ${pareja ? pareja.otro() : 'Tu pareja'} ya se está encargando de eso`, true);
@@ -1523,6 +1524,46 @@ const ui = new UI(miniaturas, {
       guardar();
     });
   },
+  alReserva() {
+    return estado.reserva || null;
+  },
+  alHueco() {
+    return estado.huecoMostrador || null;
+  },
+  alReservar(item, hecho) {
+    const r = estado.reserva;
+    const poner = () => {
+      estado.reserva = { id: item.id, precio: item.precio, slot: item.slot ?? 0 };
+      guardar();
+      ui.aviso(`📌 ${item.nombre} reservado: se queda en el mostrador hasta que lo compréis`);
+      hecho();
+    };
+    if (r && r.id === item.id) {
+      estado.reserva = null;
+      guardar();
+      ui.aviso('📌 Reserva quitada');
+      hecho();
+      return;
+    }
+    if (r) {
+      const viejo = infoItem(r.id);
+      ui.dialogo({
+        titulo: '📌 Solo se puede reservar una cosa',
+        texto: `Ya tenéis reservado ${viejo ? viejo.nombre : 'otro objeto'}. ¿Lo cambiáis por ${item.nombre}?`,
+        botones: [
+          { texto: 'Cambiar la reserva', tipo: 'primario', accion: poner },
+          { texto: 'Dejarlo como está', tipo: 'secundario' }
+        ]
+      });
+      return;
+    }
+    poner();
+  },
+  alReservaComprada(periodo, slot) {
+    estado.reserva = null;
+    estado.huecoMostrador = { periodo, slot };
+    guardar();
+  },
   alMascotaVendida(periodo) {
     return estado.mostradorAdoptado === periodo;
   },
@@ -1886,6 +1927,7 @@ function aplicarEstiloCasa() {
   pill.classList.toggle('oculto', habsCasa().length < 2 && !estado.inversion && nivelCasa() < 1);
   const nh = habsCasa()[hab] || 'Salón';
   pill.textContent = enPiso() ? `${nombreHab(INV)} ▾` : nh === 'Azotea' ? '🛗 🌇 Azotea ▾' : EXTERIORES[nh] ? `🌳 ${nh} ▾` : !tienePlanta(hab) ? `${iconoHab(nh)} ${nh} ▾` : `🛗 ${nombrePlanta(plantaDe(hab))} · ${nh} ▾`;
+  pintarFlechas();
   if (casa2) {
     casa2.aplicar();
     mas.cuadros.terminar(false);
@@ -1967,16 +2009,16 @@ function comprarPlanta(n) {
     });
     return;
   }
-  const opciones = n === 0 ? [...USOS_BAJO, ...USOS_PLANTA] : USOS_PLANTA;
-  const libres = opciones.filter(([nombre]) => !habs.includes(nombre));
+  let nombre = n === 0 ? 'El bajo' : `Planta ${nombrePlanta(n)}`;
+  let k = 2;
+  while (habs.includes(nombre)) nombre = `${n === 0 ? 'El bajo' : `Planta ${nombrePlanta(n)}`} ${k++}`;
   ui.dialogo({
     titulo: n === 0 ? '🔑 El bajo' : `🔑 La ${nombrePlanta(n)} planta`,
-    texto: `Cuesta 🪙 ${precio}. Empieza pequeñita (5×5) y luego la podéis ampliar. ¿Para qué la queréis?${n === 0 ? ' Al estar a pie de calle, también puede ser garaje o vuestra propia tienda.' : ''}`,
+    texto: `Una planta vacía de 5×5, como vuestro primer piso. La podéis ampliar, decorar y usar para lo que queráis${n === 0 ? ' (está a pie de calle: garaje, tienda, taller…)' : ''}. Cuesta 🪙 ${precio}.`,
     botones: [
-      ...libres.map(([nombre, icono]) => ({ texto: `${icono} ${nombre}`, tipo: 'primario', accion: () => setTimeout(() => confirmarPlanta(n, nombre, precio), 200) })),
+      { texto: `Comprar · 🪙 ${precio}`, tipo: 'primario', accion: () => setTimeout(() => confirmarPlanta(n, nombre, precio), 200) },
       { texto: 'Ahora no', tipo: 'secundario' }
-    ],
-    columna: true
+    ]
   });
 }
 
@@ -2008,7 +2050,9 @@ function confirmarPlanta(n, nombre, precio) {
   refrescarHud();
   const i = habsCasa().indexOf(nombre);
   if (i >= 0) setTimeout(() => cambiarHabitacion(i), 250);
-  setTimeout(() => ui.aviso(n === PLANTA_AZOTEA ? '🎉 ¡La azotea es vuestra! 🌇' : `🎉 ¡La ${nombrePlanta(n)} planta es vuestra! ${iconoHab(nombre)} ${nombre}`), 1400);
+  setTimeout(() => ui.aviso(n === PLANTA_AZOTEA ? '🎉 ¡La azotea es vuestra! 🌇' : `🎉 ¡La ${nombrePlanta(n)} planta es vuestra! Ponedle nombre desde el ascensor`), 1400);
+  resaltarFlechas = Date.now() + 9000;
+  setTimeout(pintarFlechas, 1600);
 }
 
 function ampliarPlanta(i) {
@@ -2073,11 +2117,13 @@ function abrirHabitaciones() {
   const nombreAct = habs[actual];
   const paso = estado.tamPlantas && nombreAct ? estado.tamPlantas[nombreAct] ?? 1 : 1;
   const ampliable = actual !== 0 && actual !== INV && nombreAct && !EXTERIORES[nombreAct] && paso < TAM_PLANTA.length - 1;
+  const renombrable = actual !== 0 && actual !== INV && nombreAct && nombreAct !== 'Azotea' && (estado.ampliaciones || []).includes(nombreAct) && tienePlanta(actual);
   ui.abrirGen('🛗 Ascensor', `
     <p class="gen-intro">Cada planta del edificio es una habitación. Tocad una para ir, o comprad las que están a la venta.</p>
     <div class="ascensor">${filas.join('')}</div>
     ${extra.length ? `<h4 class="gen-sub">Otros sitios</h4><div class="asc-extras">${extra.join('')}</div>` : ''}
-    ${ampliable ? `<button class="boton secundario asc-ampliar">📐 Ampliar ${nombreAct} · 🪙 ${PRECIO_AMPLIAR_PLANTA[paso]}</button>` : ''}`);
+    ${ampliable ? `<button class="boton secundario asc-ampliar">📐 Ampliar ${nombreAct} · 🪙 ${PRECIO_AMPLIAR_PLANTA[paso]}</button>` : ''}
+    ${renombrable ? `<button class="boton secundario asc-nombre">✏️ Ponerle nombre a «${nombreAct}»</button>` : ''}`);
   const caja = document.getElementById('gen-cuerpo') || document;
   caja.querySelectorAll('.asc-planta.mia, .asc-extra').forEach(b => b.addEventListener('click', () => {
     sonido.tocar();
@@ -2092,6 +2138,90 @@ function abrirHabitaciones() {
   }));
   const amp = caja.querySelector('.asc-ampliar');
   if (amp) amp.addEventListener('click', () => { sonido.tocar(); ui.cerrarHojas(); setTimeout(() => ampliarPlanta(actual), 200); });
+  const ren = caja.querySelector('.asc-nombre');
+  if (ren) ren.addEventListener('click', () => { sonido.tocar(); ui.cerrarHojas(); setTimeout(() => renombrarPlanta(actual), 200); });
+}
+
+function renombrarPlanta(i) {
+  const viejo = habsCasa()[i];
+  if (!viejo || !(estado.ampliaciones || []).includes(viejo)) return;
+  ui.dialogo({
+    titulo: '✏️ Nombre de la planta',
+    html: `<input id="nombre-planta" class="campo-texto" maxlength="20" value="${escaparHtml(viejo)}" placeholder="Cocina, gimnasio, cuarto del bebé…">`,
+    botones: [
+      { texto: 'Guardar', tipo: 'primario', accion: () => {
+        const campo = document.getElementById('nombre-planta');
+        const nuevo = (campo ? campo.value : '').trim().replace(/\s+/g, ' ').slice(0, 20);
+        if (!nuevo || nuevo === viejo) return;
+        if (habsCasa().includes(nuevo) || EXTERIORES[nuevo] || nuevo === 'Salón') { ui.aviso('Ya hay un sitio con ese nombre', true); return; }
+        estado.ampliaciones = estado.ampliaciones.map(x => x === viejo ? nuevo : x);
+        for (const mapa of [estado.plantas, estado.tamPlantas]) {
+          if (mapa && mapa[viejo] !== undefined) { mapa[nuevo] = mapa[viejo]; delete mapa[viejo]; }
+        }
+        guardar();
+        aplicarTam();
+        aplicarEstiloCasa();
+        refrescarHud();
+        ui.aviso(`✏️ Ahora se llama «${nuevo}»`);
+      } },
+      { texto: 'Cancelar', tipo: 'secundario' }
+    ]
+  });
+  setTimeout(() => { const c = document.getElementById('nombre-planta'); if (c) { c.focus(); c.select(); } }, 250);
+}
+
+let resaltarFlechas = 0;
+function plantasVecinas() {
+  if (visitando || estado.habActual === INV || !estado.plantas) return {};
+  const actual = estado.habActual || 0;
+  if (!tienePlanta(actual)) return {};
+  const p = plantaDe(actual);
+  let arriba = null;
+  let abajo = null;
+  habsCasa().forEach((h, i) => {
+    if (i === actual || !tienePlanta(i)) return;
+    const q = plantaDe(i);
+    if (q > p && (!arriba || q < arriba.p)) arriba = { i, p: q, h };
+    if (q < p && (!abajo || q > abajo.p)) abajo = { i, p: q, h };
+  });
+  return { arriba, abajo };
+}
+
+function pintarFlechas() {
+  let caja = document.getElementById('flechas-planta');
+  if (!caja) {
+    caja = document.createElement('div');
+    caja.id = 'flechas-planta';
+    caja.innerHTML = '<button class="fp-arriba"></button><button class="fp-abajo"></button>';
+    document.body.appendChild(caja);
+    caja.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      const i = Number(b.dataset.i);
+      if (Number.isNaN(i)) return;
+      sonido.tocar();
+      resaltarFlechas = 0;
+      cambiarHabitacion(i);
+    }));
+  }
+  const { arriba, abajo } = plantasVecinas();
+  for (const [sel, d, f] of [['.fp-arriba', arriba, '▲'], ['.fp-abajo', abajo, '▼']]) {
+    const b = caja.querySelector(sel);
+    b.classList.toggle('oculto', !d);
+    if (d) {
+      b.dataset.i = d.i;
+      b.innerHTML = `<b>${f}</b><small>${nombrePlanta(d.p)}</small>`;
+      b.title = d.h;
+    }
+  }
+  caja.classList.toggle('resalta', Date.now() < resaltarFlechas);
+  caja.classList.toggle('oculto', !arriba && !abajo);
+}
+setInterval(() => {
+  const caja = document.getElementById('flechas-planta');
+  if (caja) caja.classList.toggle('escondida', UI.ocupado() || !!document.getElementById('modo-foto') || !!document.querySelector('.hoja.abierta, #dialogo.abierto') || (camaraIso && camaraIso.lejos));
+  if (caja && Date.now() > resaltarFlechas) caja.classList.remove('resalta');
+}, 500);
+
+function nada() {
 }
 
 function abrirHabitacionesViejo() {
@@ -2411,7 +2541,13 @@ function polvoVentana() {
   return Math.min(1, Math.max(0, (Date.now() - estado.cristalLimpio) / (4 * 86400000)));
 }
 
-function limpiarVentana() {
+async function limpiarVentana() {
+  if (!(await turnoUnico(`ventanal:${estado.habActual || 0}`))) return;
+  const ok = await minijuegos.jugar('ventanal');
+  if (!ok) {
+    soltarTurno(`ventanal:${estado.habActual || 0}`);
+    return;
+  }
   estado.cristalLimpio = Date.now();
   sala.ponerPolvoVentana(0);
   sonido.arreglo();
@@ -3158,7 +3294,6 @@ function refrescarTrabajar() {
 function abrirObjetivos() {
   abrirHub('Objetivos', [
     { id: 'sueno', icono: '🏡', texto: 'La casa de vuestros sueños', sub: estado.sueno && estado.sueno.final ? '¡Conseguida! Libro de recuerdos' : `${sueno.porcentaje()} % · ${sueno.completas()} de 8 sueños`, accion: () => sueno.abrir(() => abrirObjetivos()) },
-    { id: 'pase', icono: '🗓️', texto: 'Pase del mes', sub: `${economia.pase().reclamados.length} de 10 tareas`, insignia: economia.pendientesPase() || null, accion: () => economia.abrirPase() },
     { id: 'logros', icono: '🏆', texto: 'Logros', sub: `${(estado.logros || []).length} de ${LOGROS.length}`, accion: abrirLogros },
     { id: 'ruleta', icono: ICONO_RULETA, texto: 'Ruleta', sub: ui.ruletaGratis ? '¡Tirada gratis hoy!' : `${estado.tickets || 0} tickets`, insignia: ui.ruletaGratis ? '!' : null, accion: () => { ui.cerrarHojas(); setTimeout(() => ui.abrirRuleta(), 200); } },
     { id: 'album', icono: '📒', texto: 'Álbum y colecciones', sub: `${album.cuantas()} de ${album.total()} pegatinas · ${(estado.colecciones || []).length}/${COLECCIONES.length} colecciones`, insignia: album.pendientes() || ((estado.album && estado.album.nuevas.length) ? '!' : null), accion: () => album.abrir(() => abrirObjetivos()) }
@@ -3175,7 +3310,7 @@ window.extrasMenu = () => {
   return [
     { id: 'ruleta', icono: ICONO_RULETA, texto: 'Ruleta', sub: ui.ruletaGratis ? '¡Tenéis una tirada gratis hoy!' : estado.tickets > 0 ? `Tenéis ${estado.tickets} ticket${estado.tickets > 1 ? 's' : ''} para tirar` : `Tirad por 🪙 ${COSTE_TIRADA} y probad suerte`, insignia: ui.ruletaGratis || estado.tickets > 0 ? '!' : null, accion: () => { ui.cerrarHojas(); setTimeout(() => ui.abrirRuleta(), 200); } },
     { id: 'mascotas', icono: '🐾', texto: 'Vuestras mascotas', sub: mascotas.lista.length ? `${mascotas.lista.length} en casa · cómo están` : 'Adoptad una en el mostrador de Pilar', accion: () => ui.abrirRefugio() },
-    { id: 'objetivos', icono: '🏆', texto: 'Objetivos', sub: 'Pase del mes, logros y colecciones', insignia: economia.pendientesPase() || null, accion: abrirObjetivos },
+    { id: 'objetivos', icono: '🏆', texto: 'Objetivos', sub: 'Sueños, logros y colecciones', accion: abrirObjetivos },
     { id: 'casas', icono: '🏗️', texto: 'Obras', sub: subObras(), accion: () => abrirObras(() => mas.abrir()) },
     { id: 'inmobiliaria', icono: '🔑', texto: 'Inmobiliaria', sub: estado.inversion ? `${estado.inversion.calle}${estado.inversion.inquilino ? ' · alquilado' : ''}` : 'Pisos para reformar y vender o alquilar', insignia: inmobiliaria && inmobiliaria.chips().length ? '!' : null, bloqueo: bloqueoSi(nivelXp() >= NIVEL_INMOBILIARIA && contexto().reformaCompleta(), `Llegad al nivel ${NIVEL_INMOBILIARIA}`), accion: () => inmobiliaria.abrir(() => mas.abrir()) },
     { id: 'nivel', icono: '⭐', texto: `Nivel ${nivelXp()}`, sub: 'Experiencia y desbloqueos', accion: () => experiencia.abrir(() => mas.abrir()) },

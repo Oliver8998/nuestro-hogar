@@ -9,10 +9,11 @@ const INFO = {
   clavos: { titulo: 'Clava la tabla', instruccion: 'Martillea cada clavo hasta el fondo. ¡Cuidado con la mano!', emoji: '🔨', arreglo: true },
   cristal: { titulo: 'Cristal nuevo', instruccion: 'Arranca la cinta, coloca el cristal y sácale brillo', emoji: '🪟', arreglo: true },
   masilla: { titulo: 'Tapa las grietas', instruccion: 'Repasa cada grieta con la espátula de masilla', emoji: '🖌️', arreglo: true },
-  antihumedad: { titulo: 'Fuera humedad', instruccion: 'Mantén pulsado para rociar. ¡Si las dejas, vuelven a crecer!', emoji: '🧴', arreglo: true }
+  antihumedad: { titulo: 'Fuera humedad', instruccion: 'Mantén pulsado para rociar. ¡Si las dejas, vuelven a crecer!', emoji: '🧴', arreglo: true },
+  ventanal: { titulo: 'Limpia el ventanal', instruccion: 'Toca para echar limpiacristales y arrastra la rasqueta por encima de la espuma', emoji: '🧴' }
 };
 
-const RAPIDO = { polvo: 9, barro: 8, telarana: 7, bichos: 13, caca: 10, cucas: 12, mancha: 11, clavos: 9, cristal: 15, masilla: 12, antihumedad: 11 };
+const RAPIDO = { ventanal: 16, polvo: 9, barro: 8, telarana: 7, bichos: 13, caca: 10, cucas: 12, mancha: 11, clavos: 9, cristal: 15, masilla: 12, antihumedad: 11 };
 const LARGO = 56;
 const FROTAR = { polvo: 1, barro: 1, mancha: 1, cristal: 1 };
 
@@ -226,6 +227,154 @@ export class Minijuegos {
     }
     ctx.globalAlpha = 1;
     this.particulas = this.particulas.filter(p => p.vida > 0);
+  }
+
+  iniciar_ventanal() {
+    const T = 26;
+    const m = Math.min(this.w, this.h) * 0.06;
+    this.vMarco = { x: m, y: this.h * 0.17, w: this.w - m * 2, h: this.h * 0.66 };
+    const v = this.vMarco;
+    this.vT = T;
+    this.vCols = Math.ceil(v.w / T);
+    this.vFilas = Math.ceil(v.h / T);
+    this.vSucio = new Float32Array(this.vCols * this.vFilas);
+    this.vEspuma = new Float32Array(this.vCols * this.vFilas);
+    this.vDuro = new Uint8Array(this.vCols * this.vFilas);
+    for (let i = 0; i < this.vSucio.length; i++) this.vSucio[i] = 0.55 + Math.random() * 0.45;
+    this.vCacas = [];
+    for (let k = 0; k < 3; k++) {
+      const cx = v.x + v.w * (0.18 + Math.random() * 0.64);
+      const cy = v.y + v.h * (0.15 + Math.random() * 0.7);
+      this.vCacas.push({ x: cx, y: cy });
+      for (let i = 0; i < this.vSucio.length; i++) {
+        const x = v.x + (i % this.vCols + 0.5) * T;
+        const y = v.y + (Math.floor(i / this.vCols) + 0.5) * T;
+        if (Math.hypot(x - cx, (y - cy) * 1.2) < 34) { this.vSucio[i] = 3; this.vDuro[i] = 1; }
+      }
+    }
+    this.vTotal = this.vSucio.reduce((a, b) => a + b, 0);
+    this.vEdificios = Array.from({ length: 9 }, (_, i) => ({ x: i / 9, w: 0.08 + Math.random() * 0.06, h: 0.25 + Math.random() * 0.45 }));
+    this.vMovido = 0;
+    this.vPista = 0;
+    this.emojiPuntero = '';
+  }
+
+  celdaVentanal(x, y) {
+    const v = this.vMarco;
+    const c = Math.floor((x - v.x) / this.vT);
+    const f = Math.floor((y - v.y) / this.vT);
+    if (c < 0 || f < 0 || c >= this.vCols || f >= this.vFilas) return -1;
+    return f * this.vCols + c;
+  }
+
+  abajo_ventanal() {
+    this.vMovido = 0;
+  }
+
+  mover_ventanal(p) {
+    if (!this.pulsado || !this.anterior) return;
+    const d = Math.hypot(p.x - this.anterior.x, p.y - this.anterior.y);
+    this.vMovido += d;
+    if (this.vMovido < 14) return;
+    const pasos = Math.max(1, Math.ceil(d / 8));
+    let algo = false;
+    let seco = false;
+    for (let s = 0; s <= pasos; s++) {
+      const x = this.anterior.x + (p.x - this.anterior.x) * s / pasos;
+      const y = this.anterior.y + (p.y - this.anterior.y) * s / pasos;
+      for (let dx = -56; dx <= 56; dx += this.vT / 2) {
+        for (const dy of [-8, 4]) {
+          const i = this.celdaVentanal(x + dx, y + dy);
+          if (i < 0 || this.vSucio[i] <= 0) continue;
+          if (this.vEspuma[i] > 0) {
+            this.vSucio[i] = Math.max(0, this.vSucio[i] - (this.vDuro[i] ? 0.12 : 0.5));
+            if (this.vSucio[i] <= 0) this.vEspuma[i] = 0;
+            algo = true;
+          } else seco = true;
+        }
+      }
+    }
+    if (algo) {
+      this.frotado = (this.frotado || 0) + d;
+      if (this.frotado > 70) { this.frotado = 0; this.sonido.ruido(0.06, { volumen: 0.03, freq: 2600 + Math.random() * 700, q: 1.4 }); }
+      if (Math.random() < 0.3) this.particulas.push({ x: p.x + (Math.random() - 0.5) * 100, y: p.y + 14, vx: 0, vy: 60, vida: 0.7, r: 3, color: 'rgba(150,200,230,.8)' });
+    } else if (seco && this.vPista <= 0) {
+      this.vPista = 1.6;
+      this.flotar(p.x, p.y - 40, '¡Echa limpiacristales primero!', '#c0504d');
+    }
+  }
+
+  arriba_ventanal(p) {
+    if (this.vMovido >= 14) return;
+    const v = this.vMarco;
+    if (p.x < v.x || p.x > v.x + v.w || p.y < v.y || p.y > v.y + v.h) return;
+    this.sonido.ruido(0.18, { volumen: 0.05, freq: 900, q: 0.6 });
+    for (let i = 0; i < this.vSucio.length; i++) {
+      if (this.vSucio[i] <= 0) continue;
+      const x = v.x + (i % this.vCols + 0.5) * this.vT;
+      const y = v.y + (Math.floor(i / this.vCols) + 0.5) * this.vT;
+      if (Math.hypot(x - p.x, y - p.y) < 78) this.vEspuma[i] = 1;
+    }
+    for (let k = 0; k < 10; k++) this.particulas.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 220, vy: (Math.random() - 0.5) * 220, vida: 0.5, r: 4, color: 'rgba(160,215,245,.9)', sinGravedad: true });
+  }
+
+  paso_ventanal(dt) {
+    const g = this.ctx;
+    const v = this.vMarco;
+    this.vPista -= dt;
+    pared(g, this.w, this.h);
+    const cielo = g.createLinearGradient(0, v.y, 0, v.y + v.h);
+    cielo.addColorStop(0, '#8fc7ef');
+    cielo.addColorStop(1, '#d7ecf7');
+    g.fillStyle = cielo;
+    g.fillRect(v.x, v.y, v.w, v.h);
+    g.fillStyle = '#9fb3c4';
+    for (const e of this.vEdificios) {
+      g.fillRect(v.x + e.x * v.w, v.y + v.h * (1 - e.h), e.w * v.w, v.h * e.h);
+    }
+    g.fillStyle = 'rgba(255,255,255,.5)';
+    for (const e of this.vEdificios) for (let k = 0; k < 4; k++) g.fillRect(v.x + (e.x + 0.015) * v.w, v.y + v.h * (1 - e.h + 0.05 + k * 0.07), e.w * v.w * 0.3, 6);
+    const T = this.vT;
+    let resto = 0;
+    for (let i = 0; i < this.vSucio.length; i++) {
+      const s = this.vSucio[i];
+      if (s <= 0) continue;
+      resto += s;
+      const x = v.x + (i % this.vCols) * T;
+      const y = v.y + Math.floor(i / this.vCols) * T;
+      if (this.vDuro[i]) g.fillStyle = `rgba(245,245,235,${Math.min(0.95, 0.35 + s * 0.2)})`;
+      else g.fillStyle = `rgba(120,105,80,${Math.min(0.75, s * 0.62)})`;
+      g.fillRect(x, y, T + 0.5, T + 0.5);
+    }
+    for (let i = 0; i < this.vEspuma.length; i++) {
+      if (!this.vEspuma[i]) continue;
+      const x = v.x + (i % this.vCols + 0.5) * T;
+      const y = v.y + (Math.floor(i / this.vCols) + 0.5) * T;
+      g.fillStyle = 'rgba(255,255,255,.75)';
+      g.beginPath();
+      g.arc(x + Math.sin(i * 7.1) * 6, y + Math.cos(i * 3.3) * 6, 7 + (i % 3) * 2, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.strokeStyle = '#f2efe9';
+    g.lineWidth = 14;
+    g.strokeRect(v.x - 7, v.y - 7, v.w + 14, v.h + 14);
+    g.fillStyle = '#f2efe9';
+    g.fillRect(v.x + v.w / 2 - 5, v.y, 10, v.h);
+    g.fillStyle = '#d8cfc0';
+    g.fillRect(v.x - 18, v.y + v.h + 7, v.w + 36, 16);
+    this.progreso = resto <= 0.01 ? 1 : Math.min(0.99, 1 - resto / this.vTotal);
+    if (this.puntero && !this.acabado) {
+      const p = this.puntero;
+      g.save();
+      g.translate(p.x, p.y);
+      g.fillStyle = '#2f6fb3';
+      g.fillRect(-6, -2, 12, 54);
+      g.fillStyle = '#3d3d3d';
+      g.fillRect(-60, -12, 120, 12);
+      g.fillStyle = '#1a1a1a';
+      g.fillRect(-60, -2, 120, 4);
+      g.restore();
+    }
   }
 
   iniciar_polvo() {

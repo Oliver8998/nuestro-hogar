@@ -207,8 +207,7 @@ export class Encargos {
     return '❤️'.repeat(n) + '🤍'.repeat(5 - n);
   }
 
-  async abrir(e) {
-    if (window.turnoUnico && !(await window.turnoUnico(`enc:${e.id}`))) return;
+  abrir(e) {
     const { ui, miniaturas } = this.ctx;
     const c = CLIENTES[e.quien];
     const t = this.tipo(e);
@@ -269,17 +268,34 @@ export class Encargos {
     const { juegos, sonido, ui } = this.ctx;
     const t = this.tipo(e);
     const r = this.receta(e);
+    const clave = `enc:${e.id}`;
+    if (window.turnoUnico && !(await window.turnoUnico(clave))) return;
+    if (!this.datos().activos.some(x => x.id === e.id)) { ui.aviso('Ese encargo ya está hecho', true); return; }
     ui.cerrarHojas();
     let puntos;
     if (r) {
       puntos = await this.ctx.cocinar(r);
-    } else if (t.favor) {
-      const f = JUEGOS_FAVOR[t.favor];
-      puntos = await juegos.custom(f.icono, t.titulo(), j => f.jugar(j, { sonido }), { clave: `fav:${t.favor}`, que: t.texto() });
     } else {
-      puntos = await juegos.jugar(t.juego, t.juego === 'puzzle' ? { imagen: this.ctx.imagenPuzzle() } : {});
+      juegos.modoEncargo = true;
+      try {
+        if (t.favor) {
+          const f = JUEGOS_FAVOR[t.favor];
+          puntos = await juegos.custom(f.icono, t.titulo(), j => f.jugar(j, { sonido }), { clave: `fav:${t.favor}`, que: t.texto() });
+        } else {
+          puntos = await juegos.jugar(t.juego, t.juego === 'puzzle' ? { imagen: this.ctx.imagenPuzzle() } : {});
+        }
+      } finally {
+        juegos.modoEncargo = false;
+      }
     }
-    if (puntos === null || puntos === undefined) return;
+    if (puntos === null || puntos === undefined) {
+      if (window.soltarTurno) window.soltarTurno(clave);
+      return;
+    }
+    if (!this.datos().activos.some(x => x.id === e.id)) {
+      ui.aviso('💗 Tu pareja ya había hecho este encargo', true);
+      return;
+    }
     this.terminar(e, puntos);
   }
 
@@ -289,11 +305,11 @@ export class Encargos {
     d.activos = d.activos.filter(x => x.id !== e.id);
     const c = CLIENTES[e.quien];
     const antes = d.conf[e.quien];
-    const delta = Math.round((p - 0.6) * 12);
+    const delta = Math.round((p - 0.65) * 12);
     d.conf[e.quien] = Math.max(0, Math.min(100, antes + delta));
     d.hechos = (d.hechos || 0) + 1;
-    const pago = Math.max(5, Math.round(e.pago * (0.35 + 0.65 * p)));
-    const nivel = p >= 0.85 ? 'genial' : p >= 0.6 ? 'bien' : p >= 0.35 ? 'regular' : 'mal';
+    const pago = Math.max(5, Math.round(e.pago * (0.3 + 0.7 * p)));
+    const nivel = p >= 0.88 ? 'genial' : p >= 0.65 ? 'bien' : p >= 0.4 ? 'regular' : 'mal';
     const nuevos = TIPOS.filter(t => t.quien === e.quien && t.min > antes && t.min <= d.conf[e.quien]);
     if (delta > 0) d.proximo = Math.min(d.proximo || Infinity, Date.now() + (1 + Math.random()) * HORA);
     this.ctx.registrar('encargo');

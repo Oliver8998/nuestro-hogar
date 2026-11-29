@@ -120,7 +120,7 @@ export class Arcade {
 
   preparar() {
     this.dist = 0;
-    this.v = 14;
+    this.v = 18;
     this.bonus = 0;
     this.carril = 0;
     this.x = 0;
@@ -161,9 +161,12 @@ export class Arcade {
 
   generar() {
     const z = LEJOS;
-    const nivel = Math.min(1, this.dist / 2500);
+    const nivel = Math.min(1, this.dist / 2000);
     const r = Math.random();
-    if (r < 0.28 + nivel * 0.25) {
+    if (nivel > 0.25 && r < 0.12) {
+      const c = CARRILES[Math.floor(Math.random() * 3)];
+      this.objs.push({ tipo: 'muro', carril: c, z, cambia: true, desde: c, hacia: c === 0 ? (Math.random() < 0.5 ? -1 : 1) : 0 });
+    } else if (r < 0.4 + nivel * 0.3) {
       const libre = CARRILES[Math.floor(Math.random() * 3)];
       for (const c of CARRILES) if (c !== libre) this.objs.push({ tipo: 'muro', carril: c, z });
       if (Math.random() < 0.5) this.objs.push({ tipo: 'estrella', carril: libre, z });
@@ -175,25 +178,32 @@ export class Arcade {
         this.objs.push({ tipo: 'estrella', carril: otros[Math.floor(Math.random() * 2)], z: z + 3 });
       }
     }
-    this.siguiente = this.dist + Math.max(9, 22 - nivel * 11) + Math.random() * 6;
+    this.siguiente = this.dist + Math.max(7, 18 - nivel * 10) + Math.random() * 5;
   }
 
   actualizar(dt) {
     this.t += dt;
     const objetivo = this.carril;
-    const antes = this.x;
-    this.x += (objetivo - this.x) * Math.min(1, dt * 12);
-    this.inclina += (((this.x - antes) / Math.max(dt, 0.001)) * 0.03 - this.inclina) * Math.min(1, dt * 10);
+    const k = 1 - Math.exp(-dt * 11);
+    this.x += (objetivo - this.x) * k;
+    const meta = (objetivo - this.x) * 0.9;
+    this.inclina += (meta - this.inclina) * (1 - Math.exp(-dt * 8));
     this.temblor = Math.max(0, this.temblor - dt * 2.5);
     this.destello = Math.max(0, this.destello - dt * 2);
     for (const t of this.textos) t.vida -= dt;
     this.textos = this.textos.filter(t => t.vida > 0);
     if (this.fase !== 'juego') return;
-    this.v = Math.min(46, this.v + dt * 0.45);
+    this.v = Math.min(62, this.v + dt * 0.75);
     const avance = this.v * dt;
     this.dist += avance;
     if (this.dist >= this.siguiente) this.generar();
-    for (const o of this.objs) o.z -= avance;
+    for (const o of this.objs) {
+      o.z -= avance;
+      if (o.cambia && o.z < 26) {
+        const u = Math.min(1, (26 - o.z) / 10);
+        o.carril = o.desde + (o.hacia - o.desde) * (u * u * (3 - 2 * u));
+      }
+    }
     for (const o of this.objs) {
       if (o.hecho || o.z > 1.7 || o.z < 0.5) continue;
       if (Math.abs(o.carril - this.x) > 0.45) continue;
@@ -265,13 +275,13 @@ export class Arcade {
     if (W < 4) return;
     const hy = H * 0.4;
     const camX = this.x * 0.85;
-    const bob = this.fase === 'juego' ? Math.sin(this.t * 14) * H * 0.003 : 0;
+    const bob = 0;
     const P = (x, z, y = 0) => ({ x: W / 2 + ((x - camX) * W * 0.62) / z, y: hy + bob + ((1 - y) * H * 0.55) / z });
     g.save();
     g.clearRect(0, 0, W, H);
     if (this.temblor) g.translate((Math.random() - 0.5) * W * 0.03 * this.temblor, (Math.random() - 0.5) * H * 0.03 * this.temblor);
     g.translate(W / 2, H * 0.6);
-    g.rotate(-this.inclina * 0.12);
+    g.rotate(-this.inclina * 0.08);
     g.translate(-W / 2, -H * 0.6);
 
     const cielo = g.createLinearGradient(0, 0, 0, hy);

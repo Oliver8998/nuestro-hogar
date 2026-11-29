@@ -4187,3 +4187,23 @@ body:has(> #inicio:not(.fuera)) #dialogo { z-index: 100; }
 .ascensor-efecto.fuera { opacity: 0; }
 @keyframes asc-entrar { from { opacity: 0; } to { opacity: 1; } }
 @keyframes asc-flecha { from { transform: translateY(-6px); } to { transform: translateY(6px); } }
+
+#det-reservar.activo { background: #fff1d6; outline: 2px solid #f0b44a; }
+.etq-oferta.etq-reserva { background: #f0b44a; color: #fff; }
+.etq-oferta.etq-temporada { background: #6cc08a; color: #fff; }
+.item-lista.reservado { outline: 2px solid #f0b44a; }
+.item-lista.vacio-hueco { opacity: .6; border: 2px dashed #c9b8a2; background: transparent; }
+.item-lista.vacio-hueco .hueco-icono { font-size: 34px; display: block; margin: 8px 0 6px; }
+
+/* Flechas para ir a otras plantas */
+#flechas-planta { position: fixed; right: 10px; top: 50%; transform: translateY(-50%); z-index: 30; display: flex; flex-direction: column; gap: 10px; transition: opacity .25s; }
+#flechas-planta.oculto, #flechas-planta.escondida { opacity: 0; pointer-events: none; }
+#flechas-planta button { width: 54px; height: 58px; border: none; border-radius: 18px; background: rgba(255, 250, 242, .92); color: #4b3426; box-shadow: 0 4px 12px rgba(0,0,0,.18); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; font: inherit; }
+#flechas-planta button.oculto { display: none; }
+#flechas-planta b { font-size: 22px; line-height: 1; color: #f0a03a; }
+#flechas-planta small { font-weight: 900; font-size: 12px; }
+#flechas-planta.resalta button { animation: fp-pulso 0.9s ease-in-out infinite; background: #fff1d6; outline: 3px solid #f0b44a; }
+@keyframes fp-pulso { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+#nombre-planta { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; border: 2px solid #e3d6c2; font: inherit; font-size: 17px; font-weight: 700; color: #4b3426; background: #fffaf2; }
+
+.jg-falta { margin: 6px 0 2px; padding: 6px 12px; border-radius: 12px; background: #fff1d6; color: #8a5a1e; font-weight: 800; font-size: 14px; }

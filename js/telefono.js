@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 let texturaExcl = null;
 
@@ -35,92 +36,74 @@ const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, rough
 
 function modeloTelefono() {
   const raiz = new THREE.Group();
-  const madera = mat(0x8a5a3b, { roughness: 0.75 });
-  const carcasa = mat(0xe4675f, { roughness: 0.4 });
-  const crema = mat(0xf6ecd8, { roughness: 0.5 });
-  const oscuro = mat(0x3a2b26, { roughness: 0.6 });
-  const metal = mat(0xd9c38a, { roughness: 0.3, metalness: 0.6 });
+  const carcasa = mat(0xe8766b, { roughness: 0.35 });
+  const carcasaOsc = mat(0xc85a52, { roughness: 0.4 });
+  const crema = mat(0xfaf1e2, { roughness: 0.45 });
+  const oscuro = mat(0x34282a, { roughness: 0.55 });
+  const pantalla = mat(0x9fe0c4, { roughness: 0.3, emissive: 0x4fbf94, emissiveIntensity: 0.35 });
+  const metal = mat(0xe3cf98, { roughness: 0.3, metalness: 0.6 });
 
-  const placa = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.42, 0.025), madera);
-  placa.position.set(0, 0, 0.0125);
+  const placa = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.44, 0.022, 3, 0.03), crema);
+  placa.position.set(0, 0, 0.011);
   raiz.add(placa);
-  for (const y of [-0.17, 0.17]) {
-    const tornillo = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.01, 10), metal);
-    tornillo.rotation.x = Math.PI / 2;
-    tornillo.position.set(0, y, 0.028);
-    raiz.add(tornillo);
-  }
 
   const cuerpo = new THREE.Group();
-  cuerpo.position.set(0.02, -0.01, 0.025);
+  cuerpo.position.set(0.035, 0, 0.022);
   raiz.add(cuerpo);
-  const caja = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.25, 0.07), carcasa);
+  const caja = new THREE.Mesh(new RoundedBoxGeometry(0.17, 0.34, 0.07, 4, 0.03), carcasa);
   caja.position.z = 0.035;
   caja.castShadow = true;
   cuerpo.add(caja);
-  const tapa = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.07, 20, 1, false, 0, Math.PI), carcasa);
-  tapa.rotation.z = Math.PI / 2;
-  tapa.rotation.y = Math.PI / 2;
-  tapa.scale.set(1, 1, 0.35);
-  tapa.position.set(0, 0.125, 0.035);
-  cuerpo.add(tapa);
-
-  const disco = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.072, 0.014, 24), crema);
-  disco.rotation.x = Math.PI / 2;
-  disco.position.set(0, -0.02, 0.075);
-  cuerpo.add(disco);
-  const centro = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.006, 16), carcasa);
-  centro.rotation.x = Math.PI / 2;
-  centro.position.set(0, -0.02, 0.084);
-  cuerpo.add(centro);
-  const agujero = new THREE.CylinderGeometry(0.009, 0.009, 0.004, 10);
-  for (let i = 0; i < 10; i++) {
-    const a = Math.PI * 0.35 + (i / 10) * Math.PI * 1.65;
-    const h = new THREE.Mesh(agujero, oscuro);
-    h.rotation.x = Math.PI / 2;
-    h.position.set(Math.cos(a) * 0.049, -0.02 + Math.sin(a) * 0.049, 0.083);
-    cuerpo.add(h);
+  const frente = new THREE.Mesh(new RoundedBoxGeometry(0.13, 0.24, 0.01, 3, 0.012), crema);
+  frente.position.set(0, -0.03, 0.071);
+  cuerpo.add(frente);
+  const pant = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.035, 0.006, 2, 0.006), pantalla);
+  pant.position.set(0, 0.055, 0.077);
+  cuerpo.add(pant);
+  const tecla = new RoundedBoxGeometry(0.026, 0.02, 0.008, 2, 0.005);
+  const teclas = [carcasaOsc, oscuro];
+  for (let f = 0; f < 4; f++) {
+    for (let c = 0; c < 3; c++) {
+      const t = new THREE.Mesh(tecla, f === 3 && c !== 1 ? teclas[0] : teclas[1]);
+      t.position.set((c - 1) * 0.036, 0.012 - f * 0.03, 0.078);
+      cuerpo.add(t);
+    }
   }
-  const campanilla = new THREE.Mesh(new THREE.SphereGeometry(0.026, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), metal);
-  campanilla.rotation.x = Math.PI / 2;
-  campanilla.position.set(0, 0.085, 0.07);
+  const campanilla = new THREE.Mesh(new THREE.SphereGeometry(0.018, 14, 10), metal);
+  campanilla.position.set(0, 0.145, 0.06);
   cuerpo.add(campanilla);
 
-  const horquilla = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.05), oscuro);
-  horquilla.position.set(-0.112, 0.07, 0.04);
-  cuerpo.add(horquilla);
-  const horquilla2 = horquilla.clone();
-  horquilla2.position.y = -0.09;
-  cuerpo.add(horquilla2);
+  const gancho = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.05, 0.045, 2, 0.01), carcasaOsc);
+  gancho.position.set(-0.105, 0.12, 0.05);
+  cuerpo.add(gancho);
 
   const auricular = new THREE.Group();
-  auricular.position.set(-0.13, -0.01, 0.075);
+  auricular.position.set(-0.12, 0.0, 0.085);
   cuerpo.add(auricular);
-  const mango = new THREE.Mesh(new THREE.CapsuleGeometry(0.021, 0.17, 6, 12), carcasa);
+  const mango = new THREE.Mesh(new RoundedBoxGeometry(0.045, 0.24, 0.04, 3, 0.018), carcasa);
   mango.castShadow = true;
   auricular.add(mango);
-  for (const y of [0.11, -0.11]) {
-    const copa = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.05, 16), carcasa);
-    copa.rotation.x = Math.PI / 2;
-    copa.position.set(0, y, 0.018);
+  for (const y of [0.105, -0.105]) {
+    const copa = new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.07, 0.05, 3, 0.02), carcasa);
+    copa.position.set(0, y, 0.012);
     copa.castShadow = true;
     auricular.add(copa);
-    const rejilla = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.004, 14), oscuro);
+    const rejilla = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.004, 14), oscuro);
     rejilla.rotation.x = Math.PI / 2;
-    rejilla.position.set(0, y, 0.044);
+    rejilla.position.set(0, y, 0.039);
     auricular.add(rejilla);
   }
 
   const puntos = [];
-  const vueltas = 9;
-  for (let i = 0; i <= 160; i++) {
-    const k = i / 160;
+  const vueltas = 8;
+  for (let i = 0; i <= 140; i++) {
+    const k = i / 140;
     const a = k * vueltas * Math.PI * 2;
-    const y = -0.13 - k * 0.11 + Math.sin(k * Math.PI) * -0.05;
-    const x = -0.13 + k * 0.13;
-    puntos.push(new THREE.Vector3(x + Math.cos(a) * 0.011, y, 0.05 + Math.sin(a) * 0.011));
+    const x = -0.12 + k * 0.09;
+    const y = -0.14 - Math.sin(k * Math.PI) * 0.07;
+    puntos.push(new THREE.Vector3(x + Math.cos(a) * 0.01, y, 0.07 + Math.sin(a) * 0.01));
   }
-  const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos), 320, 0.0035, 6), oscuro);
+  const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos), 280, 0.0035, 6), oscuro);
   cuerpo.add(cable);
 
   return { raiz, cuerpo, auricular, campanilla };

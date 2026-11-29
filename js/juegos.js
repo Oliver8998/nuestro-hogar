@@ -184,7 +184,7 @@ export class Juegos {
     this.tiempo(null);
     const p = Math.max(0, Math.min(1, Number(puntos) || 0));
     const duro = String(this.claveRecord || '').startsWith('trab:');
-    const cortes = duro ? [0.93, 0.72, 0.4] : [0.75, 0.45, 0.15];
+    const cortes = duro ? [0.93, 0.72, 0.4] : this.modoEncargo ? [0.85, 0.6, 0.3] : [0.75, 0.45, 0.15];
     const nEst = x => (x >= cortes[0] ? 3 : x >= cortes[1] ? 2 : x >= cortes[2] ? 1 : 0);
     const estrellas = nEst(p);
     let records = {};
@@ -200,6 +200,7 @@ export class Juegos {
     const estMejor = nEst(mejor);
     this.cuerpo.innerHTML = `<div class="jg-final"><div class="jg-estrellas">${[0, 1, 2].map(() => '<i>⭐</i>').join('')}</div>
       ${record ? '<div class="jg-record">🏆 ¡Nuevo récord!</div>' : ''}<b>${texto}</b>
+      ${estrellas < 3 && p > 0 ? `<div class="jg-falta">Te ha faltado un <b>${Math.max(1, Math.ceil((cortes[2 - estrellas] - p) * 100))} %</b> para ${'⭐'.repeat(estrellas + 1)}</div>` : ''}
       ${previo !== undefined && !record ? `<div class="jg-mejor">Vuestro mejor: ${'⭐'.repeat(estMejor) || '—'}</div>` : ''}
       <button class="primario">Recoger premio</button></div>`;
     const ii = this.cuerpo.querySelectorAll('.jg-estrellas i');

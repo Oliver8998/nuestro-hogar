@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const MODELOS = new Map();
 const VERSION_MODELOS = 6;
@@ -159,16 +160,18 @@ export function construirPiezas(piezas, { sombras = true, id = null } = {}) {
     let forma = pieza[7];
     if (forma && typeof forma === 'object') forma = undefined;
 
+    const { mat, op } = materialPieza(pieza);
     let geo;
-    if (forma === 'cil') geo = new THREE.CylinderGeometry(w / 2, w / 2, h, 20);
+    if (forma === 'cil') geo = new THREE.CylinderGeometry((w / 2) * (op.arriba ?? 1), w / 2, h, 20);
     else if (forma === 'cono') geo = new THREE.ConeGeometry(w / 2, h, 20);
     else if (forma === 'esfera') geo = new THREE.SphereGeometry(0.5, 20, 16);
     else if (forma === 'corazon') geo = corazonUnidad();
+    else if (forma === 'toro') geo = new THREE.TorusGeometry(0.5, op.tubo ?? 0.1, 10, 28, op.arco ?? Math.PI * 2);
+    else if (forma === 'redonda') geo = new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * (op.radio ?? 0.3));
     else geo = new THREE.BoxGeometry(w, h, d);
 
-    const { mat, op } = materialPieza(pieza);
     const malla = new THREE.Mesh(geo, mat);
-    if (forma === 'esfera' || forma === 'corazon') malla.scale.set(w, h, d);
+    if (forma === 'esfera' || forma === 'corazon' || forma === 'toro') malla.scale.set(w, h, d);
     malla.position.set(x, y, z);
     malla.rotation.set(op.rx || 0, op.ry || 0, op.rz || 0);
     malla.castShadow = sombras && !op.transparente;

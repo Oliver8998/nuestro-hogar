@@ -994,3 +994,14 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Ejecutado supabase/avisos.sql en el proyecto (tablas push_*, push_programados, pg_cron + pg_net, job `despachar-avisos` cada minuto → avisar {accion: despachar}; solo usa la clave publicable).
 - Desplegada la función `avisar` actual (programar / cancelar / despachar / enviar / suscribir / quitar).
 - Comprobado: aviso de prueba programado para PW4YS2 (yo 0) → el cron lo despachó (`enviados: 1`). Los dos móviles de PW4YS2 tienen suscripción.
+
+## Tanda v158
+- Ventanal: minijuego propio `ventanal` (minijuegos.js): tocar echa limpiacristales (espuma en radio 78 px) y arrastrar la rasqueta solo limpia donde hay espuma; 3 cacas de pájaro que cuestan más. `limpiarVentana()` ahora es async: turnoUnico('ventanal:<hab>') + minijuego.
+- Arcade: sin bote de cámara, inclinación suavizada con exp(), empieza a 18 y sube a 62, huecos más cortos, más filas dobles y, pasado el 25 % de nivel, muros que se cambian de carril.
+- Encargos: `juegos.modoEncargo` → estrellas a 30/60/85 %; pago 0,3 + 0,7·p; confianza sube desde 0,65. Al acabar cualquier juego sin 3 estrellas sale «Te ha faltado un X % para ⭐⭐».
+- Reclamos: el encargo se reclama al pulsar «¡Vamos allá!» (no al abrir) y se suelta si se cancela; si al terminar ya no está, no se cobra. `turnoUnico` ignora los reclamos de la pareja si está desconectada (presencia > 25 s) → `sync.reclamar(clave, soloYo)`.
+- Modelos: teléfono de pared con RoundedBoxGeometry y teclado; letrero «Nuestro Hogar» nuevo (madera redondeada, casita, corazones, cuerdas al clavo). modelos.js admite formas 'toro' (op.tubo, op.arco), 'redonda' (op.radio) y 'cil' con op.arriba (tronco de cono). Temporada rehecha: tulipanes, cometa, ventilador, flotador (donut glaseado), castañas, paragüero, trineo, chocolate + nuevas regadera (primavera), tumbona-playa (verano), hojas (otoño), mantas (invierno); muñeco de nieve (navidad) con piezas nuevas (aunque usa GLB).
+- Tienda: solo Mostrador, Básicos, Reparar y Catálogo. Lo de temporada y el mercadillo del finde salen al final del mostrador con etiqueta. Reserva: botón 📌 en productos del mostrador; `estado.reserva = { id, precio, slot }` (solo una; pedir otra pregunta si cambiar). mostradorActual pone lo reservado en su hueco en cada cambio; al comprarlo `estado.huecoMostrador = { periodo, slot }` → hueco vacío (🕳️) hasta el siguiente cambio.
+- Pase del mes fuera de Objetivos (el código de economia sigue, sin entrada).
+- Plantas: comprar ya no pide uso; es una planta vacía 5×5 «Planta 5ª» / «El bajo» que se amplía y se renombra desde el ascensor (✏️; cambia ampliaciones, plantas y tamPlantas). Flechas ▲▼ fijas a la derecha (#flechas-planta) para ir a la planta vuestra más cercana arriba/abajo; tras comprar parpadean 9 s. Se esconden con hojas/diálogos/minijuegos/vista de calle.
+- Pruebas: /tmp/rep r86 (temporada), r87 (pared), r88 (todo lo de esta tanda), r89 (muros móviles).

@@ -203,7 +203,7 @@ export class EscenaTienda {
 
   ponerMostrador(entradas) {
     this.iniciar();
-    const firma = entradas.map(e => e.mascota ? `m:${e.mascota}:${e.vendida ? 1 : 0}` : e.info.id).join('|');
+    const firma = entradas.map(e => e.mascota ? `m:${e.mascota}:${e.vendida ? 1 : 0}` : e.vacio ? 'vacio' : e.info.id).join('|');
     if (firma === this.firma) return;
     this.firma = firma;
     for (const h of this.huecos) {
@@ -223,7 +223,9 @@ export class EscenaTienda {
       cuerpo.position.y = 0.05;
       grupo.add(cuerpo);
       const reg = { grupo, cuerpo, info: e.info, mallas: null, partes: null, fase: i * 0.7 };
-      if (e.mascota) {
+      if (e.vacio) {
+        reg.vacio = true;
+      } else if (e.mascota) {
         const cojin = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.08, 24), new THREE.MeshStandardMaterial({ color: 0xe58f9e, roughness: 0.9 }));
         cojin.position.y = 0.04;
         cuerpo.add(cojin);

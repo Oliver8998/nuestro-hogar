@@ -565,12 +565,22 @@ export const CATALOGO = [
   ], encendible: { piezas: [5, 6], luz: 1.2, intensidad: 1.2, colorLuz: 0xffd890, inicial: true }},
 
   { id: 'muneco-nieve', categoria: 'temporada', temporada: 'navidad', enTienda: false, nombre: 'Muñeco de nieve', precio: 120, ancho: 1, fondo: 1, piezas: [
-    [0.36, 0.34, 0.36, 0, 0.17, 0, 0xf4f8fb, 'esfera'],
-    [0.26, 0.24, 0.26, 0, 0.44, 0, 0xf4f8fb, 'esfera'],
-    [0.18, 0.18, 0.18, 0, 0.63, 0, 0xf4f8fb, 'esfera'],
-    [0.03, 0.08, 0.03, 0, 0.64, 0.1, 0xf28a3c, 'cono', { rx: Math.PI / 2 }],
-    [0.22, 0.04, 0.22, 0, 0.53, 0, 0xc0504d, 'cil'],
-    [0.16, 0.12, 0.16, 0, 0.76, 0, 0x3d3d3d, 'cil']
+    [0.46, 0.42, 0.46, 0, 0.21, 0, 0xf6f9fb, 'esfera', { rugosidad: 0.95 }],
+    [0.34, 0.32, 0.34, 0, 0.55, 0, 0xf6f9fb, 'esfera', { rugosidad: 0.95 }],
+    [0.25, 0.24, 0.25, 0, 0.8, 0, 0xf6f9fb, 'esfera', { rugosidad: 0.95 }],
+    [0.3, 0.3, 0.5, 0, 0.7, 0, 0xd64545, 'toro', { rx: PI / 2, tubo: 0.12 }],
+    [0.07, 0.2, 0.03, 0.08, 0.6, 0.14, 0xd64545, { rz: 0.2 }],
+    [0.04, 0.12, 0.04, 0, 0.8, 0.16, 0xf2903a, 'cono', { rx: PI / 2 }],
+    [0.025, 0.025, 0.025, -0.045, 0.85, 0.11, 0x222222, 'esfera'],
+    [0.025, 0.025, 0.025, 0.045, 0.85, 0.11, 0x222222, 'esfera'],
+    [0.22, 0.02, 0.22, 0, 0.9, 0, 0x2a2a2a, 'cil'],
+    [0.15, 0.13, 0.15, 0, 0.97, 0, 0x2a2a2a, 'cil'],
+    [0.152, 0.025, 0.152, 0, 0.935, 0, 0xd64545, 'cil'],
+    [0.025, 0.025, 0.025, 0, 0.6, 0.165, 0x222222, 'esfera'],
+    [0.025, 0.025, 0.025, 0, 0.5, 0.17, 0x222222, 'esfera'],
+    [0.018, 0.34, 0.018, -0.25, 0.62, 0, 0x6a4a2a, 'cil', { rz: 1.0 }],
+    [0.018, 0.34, 0.018, 0.25, 0.62, 0, 0x6a4a2a, 'cil', { rz: -1.0 }],
+    [0.6, 0.02, 0.6, 0, 0.01, 0, 0xeef3f7, 'esfera', { rugosidad: 0.95 }]
   ], colores: { grupos: [[4]], paleta: [[0xc0504d], [0x5a9fd6], [0x6cc08a], [0xf2d06b]] }},
 
   { id: 'regalos', categoria: 'temporada', temporada: 'navidad', enTienda: false, nombre: 'Montón de regalos', precio: 90, ancho: 1, fondo: 1, soporte: 0.25, piezas: [
@@ -957,68 +967,176 @@ export const CATALOGO = [
   ], colores: { grupos: [[0, 3, 5, 6], [7]], paleta: [[0xd9c29a, 0xe8b4bd], [0x9a9a9a, 0x9bd9c4], [0xf2efe9, 0xb39ddb], [0x6a4a3a, 0xf2d06b]] }},
 
   { id: 'tulipanes', categoria: 'temporada', temporada: 'primavera', enTienda: false, nombre: 'Jarrón de tulipanes', precio: 90, ancho: 1, fondo: 1, piezas: [
-    [0.18, 0.26, 0.18, 0, 0.13, 0, 0xdfeef5, 'cil', { transparente: 0.6 }],
-    [0.015, 0.3, 0.015, -0.04, 0.4, 0, 0x5aa86a, 'cil', { rz: 0.15 }],
-    [0.015, 0.34, 0.015, 0.03, 0.42, 0.02, 0x5aa86a, 'cil', { rz: -0.1 }],
-    [0.015, 0.3, 0.015, 0.0, 0.4, -0.04, 0x5aa86a, 'cil', { rx: 0.15 }],
-    [0.08, 0.11, 0.08, -0.06, 0.57, 0, 0xf06080, 'esfera'],
-    [0.08, 0.11, 0.08, 0.05, 0.61, 0.02, 0xf2d06b, 'esfera'],
-    [0.08, 0.11, 0.08, 0.0, 0.57, -0.06, 0xb36bff, 'esfera']
+    [0.2, 0.3, 0.2, 0, 0.15, 0, 0x8fd3f4, 'cil', { arriba: 0.75, transparente: 0.55, rugosidad: 0.1 }],
+    [0.15, 0.012, 0.15, 0, 0.23, 0, 0x9fd8f0, 'cil', { transparente: 0.5 }],
+    [0.014, 0.36, 0.014, -0.045, 0.45, 0.01, 0x4f9a4a, 'cil', { rz: 0.18 }],
+    [0.014, 0.4, 0.014, 0.02, 0.47, 0.03, 0x4f9a4a, 'cil', { rz: -0.08 }],
+    [0.014, 0.34, 0.014, 0.05, 0.44, -0.03, 0x4f9a4a, 'cil', { rz: -0.22 }],
+    [0.014, 0.3, 0.014, -0.02, 0.42, -0.05, 0x4f9a4a, 'cil', { rx: 0.2 }],
+    [0.08, 0.11, 0.08, -0.08, 0.66, 0.01, 0xf04f7a, 'cil', { arriba: 1.25, rz: 0.18 }],
+    [0.085, 0.06, 0.085, -0.077, 0.6, 0.01, 0xf04f7a, 'esfera'],
+    [0.08, 0.11, 0.08, 0.03, 0.71, 0.03, 0xf7c548, 'cil', { arriba: 1.25, rz: -0.08 }],
+    [0.085, 0.06, 0.085, 0.032, 0.65, 0.03, 0xf7c548, 'esfera'],
+    [0.08, 0.11, 0.08, 0.1, 0.64, -0.03, 0xb36bff, 'cil', { arriba: 1.25, rz: -0.22 }],
+    [0.085, 0.06, 0.085, 0.097, 0.58, -0.03, 0xb36bff, 'esfera'],
+    [0.08, 0.11, 0.08, -0.02, 0.6, -0.1, 0xff8c5a, 'cil', { arriba: 1.25, rx: 0.2 }],
+    [0.085, 0.06, 0.085, -0.02, 0.545, -0.09, 0xff8c5a, 'esfera'],
+    [0.05, 0.26, 0.02, -0.08, 0.36, 0.06, 0x5aa86a, 'esfera', { rz: 0.5 }],
+    [0.05, 0.24, 0.02, 0.08, 0.35, -0.05, 0x5aa86a, 'esfera', { rz: -0.5 }]
   ]},
   { id: 'cometa', categoria: 'temporada', temporada: 'primavera', enTienda: false, nombre: 'Cometa de colores', precio: 80, ancho: 1, fondo: 1, piezas: [
-    [0.02, 1.0, 0.02, 0, 0.5, 0, 0x8b5a3c, 'cil'],
-    [0.5, 0.5, 0.02, 0, 1.15, 0, 0xe05050, { rz: PI / 4 }],
-    [0.25, 0.25, 0.025, 0.09, 1.24, 0, 0xf2d06b, { rz: PI / 4 }],
-    [0.25, 0.25, 0.025, -0.09, 1.06, 0, 0x5a9fd6, { rz: PI / 4 }],
-    [0.06, 0.06, 0.02, 0, 0.72, 0.02, 0x6db35a, { rz: PI / 4 }]
+    [0.16, 0.03, 0.16, 0, 0.015, 0, 0x8b5a3c, 'cil'],
+    [0.018, 1.0, 0.018, 0, 0.5, 0, 0x8b5a3c, 'cil'],
+    [0.38, 0.38, 0.015, 0, 1.18, 0, 0xe05050, { rz: PI / 4 }],
+    [0.19, 0.19, 0.018, 0.067, 1.247, 0, 0xf2d06b, { rz: PI / 4 }],
+    [0.19, 0.19, 0.018, -0.067, 1.113, 0, 0x5a9fd6, { rz: PI / 4 }],
+    [0.012, 0.54, 0.012, 0, 1.18, 0.012, 0xfaf1e2, 'cil'],
+    [0.38, 0.012, 0.012, 0, 1.18, 0.012, 0xfaf1e2, 'cil', { rz: PI / 2 }],
+    [0.008, 0.3, 0.008, 0.02, 0.8, 0.01, 0xfaf1e2, 'cil', { rz: -0.15 }],
+    [0.07, 0.035, 0.012, 0.04, 0.74, 0.012, 0x6db35a, 'esfera'],
+    [0.07, 0.035, 0.012, 0.0, 0.62, 0.012, 0xf2a03a, 'esfera'],
+    [0.07, 0.035, 0.012, 0.03, 0.5, 0.012, 0xe58f9e, 'esfera']
+  ]},
+  { id: 'regadera', categoria: 'temporada', temporada: 'primavera', enTienda: false, nombre: 'Regadera con flores', precio: 70, ancho: 1, fondo: 1, piezas: [
+    [0.26, 0.24, 0.26, 0, 0.12, 0, 0x7fb8a8, 'cil', { metal: 0.3, rugosidad: 0.4 }],
+    [0.27, 0.27, 0.4, 0, 0.24, 0, 0x6aa394, 'toro', { rx: PI / 2, tubo: 0.06 }],
+    [0.03, 0.3, 0.03, 0.2, 0.25, 0, 0x7fb8a8, 'cil', { rz: -0.9, metal: 0.3 }],
+    [0.07, 0.04, 0.07, 0.33, 0.35, 0, 0x6aa394, 'cil', { rz: -0.9, arriba: 1.6 }],
+    [0.22, 0.22, 0.25, -0.05, 0.3, 0, 0x6aa394, 'toro', { arco: PI, tubo: 0.08 }],
+    [0.012, 0.2, 0.012, -0.04, 0.32, 0.03, 0x4f9a4a, 'cil'],
+    [0.012, 0.24, 0.012, 0.03, 0.34, -0.03, 0x4f9a4a, 'cil', { rz: -0.15 }],
+    [0.06, 0.06, 0.06, -0.04, 0.43, 0.03, 0xfff3c4, 'esfera'],
+    [0.025, 0.025, 0.025, -0.04, 0.44, 0.06, 0xf2d06b, 'esfera'],
+    [0.06, 0.06, 0.06, 0.05, 0.47, -0.04, 0xf58cb8, 'esfera'],
+    [0.025, 0.025, 0.025, 0.05, 0.48, -0.01, 0xf2d06b, 'esfera']
   ]},
   { id: 'ventilador', categoria: 'temporada', temporada: 'verano', enTienda: false, nombre: 'Ventilador', precio: 110, ancho: 1, fondo: 1, piezas: [
-    [0.3, 0.04, 0.3, 0, 0.02, 0, 0xf2efe9, 'cil'],
-    [0.04, 0.9, 0.04, 0, 0.47, 0, 0xf2efe9, 'cil'],
-    [0.46, 0.06, 0.46, 0, 1.02, 0.02, 0x9bd9c4, 'cil', { rx: PI / 2, transparente: 0.35 }],
-    [0.4, 0.02, 0.08, 0, 1.02, 0.03, 0xf2efe9, { rz: 0 }],
-    [0.08, 0.02, 0.4, 0, 1.02, 0.03, 0xf2efe9, { rx: PI / 2 }],
-    [0.1, 0.06, 0.1, 0, 1.02, -0.02, 0xf2efe9, 'cil', { rx: PI / 2 }]
-  ], encendible: { piezas: [5], luz: 1.0, intensidad: 0.01, inicial: true }},
+    [0.32, 0.05, 0.32, 0, 0.025, 0, 0xf2efe9, 'cil', { arriba: 0.85 }],
+    [0.035, 0.9, 0.035, 0, 0.48, 0, 0xdfe2e6, 'cil', { metal: 0.4, rugosidad: 0.3 }],
+    [0.12, 0.12, 0.14, 0, 0.98, -0.07, 0xf2efe9, 'redonda'],
+    [0.4, 0.09, 0.015, 0, 1.0, 0.03, 0x9bd9c4, 'esfera', { transparente: 0.9 }],
+    [0.09, 0.4, 0.015, 0, 1.0, 0.03, 0x9bd9c4, 'esfera', { transparente: 0.9 }],
+    [0.06, 0.04, 0.06, 0, 1.0, 0.045, 0xf2efe9, 'cil', { rx: PI / 2 }],
+    [0.5, 0.5, 0.5, 0, 1.0, 0.03, 0xdfe2e6, 'toro', { tubo: 0.03, metal: 0.4 }],
+    [0.5, 0.5, 0.5, 0, 1.0, 0.07, 0xdfe2e6, 'toro', { tubo: 0.02, metal: 0.4 }],
+    [0.012, 0.48, 0.012, 0, 1.0, 0.075, 0xdfe2e6, 'cil'],
+    [0.012, 0.48, 0.012, 0, 1.0, 0.075, 0xdfe2e6, 'cil', { rz: PI / 2 }]
+  ], encendible: { piezas: [5], luz: 1.0, intensidad: 0.01, inicial: true },
+  colores: { grupos: [[3, 4]], paleta: [[0x9bd9c4], [0xf4b3be], [0xf2d06b], [0x8fc7ef]] }},
   { id: 'flotador', categoria: 'temporada', temporada: 'verano', enTienda: false, nombre: 'Flotador de donut', precio: 70, ancho: 1, fondo: 1, piezas: [
-    [0.5, 0.14, 0.5, 0, 0.07, 0, 0xf4b3be, 'esfera'],
-    [0.22, 0.15, 0.22, 0, 0.075, 0, 0xc49a6c, 'cil'],
-    [0.05, 0.02, 0.02, 0.12, 0.14, 0.05, 0xffffff],
-    [0.05, 0.02, 0.02, -0.1, 0.14, -0.08, 0x5a9fd6],
-    [0.05, 0.02, 0.02, 0.0, 0.145, 0.14, 0xf2d06b]
+    [0.5, 0.5, 0.75, 0, 0.075, 0, 0xe8b47a, 'toro', { rx: PI / 2, tubo: 0.24, rugosidad: 0.4 }],
+    [0.5, 0.5, 0.5, 0, 0.125, 0, 0xf4a3be, 'toro', { rx: PI / 2, tubo: 0.25, rugosidad: 0.3 }],
+    [0.05, 0.012, 0.015, 0.14, 0.18, 0.05, 0xffffff, { ry: 0.4 }],
+    [0.05, 0.012, 0.015, -0.12, 0.18, -0.08, 0x5a9fd6, { ry: 1.1 }],
+    [0.05, 0.012, 0.015, 0.0, 0.18, 0.17, 0xf2d06b, { ry: -0.3 }],
+    [0.05, 0.012, 0.015, -0.16, 0.18, 0.1, 0x6db35a, { ry: 0.8 }],
+    [0.05, 0.012, 0.015, 0.1, 0.18, -0.15, 0xe05050, { ry: 2.1 }],
+    [0.05, 0.012, 0.015, 0.18, 0.18, -0.03, 0xb36bff, { ry: 1.6 }]
   ]},
+  { id: 'tumbona-playa', categoria: 'temporada', temporada: 'verano', enTienda: false, nombre: 'Tumbona de playa', precio: 150, ancho: 2, fondo: 3, piezas: [
+    [0.5, 0.02, 0.55, 0, 0.23, 0.27, 0x5a9fd6],
+    [0.5, 0.02, 0.5, 0, 0.42, -0.16, 0x5a9fd6, { rx: 0.87 }],
+    [0.5, 0.024, 0.07, 0, 0.232, 0.12, 0xffffff],
+    [0.5, 0.024, 0.07, 0, 0.232, 0.42, 0xffffff],
+    [0.03, 0.035, 0.57, -0.265, 0.22, 0.27, 0xc49a6c],
+    [0.03, 0.035, 0.57, 0.265, 0.22, 0.27, 0xc49a6c],
+    [0.03, 0.035, 0.52, -0.265, 0.41, -0.16, 0xc49a6c, { rx: 0.87 }],
+    [0.03, 0.035, 0.52, 0.265, 0.41, -0.16, 0xc49a6c, { rx: 0.87 }],
+    [0.03, 0.22, 0.03, -0.265, 0.11, 0.52, 0xc49a6c],
+    [0.03, 0.22, 0.03, 0.265, 0.11, 0.52, 0xc49a6c],
+    [0.03, 0.22, 0.03, -0.265, 0.11, 0.02, 0xc49a6c],
+    [0.03, 0.22, 0.03, 0.265, 0.11, 0.02, 0xc49a6c],
+    [0.32, 0.07, 0.15, 0, 0.6, -0.32, 0xfaf1e2, 'redonda', { rx: 0.87, radio: 0.45 }]
+  ], colores: { grupos: [[0, 1]], paleta: [[0x5a9fd6], [0xe05050], [0xf2d06b], [0x6cc08a]] }},
   { id: 'castanas', categoria: 'temporada', temporada: 'otono', enTienda: false, nombre: 'Cesta de castañas', precio: 70, ancho: 1, fondo: 1, piezas: [
-    [0.34, 0.16, 0.26, 0, 0.08, 0, 0xb08a5a],
-    [0.08, 0.07, 0.08, -0.08, 0.18, 0, 0x6a3a1e, 'esfera'],
-    [0.08, 0.07, 0.08, 0.02, 0.19, 0.04, 0x7a4524, 'esfera'],
-    [0.08, 0.07, 0.08, 0.1, 0.18, -0.03, 0x6a3a1e, 'esfera'],
-    [0.08, 0.07, 0.08, -0.02, 0.2, -0.06, 0x7a4524, 'esfera'],
-    [0.02, 0.25, 0.02, 0, 0.3, 0, 0xb08a5a, 'cil', { rz: PI / 2 }]
+    [0.36, 0.16, 0.36, 0, 0.08, 0, 0xc49a5e, 'cil', { arriba: 1.22, rugosidad: 0.95 }],
+    [0.44, 0.44, 0.6, 0, 0.16, 0, 0x8a6a40, 'toro', { rx: PI / 2, tubo: 0.05 }],
+    [0.37, 0.37, 0.6, 0, 0.03, 0, 0x8a6a40, 'toro', { rx: PI / 2, tubo: 0.05 }],
+    [0.4, 0.02, 0.4, 0, 0.152, 0, 0x4a2a16, 'cil'],
+    [0.4, 0.34, 0.3, 0, 0.16, 0, 0x8a6a40, 'toro', { arco: PI, tubo: 0.06 }],
+    [0.085, 0.07, 0.08, -0.08, 0.19, 0.04, 0x6a3a1e, 'esfera', { rugosidad: 0.35 }],
+    [0.085, 0.07, 0.08, 0.04, 0.2, 0.07, 0x7a4524, 'esfera', { rugosidad: 0.35, rz: 0.4 }],
+    [0.085, 0.07, 0.08, 0.1, 0.19, -0.04, 0x6a3a1e, 'esfera', { rugosidad: 0.35, rz: -0.3 }],
+    [0.085, 0.07, 0.08, -0.03, 0.2, -0.08, 0x7a4524, 'esfera', { rugosidad: 0.35 }],
+    [0.085, 0.07, 0.08, -0.11, 0.19, -0.06, 0x5e321a, 'esfera', { rugosidad: 0.35, rx: 0.4 }],
+    [0.085, 0.07, 0.08, 0.0, 0.225, 0.0, 0x6a3a1e, 'esfera', { rugosidad: 0.35 }],
+    [0.05, 0.025, 0.05, 0.0, 0.25, 0.02, 0xd8b48a, 'esfera'],
+    [0.14, 0.24, 0.14, 0.27, 0.12, 0.08, 0xf2e6c9, 'cono', { rx: PI, rz: -0.3 }],
+    [0.06, 0.05, 0.06, 0.3, 0.25, 0.09, 0x6a3a1e, 'esfera', { rugosidad: 0.35 }],
+    [0.06, 0.05, 0.06, 0.25, 0.24, 0.07, 0x7a4524, 'esfera', { rugosidad: 0.35 }],
+    [0.14, 0.012, 0.08, -0.24, 0.006, 0.14, 0xd9822b, 'esfera', { ry: 0.5 }],
+    [0.12, 0.012, 0.07, -0.16, 0.006, 0.22, 0xc0504d, 'esfera', { ry: -0.4 }]
   ]},
   { id: 'paraguero', categoria: 'temporada', temporada: 'otono', enTienda: false, nombre: 'Paragüero', precio: 90, ancho: 1, fondo: 1, piezas: [
-    [0.22, 0.5, 0.22, 0, 0.25, 0, 0x6a4a3a, 'cil'],
-    [0.03, 0.7, 0.03, -0.04, 0.6, 0, 0xe05050, 'cil', { rz: 0.12 }],
-    [0.03, 0.7, 0.03, 0.05, 0.6, 0.03, 0x5a9fd6, 'cil', { rz: -0.1 }],
-    [0.06, 0.06, 0.06, -0.08, 0.96, 0, 0x3d3d3d, 'esfera'],
-    [0.06, 0.06, 0.06, 0.09, 0.95, 0.03, 0x3d3d3d, 'esfera']
+    [0.26, 0.5, 0.26, 0, 0.25, 0, 0x3d5a6c, 'cil', { arriba: 1.08, metal: 0.3, rugosidad: 0.35 }],
+    [0.29, 0.29, 0.5, 0, 0.5, 0, 0x2c4250, 'toro', { rx: PI / 2, tubo: 0.06, metal: 0.3 }],
+    [0.25, 0.01, 0.25, 0, 0.496, 0, 0x151515, 'cil'],
+    [0.27, 0.02, 0.27, 0, 0.12, 0, 0xc9a35a, 'cil', { metal: 0.6, rugosidad: 0.3 }],
+    [0.13, 0.52, 0.13, -0.045, 0.74, 0.0, 0xd64545, 'cono', { rx: PI, rz: 0.12 }],
+    [0.07, 0.02, 0.07, -0.055, 0.82, 0.0, 0xf2efe9, 'cil', { rz: 0.12 }],
+    [0.018, 0.17, 0.018, -0.07, 1.06, 0, 0x2a2a2a, 'cil', { rz: 0.12 }],
+    [0.1, 0.1, 0.25, -0.12, 1.14, 0, 0x6a3f24, 'toro', { arco: PI, rz: PI, tubo: 0.16 }],
+    [0.12, 0.5, 0.12, 0.05, 0.72, 0.04, 0x3f6fb3, 'cono', { rx: PI, rz: -0.12 }],
+    [0.06, 0.02, 0.06, 0.06, 0.82, 0.04, 0xf2d06b, 'cil', { rz: -0.12 }],
+    [0.018, 0.14, 0.018, 0.072, 1.02, 0.04, 0x2a2a2a, 'cil', { rz: -0.12 }],
+    [0.04, 0.1, 0.04, 0.082, 1.13, 0.04, 0xc49a6c, 'cil', { rz: -0.12 }],
+    [0.4, 0.004, 0.34, 0.03, 0.002, 0.05, 0x9fc6dc, 'esfera', { transparente: 0.5, rugosidad: 0.05 }]
+  ]},
+  { id: 'hojas', categoria: 'temporada', temporada: 'otono', enTienda: false, nombre: 'Montón de hojas', precio: 60, ancho: 2, fondo: 1, piezas: [
+    [0.85, 0.3, 0.6, -0.08, 0.08, 0, 0xd9822b, 'esfera'],
+    [0.55, 0.24, 0.42, 0.12, 0.14, 0.06, 0xc0504d, 'esfera'],
+    [0.45, 0.2, 0.36, -0.24, 0.16, -0.06, 0xe8b23a, 'esfera'],
+    [0.12, 0.012, 0.07, 0.3, 0.006, 0.16, 0xd9822b, 'esfera', { ry: 0.7 }],
+    [0.1, 0.012, 0.06, -0.38, 0.006, 0.18, 0xe8b23a, 'esfera', { ry: -0.4 }],
+    [0.1, 0.012, 0.06, 0.2, 0.006, -0.18, 0xc0504d, 'esfera', { ry: 1.4 }],
+    [0.035, 0.7, 0.035, 0.3, 0.3, -0.14, 0xa8794f, 'cil', { rz: -1.0 }],
+    [0.04, 0.03, 0.26, 0.02, 0.06, -0.14, 0x5a5a5a],
+    [0.012, 0.08, 0.012, 0.0, 0.03, -0.23, 0x5a5a5a, 'cil'],
+    [0.012, 0.08, 0.012, 0.0, 0.03, -0.17, 0x5a5a5a, 'cil'],
+    [0.012, 0.08, 0.012, 0.0, 0.03, -0.11, 0x5a5a5a, 'cil'],
+    [0.012, 0.08, 0.012, 0.0, 0.03, -0.05, 0x5a5a5a, 'cil']
   ]},
   { id: 'trineo', categoria: 'temporada', temporada: 'invierno', enTienda: false, nombre: 'Trineo de madera', precio: 140, ancho: 2, fondo: 1, piezas: [
-    [0.8, 0.05, 0.36, 0, 0.22, 0, 0xc0504d],
-    [0.9, 0.03, 0.03, 0, 0.04, -0.16, 0x3d3d3d],
-    [0.9, 0.03, 0.03, 0, 0.04, 0.16, 0x3d3d3d],
-    [0.03, 0.18, 0.03, -0.3, 0.13, -0.16, 0x3d3d3d],
-    [0.03, 0.18, 0.03, 0.3, 0.13, -0.16, 0x3d3d3d],
-    [0.03, 0.18, 0.03, -0.3, 0.13, 0.16, 0x3d3d3d],
-    [0.03, 0.18, 0.03, 0.3, 0.13, 0.16, 0x3d3d3d],
-    [0.3, 0.1, 0.3, 0.15, 0.3, 0, 0xf2efe9, 'esfera']
+    [0.82, 0.04, 0.12, -0.02, 0.24, -0.12, 0xb5524a, 'redonda'],
+    [0.82, 0.04, 0.12, -0.02, 0.24, 0.0, 0xc0604d, 'redonda'],
+    [0.82, 0.04, 0.12, -0.02, 0.24, 0.12, 0xb5524a, 'redonda'],
+    [0.86, 0.025, 0.025, -0.04, 0.03, -0.17, 0x3d3d3d, { metal: 0.5 }],
+    [0.86, 0.025, 0.025, -0.04, 0.03, 0.17, 0x3d3d3d, { metal: 0.5 }],
+    [0.2, 0.2, 0.15, 0.39, 0.13, -0.17, 0x3d3d3d, 'toro', { arco: PI, rz: -PI / 2, tubo: 0.07, metal: 0.5 }],
+    [0.2, 0.2, 0.15, 0.39, 0.13, 0.17, 0x3d3d3d, 'toro', { arco: PI, rz: -PI / 2, tubo: 0.07, metal: 0.5 }],
+    [0.03, 0.2, 0.03, -0.32, 0.13, -0.15, 0x8a5a3c, 'cil'],
+    [0.03, 0.2, 0.03, 0.22, 0.13, -0.15, 0x8a5a3c, 'cil'],
+    [0.03, 0.2, 0.03, -0.32, 0.13, 0.15, 0x8a5a3c, 'cil'],
+    [0.03, 0.2, 0.03, 0.22, 0.13, 0.15, 0x8a5a3c, 'cil'],
+    [0.36, 0.05, 0.36, -0.12, 0.28, 0, 0xf2efe9, 'redonda', { radio: 0.45 }],
+    [0.36, 0.012, 0.06, -0.12, 0.31, 0.0, 0xe05050],
+    [0.2, 0.14, 0.16, 0.18, 0.33, 0.0, 0x5a9fd6, 'redonda'],
+    [0.21, 0.02, 0.04, 0.18, 0.4, 0.0, 0xf2d06b],
+    [0.04, 0.02, 0.17, 0.18, 0.4, 0.0, 0xf2d06b]
   ]},
   { id: 'chocolate', categoria: 'temporada', temporada: 'invierno', enTienda: false, nombre: 'Chocolate con churros', precio: 60, ancho: 1, fondo: 1, piezas: [
-    [0.26, 0.02, 0.26, 0, 0.01, 0, 0xf2efe9, 'cil'],
-    [0.11, 0.12, 0.11, -0.04, 0.08, 0, 0xc0504d, 'cil'],
-    [0.1, 0.01, 0.1, -0.04, 0.14, 0, 0x5a341d, 'cil'],
-    [0.025, 0.2, 0.025, 0.08, 0.03, 0.02, 0xd9a55a, 'cil', { rz: PI / 2, ry: 0.4 }],
-    [0.025, 0.2, 0.025, 0.08, 0.05, -0.04, 0xd9a55a, 'cil', { rz: PI / 2, ry: -0.3 }]
+    [0.32, 0.02, 0.32, 0, 0.01, 0, 0xfaf1e2, 'cil'],
+    [0.12, 0.13, 0.12, -0.06, 0.085, 0, 0xc0504d, 'cil', { arriba: 1.08 }],
+    [0.11, 0.01, 0.11, -0.06, 0.15, 0, 0x4a2414, 'cil', { rugosidad: 0.3 }],
+    [0.07, 0.08, 0.25, 0.0, 0.09, 0, 0xc0504d, 'toro', { arco: PI, rz: -PI / 2, tubo: 0.14 }],
+    [0.04, 0.03, 0.04, -0.05, 0.16, 0.01, 0xffffff, 'esfera'],
+    [0.035, 0.2, 0.035, 0.08, 0.035, 0.05, 0xd9a55a, 'redonda', { rz: PI / 2, ry: 0.4, radio: 0.45 }],
+    [0.035, 0.2, 0.035, 0.1, 0.035, -0.02, 0xcf9a4e, 'redonda', { rz: PI / 2, ry: 0.1, radio: 0.45 }],
+    [0.035, 0.2, 0.035, 0.07, 0.065, 0.01, 0xd9a55a, 'redonda', { rz: PI / 2, ry: 0.25, radio: 0.45 }],
+    [0.2, 0.005, 0.1, 0.08, 0.072, 0.01, 0xfffbf2, { ry: 0.25, transparente: 0.5 }]
   ]},
+  { id: 'mantas', categoria: 'temporada', temporada: 'invierno', enTienda: false, nombre: 'Cesta de mantas', precio: 100, ancho: 1, fondo: 1, piezas: [
+    [0.4, 0.3, 0.4, 0, 0.15, 0, 0xc49a5e, 'cil', { arriba: 1.12, rugosidad: 0.95 }],
+    [0.46, 0.46, 0.6, 0, 0.3, 0, 0x8a6a40, 'toro', { rx: PI / 2, tubo: 0.05 }],
+    [0.38, 0.12, 0.3, 0, 0.34, 0.0, 0xc0504d, 'redonda', { rz: 0.15, radio: 0.45 }],
+    [0.38, 0.012, 0.3, 0, 0.36, 0.0, 0xfaf1e2, { rz: 0.15 }],
+    [0.36, 0.11, 0.28, 0.03, 0.44, -0.02, 0x6b8fb3, 'redonda', { rz: -0.1, radio: 0.45 }],
+    [0.36, 0.012, 0.28, 0.03, 0.455, -0.02, 0xfaf1e2, { rz: -0.1 }],
+    [0.14, 0.4, 0.04, 0.2, 0.25, 0.12, 0xc0504d, 'redonda', { rz: -0.2, radio: 0.45 }],
+    [0.06, 0.04, 0.05, 0.2, 0.06, 0.13, 0xfaf1e2, 'esfera'],
+    [0.06, 0.04, 0.05, 0.24, 0.06, 0.12, 0xfaf1e2, 'esfera']
+  ]},
+
   { id: 'coche', categoria: 'muebles', nombre: 'Coche', precio: 3000, ancho: 4, fondo: 8, piezas: [
     [1.7, 0.55, 3.8, 0, 0.45, 0, 0xe05050, { rugosidad: 0.3 }],
     [1.5, 0.5, 1.9, 0, 0.95, -0.2, 0xe05050, { rugosidad: 0.3 }],
@@ -1264,7 +1382,7 @@ const ESCALA_VISUAL = {
 };
 for (const d of CATALOGO) if (ESCALA_VISUAL[d.id]) d.escala = ESCALA_VISUAL[d.id];
 
-export const NOVEDADES = ['coche', 'banco-trabajo', 'mostrador-tienda', 'encimera', 'isla', 'microondas', 'cafetera', 'especiero', 'frutero', 'banera', 'lavabo', 'inodoro', 'toallero', 'alfombra-bano', 'pecera', 'jaula', 'torre-gato', 'tulipanes', 'cometa', 'ventilador', 'flotador', 'castanas', 'paraguero', 'trineo', 'chocolate', 'cama-doble', 'sofa-dos', 'butaca', 'mesa-centro', 'libreria', 'taburete', 'recibidor', 'perchero', 'monstera', 'bonsai', 'tocadiscos', 'lampara-arco', 'reloj-pie', 'neon-corazon', 'consola', 'hamaca', 'gnomo', 'bici', 'jacuzzi'];
+export const NOVEDADES = ['coche', 'banco-trabajo', 'mostrador-tienda', 'encimera', 'isla', 'microondas', 'cafetera', 'especiero', 'frutero', 'banera', 'lavabo', 'inodoro', 'toallero', 'alfombra-bano', 'pecera', 'jaula', 'torre-gato', 'tulipanes', 'cometa', 'ventilador', 'flotador', 'castanas', 'paraguero', 'trineo', 'chocolate', 'regadera', 'tumbona-playa', 'hojas', 'mantas', 'muneco-nieve', 'cama-doble', 'sofa-dos', 'butaca', 'mesa-centro', 'libreria', 'taburete', 'recibidor', 'perchero', 'monstera', 'bonsai', 'tocadiscos', 'lampara-arco', 'reloj-pie', 'neon-corazon', 'consola', 'hamaca', 'gnomo', 'bici', 'jacuzzi'];
 for (const d of CATALOGO) if (NOVEDADES.includes(d.id)) d.nuevo = true;
 
 encarecer(CATALOGO);
