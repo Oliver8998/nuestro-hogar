@@ -508,6 +508,9 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
     a.mejor = a.mejor || {};
     for (const i of [0, 1]) a.mejor[i] = Math.max(a.mejor[i] || 0, (arcadeLocal.mejor || {})[i] || 0);
   }
+  if (JSON.stringify(estado.preguntas || null) !== JSON.stringify(datos.estado.preguntas || null) || JSON.stringify(estado.arcade || null) !== JSON.stringify(datos.estado.arcade || null)) {
+    setTimeout(() => { if (sync && sync.activo) { sync.marcarCambio(); guardar(); } }, 500);
+  }
   migrarTam(estado, datos.estado.tamV);
   const visitaAhora = estado.visita ? `${estado.visita.quien}-${estado.visita.ev}` : null;
   if (visitaAhora !== visitaAntes) setTimeout(() => (visitaAhora && !inicial ? vida.visitaRemota() : vida.quitarVisitante()), 0);

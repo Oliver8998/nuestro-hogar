@@ -949,3 +949,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 ## Repetir trabajo = mitad de paga (v149)
 - trabajos.trabajar: si el id ya está en `datos().hoy`, factor 0.5 (sin propina de perfecto) y aviso «Trabajo repetido hoy: se paga la mitad». La oferta muestra 🔁 y la paga a la mitad.
 - duo.js: igual para el trabajo de 2 repetido (se multiplica con el 0.3 a partir de la 4.ª partida a dúo).
+
+## Pregunta del día: reenviar lo fusionado (v150)
+- Bug de v145: aplicarRemoto fusionaba las respuestas pero `sync.aplicando` bloquea marcarCambio, así que el resultado fusionado nunca volvía al otro móvil. Ahora, si `preguntas` o `arcade` quedan distintos de lo recibido, se marca cambio 0,5 s después (ya fuera de aplicando). No hay rebote: el otro recibe lo mismo que tiene y no reenvía.
