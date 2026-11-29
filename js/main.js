@@ -474,6 +474,7 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
   const animoAntes = otroYo !== null && estado.animo && estado.animo[otroYo] ? estado.animo[otroYo].t : 0;
   const actividadAntes = (estado.actividad || []).length ? estado.actividad[estado.actividad.length - 1].t : 0;
   const visitaAntes = estado.visita ? `${estado.visita.quien}-${estado.visita.ev}` : null;
+  const decorAntes = JSON.stringify(estado.decor || null);
   const baseAntes = baseSync;
   const locales = conflicto && baseAntes ? { monedas: estado.monedas - baseAntes.monedas, tickets: (estado.tickets || 0) - baseAntes.tickets, inv: inventario.serializar() } : null;
   const mios = {};
@@ -510,7 +511,8 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
   if (tamHab()[0] !== sala.ancho() || tamHab()[1] !== sala.fondo()) aplicarTam();
   const cambios = sincronizarMuebles(habR ? habR.muebles : (datos.muebles || []));
   if (habR && (estado.habActual || 0) !== 0) sala.pintarParedes(habR.paredes, enPiso() ? null : CASAS[nivelCasa()].pared);
-  if (nivelAntes !== nivelCasa()) aplicarEstiloCasa();
+  const decorCambio = JSON.stringify(estado.decor || null) !== decorAntes;
+  if (nivelAntes !== nivelCasa() || decorCambio) aplicarEstiloCasa();
   inventario.cargar(datos.inventario);
   if (locales) {
     estado.monedas = Math.max(0, estado.monedas + locales.monedas);
@@ -540,6 +542,7 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
   refrescarHud();
   guardar();
   baseSync = basePara(datos);
+  if (!inicial && decorCambio && !cambios.length && otroYo !== null) ui.avisoSuave(`🛠️ ${pareja.otro()} ha hecho una reforma`);
   if (!inicial && cambios.length) {
     const c = cambios[cambios.length - 1];
     const verbo = { mover: 'ha movido', poner: 'ha puesto', quitar: 'ha quitado' }[c.tipo];
@@ -3683,7 +3686,7 @@ function colocarMenu(dt) {
   ui.posicionarMenu(s.x, s.y);
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.__h = { hacerObra, ambienteObj: ambiente, inventario, minijuegos, encargos, THREE, sala, paredObjs, interacciones, controles, guia, telefono, entregas, trabajos, estado, gestor, mascotas, casa2, mascotas2, social, sorpresas, controles, sala, opcionesMueble, opcionesMascota, sync, lofi, mas, ui, aplicarEstiloCasa, acogedor, pintarChipsVida, experiencia, suciedad, vida, inmobiliaria: () => inmobiliaria, registrar, abrirObras, refrescarHud, inicio, camaraIso, duo, album, usos, renderer, escena, guardar, sueno, juegos, edificio };
+if (new URLSearchParams(location.search).has('debug')) window.__h = { hacerObra, ambienteObj: ambiente, inventario, minijuegos, encargos, THREE, sala, paredObjs, interacciones, controles, guia, telefono, entregas, trabajos, estado, gestor, mascotas, casa2, mascotas2, social, sorpresas, controles, sala, opcionesMueble, opcionesMascota, sync, lofi, mas, ui, aplicarEstiloCasa, acogedor, pintarChipsVida, experiencia, suciedad, vida, inmobiliaria: () => inmobiliaria, registrar, abrirObras, refrescarHud, inicio, camaraIso, duo, album, usos, renderer, escena, guardar, sueno, juegos, edificio, aplicarRemoto, instantanea };
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(reloj.getDelta(), 0.1);

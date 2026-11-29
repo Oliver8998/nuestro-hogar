@@ -908,3 +908,7 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - balance.js: MULT_PRECIO 3.6→3.1 (tienda ~14% más barata), MULT_OBRAS 1.2→1.05, MULT_GANANCIA 0.5→0.6 (premios de álbum, colecciones, duo, etc. +20%).
 - trabajos.js: pago de trabajos ×1.6 (antes ×1.3).
 - ruleta.js tam: nada 14→10, perder 7 (antes 10), raro 11, épico 8, legendario 4, ticket 5, 60 monedas 10.
+
+## Reformas sincronizadas (v140)
+- aplicarRemoto copiaba `estado.decor` pero solo repintaba la casa si cambiaba el nivel: ahora compara decor antes/después y llama a aplicarEstiloCasa (+ aviso suave "X ha hecho una reforma").
+- __h (debug) expone aplicarRemoto e instantanea para pruebas.
