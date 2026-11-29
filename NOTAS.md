@@ -894,3 +894,12 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Con la app abierta pero en segundo plano, si el dron llega, sale un aviso local (`avisos.avisoLocal`).
 - La primera vez al día que se pide algo sin avisos activados, sale un diálogo para activarlos (en iPhone sin instalar, explica cómo instalar).
 - Estado al 29-nov: solo `yo=1` (iPhone de la pareja) tenía suscripción, el móvil de Oliver no. Falta que Oliver ejecute el SQL y despliegue la función (el modo automático no dejó hacer cambios de esquema y cron en producción sin su permiso).
+
+## Chat de pareja (v137)
+- js/chat.js: tocar la píldora de la pareja abre el chat. Mensajes por broadcast (`chat`) + tabla mensajes (tipo chat) para el historial (sync.historialChat, últimos 120) + push a la pareja.
+- Guardado local en 'hogar-chat' {lista, leido}; globo 💬 con no leídos en la píldora; fila de emojis rápidos; mensajes solo-emoji se ven grandes.
+
+## Menos suciedad, más vecinos (v138)
+- suciedad.js: polvo cada 420s (máx 3), telaraña 1080 (2), hormigas 1500 (1), mancha 960 (2); TOPE_SUCIEDAD 4.
+- vida.js revisarVisita: visitas entre 9 y 23 h, mínimo 1,5 h entre visitas (antes 5 h).
+- encargos.js: próximo encargo en 45 min–2 h (antes 2–5 h), hasta 3 activos.

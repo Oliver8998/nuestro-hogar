@@ -39,6 +39,7 @@ import { Trabajos } from './trabajos.js';
 import { activarTraduccion, idioma } from './i18n.js';
 import { Guia } from './guia.js';
 import * as avisos from './avisos.js';
+import { Chat } from './chat.js';
 import { Telefono } from './telefono.js';
 import { Interacciones } from './interacciones.js';
 import { ObjetosPared } from './paredObjs.js';
@@ -396,12 +397,14 @@ function basePara(d) {
 }
 
 let presencia = { t: 0, act: '' };
+let chat = null;
 let tPresencia = 99;
 let miActividad = '';
 
 function actividadActual() {
   if (document.hidden) return 'fuera';
   if (enMenu()) return '🏠 En el menú';
+  if (chat && chat.abierto()) return '💬 Chateando contigo';
   const j = document.getElementById('juego');
   if (j && j.classList.contains('abierto')) {
     const titulo = (j.querySelector('.jg-titulo') || {}).textContent || '';
@@ -446,7 +449,8 @@ function pintarPresencia() {
   const nombre = nombres[1 - sync.yo] || 'Tu pareja';
   const conectada = presencia.act && presencia.act !== 'fuera' && Date.now() - presencia.t < 25000;
   const texto = conectada ? presencia.act : 'Desconectad@';
-  const html = `<i class="${conectada ? 'on' : ''}"></i><span><b>${escaparHtml(nombre)}</b><small>${escaparHtml(texto)}</small></span>`;
+  const sinLeer = chat ? chat.noLeidos() : 0;
+  const html = `<i class="${conectada ? 'on' : ''}"></i><span><b>${escaparHtml(nombre)}</b><small>${escaparHtml(texto)}</small></span><em class="pp-chat">💬${sinLeer ? `<u>${sinLeer}</u>` : ''}</em>`;
   if (el.dataset.html !== html) {
     el.dataset.html = html;
     el.innerHTML = html;
@@ -2499,12 +2503,14 @@ sync = new Sync({
   enviado: d => { baseSync = basePara(d); entregas.marcarVistos(d.pedidos); },
   aplicar: (datos, conflicto) => aplicarRemoto(datos, conflicto),
   mensaje: m => {
+    if (m.tipo === 'chat' && chat) chat.recibir(m.datos);
     if (m.tipo === 'reaccion' && m.datos && Date.now() - Date.parse(m.creado) < 60000) mostrarReaccion(m.datos.emoji, m.datos.de);
     if (m.tipo === 'buenasnoches' && m.datos && Date.now() - Date.parse(m.creado) < 600000) pareja2.recibirBuenasNoches(m.datos.de);
     if (m.tipo === 'visita' && social) social.recibir(m);
     if (m.tipo === 'duo' && m.datos && Date.now() - Date.parse(m.creado) < 90000 && duo) duo.recibir(m.datos);
   },
   directo: (evento, datos) => {
+    if (evento === 'chat' && chat) chat.recibir(datos);
     if (evento === 'duo' && duo) duo.recibir(datos);
     if (evento === 'reaccion') mostrarReaccion(datos.emoji, datos.de);
     if (evento === 'toque') marcaToque(datos.x, datos.z, datos.de);
@@ -3777,3 +3783,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && sync && sync.activo && sync.enDirecto) sync.emitir('estoy', { act: 'fuera' });
   if (!document.hidden) tPresencia = 99;
 });
+
+chat = new Chat({ sync, ui, sonido, estado, alCambiar: () => pintarPresencia() });
+document.getElementById('pill-pareja').addEventListener('click', () => { sonido.tocar(); chat.abrir(); });
+setTimeout(() => sync && sync.activo && chat.sincronizar(), 6000);

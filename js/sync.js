@@ -225,6 +225,15 @@ export class Sync {
     }
   }
 
+  async historialChat() {
+    if (!this.activo) return [];
+    try {
+      return (await pedir(`mensajes?hogar=eq.${this.codigo}&tipo=eq.chat&order=creado.desc&limit=120&select=datos,creado`)) || [];
+    } catch (e) {
+      return [];
+    }
+  }
+
   async verCasa(codigo) {
     const filas = await pedir(`hogares?id=eq.${encodeURIComponent(codigo)}&select=datos`);
     return filas && filas[0] ? filas[0].datos : null;

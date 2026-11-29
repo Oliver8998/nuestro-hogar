@@ -4,16 +4,16 @@ import { crearPersonaje, animarPersonaje } from './personajes.js';
 import { liberar, modeloSuelto } from './modelos.js';
 
 export const TIPOS = {
-  polvo: { nombre: 'Polvo', producto: 'atrapapolvo', descripcion: 'Bolas de polvo rodando por el suelo. ¡Achís!', cada: 180, max: 6, peso: 6, robot: true },
-  telarana: { nombre: 'Telaraña', producto: 'plumero', descripcion: 'Una araña se ha puesto muy cómoda en la esquina.', cada: 480, max: 4, peso: 8 },
-  bichos: { nombre: 'Hormigas', producto: 'insecticida', descripcion: 'Una fila de hormigas buscando migas.', cada: 600, max: 2, peso: 12 },
-  barro: { nombre: 'Mancha pegajosa', producto: 'limpiador', descripcion: 'Algo se ha derramado y el suelo se pega.', cada: 420, max: 3, peso: 10, robot: true },
+  polvo: { nombre: 'Polvo', producto: 'atrapapolvo', descripcion: 'Bolas de polvo rodando por el suelo. ¡Achís!', cada: 420, max: 3, peso: 6, robot: true },
+  telarana: { nombre: 'Telaraña', producto: 'plumero', descripcion: 'Una araña se ha puesto muy cómoda en la esquina.', cada: 1080, max: 2, peso: 8 },
+  bichos: { nombre: 'Hormigas', producto: 'insecticida', descripcion: 'Una fila de hormigas buscando migas.', cada: 1500, max: 1, peso: 12 },
+  barro: { nombre: 'Mancha pegajosa', producto: 'limpiador', descripcion: 'Algo se ha derramado y el suelo se pega.', cada: 960, max: 2, peso: 10, robot: true },
   caca: { nombre: 'Caca', producto: 'bolsitas', descripcion: 'Alguien no ha llegado a tiempo…', peso: 15 },
   pis: { nombre: 'Pis', producto: 'limpiador', descripcion: 'Un charquito sospechoso… ¡alguien no ha aguantado!', peso: 8, robot: true }
 };
 
 const AL_ARENERO = ['gato', 'conejo', 'koala'];
-const TOPE_SUCIEDAD = 7;
+const TOPE_SUCIEDAD = 4;
 const limpiaTipo = (material, tipo) => material.limpia === tipo || (material.limpia === 'barro' && tipo === 'pis');
 const AL_JARDIN = ['perro', 'pato', 'pinguino', 'zorro'];
 

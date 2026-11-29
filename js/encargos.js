@@ -8,7 +8,7 @@ import { JUEGOS_FAVOR4 } from './juegos3.js';
 const JUEGOS_FAVOR = { ...JF1, ...JUEGOS_FAVOR2, ...JUEGOS_FAVOR3, ...JUEGOS_FAVOR4 };
 
 const HORA = 3600000;
-const MAX_ACTIVOS = 2;
+const MAX_ACTIVOS = 3;
 
 export const CLIENTES = {
   mama: { nombre: 'Mamá', icono: '👵', personaje: 'mama', confianza: 60 },
@@ -147,7 +147,7 @@ export class Encargos {
     if (!this.ctx.puedeLlamar()) return;
     if (d.activos.length >= MAX_ACTIVOS || ahora < (d.proximo || 0)) return;
     const e = this.crear();
-    d.proximo = ahora + (2 + Math.random() * 3) * HORA;
+    d.proximo = ahora + (0.75 + Math.random() * 1.25) * HORA;
     if (!e) return;
     this.anunciar(e);
     this.ctx.guardar();
