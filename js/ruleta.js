@@ -6,15 +6,15 @@ export const ICONO_RULETA = '<svg class="ico-ruleta" viewBox="0 0 64 64" aria-hi
 
 export const SEGMENTOS = [
   { tipo: 'monedas', cantidad: 20, tam: 12, color: '#f2c75c' },
-  { tipo: 'item', rareza: 'raro', tam: 9, color: '#7fb2ec' },
-  { tipo: 'nada', tam: 14, color: '#9c8f86' },
+  { tipo: 'item', rareza: 'raro', tam: 11, color: '#7fb2ec' },
+  { tipo: 'nada', tam: 10, color: '#9c8f86' },
   { tipo: 'item', rareza: 'comun', tam: 13, color: '#8fcfa6' },
-  { tipo: 'ticket', cantidad: 1, tam: 4, color: '#f08aa4' },
-  { tipo: 'monedas', cantidad: 60, tam: 8, color: '#f0a64a' },
-  { tipo: 'perder', cantidad: 100, tam: 10, color: '#e0604f' },
-  { tipo: 'item', rareza: 'epico', tam: 6, color: '#b07ee0' },
+  { tipo: 'ticket', cantidad: 1, tam: 5, color: '#f08aa4' },
+  { tipo: 'monedas', cantidad: 60, tam: 10, color: '#f0a64a' },
+  { tipo: 'perder', cantidad: 100, tam: 7, color: '#e0604f' },
+  { tipo: 'item', rareza: 'epico', tam: 8, color: '#b07ee0' },
   { tipo: 'monedas', cantidad: 10, tam: 11, color: '#e8d49a' },
-  { tipo: 'item', rareza: 'legendario', tam: 3, color: '#ffb52e' }
+  { tipo: 'item', rareza: 'legendario', tam: 4, color: '#ffb52e' }
 ];
 
 const TOTAL_TAM = SEGMENTOS.reduce((s, x) => s + x.tam, 0);

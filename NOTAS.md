@@ -903,3 +903,8 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - suciedad.js: polvo cada 420s (máx 3), telaraña 1080 (2), hormigas 1500 (1), mancha 960 (2); TOPE_SUCIEDAD 4.
 - vida.js revisarVisita: visitas entre 9 y 23 h, mínimo 1,5 h entre visitas (antes 5 h).
 - encargos.js: próximo encargo en 45 min–2 h (antes 2–5 h), hasta 3 activos.
+
+## Más barato, mejor ruleta, más sueldo (v139)
+- balance.js: MULT_PRECIO 3.6→3.1 (tienda ~14% más barata), MULT_OBRAS 1.2→1.05, MULT_GANANCIA 0.5→0.6 (premios de álbum, colecciones, duo, etc. +20%).
+- trabajos.js: pago de trabajos ×1.6 (antes ×1.3).
+- ruleta.js tam: nada 14→10, perder 7 (antes 10), raro 11, épico 8, legendario 4, ticket 5, 60 monedas 10.
