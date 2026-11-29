@@ -4,16 +4,16 @@ import { crearPersonaje, animarPersonaje } from './personajes.js';
 import { liberar, modeloSuelto } from './modelos.js';
 
 export const TIPOS = {
-  polvo: { nombre: 'Polvo', producto: 'atrapapolvo', descripcion: 'Bolas de polvo rodando por el suelo. ¡Achís!', cada: 420, max: 3, peso: 6, robot: true },
-  telarana: { nombre: 'Telaraña', producto: 'plumero', descripcion: 'Una araña se ha puesto muy cómoda en la esquina.', cada: 1080, max: 2, peso: 8 },
-  bichos: { nombre: 'Hormigas', producto: 'insecticida', descripcion: 'Una fila de hormigas buscando migas.', cada: 1500, max: 1, peso: 12 },
-  barro: { nombre: 'Mancha pegajosa', producto: 'limpiador', descripcion: 'Algo se ha derramado y el suelo se pega.', cada: 960, max: 2, peso: 10, robot: true },
+  polvo: { nombre: 'Polvo', producto: 'atrapapolvo', descripcion: 'Bolas de polvo rodando por el suelo. ¡Achís!', cada: 1080, max: 2, peso: 6, robot: true },
+  telarana: { nombre: 'Telaraña', producto: 'plumero', descripcion: 'Una araña se ha puesto muy cómoda en la esquina.', cada: 2700, max: 1, peso: 8 },
+  bichos: { nombre: 'Hormigas', producto: 'insecticida', descripcion: 'Una fila de hormigas buscando migas.', cada: 3600, max: 1, peso: 12 },
+  barro: { nombre: 'Mancha pegajosa', producto: 'limpiador', descripcion: 'Algo se ha derramado y el suelo se pega.', cada: 2400, max: 1, peso: 10, robot: true },
   caca: { nombre: 'Caca', producto: 'bolsitas', descripcion: 'Alguien no ha llegado a tiempo…', peso: 15 },
   pis: { nombre: 'Pis', producto: 'limpiador', descripcion: 'Un charquito sospechoso… ¡alguien no ha aguantado!', peso: 8, robot: true }
 };
 
 const AL_ARENERO = ['gato', 'conejo', 'koala'];
-const TOPE_SUCIEDAD = 4;
+const TOPE_SUCIEDAD = 3;
 const limpiaTipo = (material, tipo) => material.limpia === tipo || (material.limpia === 'barro' && tipo === 'pis');
 const AL_JARDIN = ['perro', 'pato', 'pinguino', 'zorro'];
 
@@ -255,7 +255,7 @@ export class Suciedad {
       this.tiempos[tipo] = (this.tiempos[tipo] || 0) + s;
       while (this.tiempos[tipo] >= info.cada) {
         this.tiempos[tipo] -= info.cada;
-        if (this.cuenta(tipo) < info.max && nuevos < 3 && this.lista.length < TOPE_SUCIEDAD) {
+        if (this.cuenta(tipo) < info.max && nuevos < 2 && this.lista.length < TOPE_SUCIEDAD) {
           this.anadir(tipo, null, false);
           nuevos++;
         }
@@ -264,7 +264,7 @@ export class Suciedad {
     if (s > 600) {
       for (const m of this.mascotas.lista) {
         if (this.lista.length >= TOPE_SUCIEDAD) break;
-        const n = Math.min(1, Math.floor(s / 1800));
+        const n = Math.min(1, Math.floor(s / 3600));
         for (let k = 0; k < n; k++) this.hacerCaca(m, true);
         if (n) this.hacerPis(m, true);
       }
@@ -433,13 +433,13 @@ export class Suciedad {
     if (trampa) for (const d of this.lista.filter(x => x.tipo === 'bichos')) this.limpiar(d, 'trampa');
 
     for (const m of this.genera === false ? [] : this.mascotas.lista) {
-      if (m.tCaca === undefined) m.tCaca = 300 + Math.random() * 300;
-      if (m.tPis === undefined) m.tPis = 200 + Math.random() * 300;
+      if (m.tCaca === undefined) m.tCaca = 900 + Math.random() * 600;
+      if (m.tPis === undefined) m.tPis = 700 + Math.random() * 600;
       if (m.estado === 'dormir') continue;
       m.tCaca -= dt;
       m.tPis -= dt;
-      if (m.tCaca <= 0) m.tCaca = this.hacerCaca(m) ? 360 + Math.random() * 360 : 15;
-      else if (m.tPis <= 0 && !m.e.ave) m.tPis = this.hacerPis(m) ? 280 + Math.random() * 360 : 15;
+      if (m.tCaca <= 0) m.tCaca = this.hacerCaca(m) ? 1200 + Math.random() * 900 : 15;
+      else if (m.tPis <= 0 && !m.e.ave) m.tPis = this.hacerPis(m) ? 900 + Math.random() * 900 : 15;
     }
 
     for (const obj of [...this.escena.children]) {

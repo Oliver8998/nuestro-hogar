@@ -952,3 +952,7 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## Pregunta del día: reenviar lo fusionado (v150)
 - Bug de v145: aplicarRemoto fusionaba las respuestas pero `sync.aplicando` bloquea marcarCambio, así que el resultado fusionado nunca volvía al otro móvil. Ahora, si `preguntas` o `arcade` quedan distintos de lo recibido, se marca cambio 0,5 s después (ya fuera de aplicando). No hay rebote: el otro recibe lo mismo que tiene y no reenvía.
+
+## Aún menos suciedad (v151)
+- suciedad.js: polvo cada 1080 s (máx 2), telaraña 2700 (1), hormigas 3600 (1), mancha 2400 (1); TOPE_SUCIEDAD 3; al volver como mucho 2 nuevas.
+- Mascotas: caca cada 20–35 min (antes 6–12), pis cada 15–30 min (antes 5–11); fuera del juego, 1 caca/pis por mascota a partir de 1 h (antes 30 min).
