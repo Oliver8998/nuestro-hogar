@@ -304,10 +304,13 @@ const USOS_PLANTA = [
   ['Biblioteca', '📚'], ['Cuarto de invitados', '🛋️'], ['Vestidor', '👗'], ['Taller', '🛠️'], ['Sala de cine', '🎬'], ['Invernadero', '🪴']
 ];
 const ORDEN_PLANTAS = [4, 5, 2, 6, 1, 7, 0];
+const PLANTA_AZOTEA = 8;
+const PRECIO_AZOTEA = 9000;
+const USOS_BAJO = [['Garaje', '🚗'], ['Tienda propia', '🏪']];
 
 function iconoHab(nombre) {
-  const u = USOS_PLANTA.find(x => nombre && nombre.startsWith(x[0]));
-  return u ? u[1] : nombre === 'Salón' ? '🛋️' : '🚪';
+  const u = [...USOS_PLANTA, ...USOS_BAJO].find(x => nombre && nombre.startsWith(x[0]));
+  return u ? u[1] : nombre === 'Salón' ? '🛋️' : nombre === 'Azotea' ? '🌇' : '🚪';
 }
 
 function asegurarPlantas(e = estado) {
@@ -327,24 +330,44 @@ function plantaDe(i, e = estado) {
   if (i === INV) return PLANTA_SALON;
   if (i === 0) return PLANTA_SALON;
   const nombre = habsCasa(e)[i];
+  if (nombre === 'Azotea') return PLANTA_AZOTEA;
   if (!nombre || EXTERIORES[nombre]) return PLANTA_SALON;
   const p = e.plantas ? e.plantas[nombre] : undefined;
   return p === undefined ? PLANTA_SALON : p;
 }
 
+function tienePlanta(i) {
+  if (i === 0) return true;
+  const nombre = habsCasa()[i];
+  if (nombre === 'Azotea') return true;
+  return !!(nombre && !EXTERIORES[nombre] && estado.plantas && estado.plantas[nombre] !== undefined);
+}
+
 function nombrePlanta(n) {
-  return n === 0 ? 'Bajo' : `${n}ª`;
+  return n === 0 ? 'Bajo' : n === PLANTA_AZOTEA ? 'Azotea' : `${n}ª`;
 }
 
 function infoPlantas() {
   const info = {};
   const habs = habsCasa();
   habs.forEach((h, i) => {
-    if (EXTERIORES[h]) return;
-    if (i !== 0 && (!estado.plantas || estado.plantas[h] === undefined)) return;
-    info[plantaDe(i)] = `${iconoHab(h)} ${nombrePlanta(plantaDe(i))} · ${h}`;
+    if (EXTERIORES[h] && h !== 'Azotea') return;
+    if (i !== 0 && h !== 'Azotea' && (!estado.plantas || estado.plantas[h] === undefined)) return;
+    info[plantaDe(i)] = h === 'Azotea' ? '🌇 Azotea' : `${iconoHab(h)} ${nombrePlanta(plantaDe(i))} · ${h}`;
   });
   return info;
+}
+
+function mueblesPlantas() {
+  const res = {};
+  const actual = estado.habActual || 0;
+  habsCasa().forEach((h, i) => {
+    if (i === actual || EXTERIORES[h]) return;
+    if (i !== 0 && (!estado.plantas || estado.plantas[h] === undefined)) return;
+    const d = habDe(i);
+    res[plantaDe(i)] = ((d && d.muebles) || []).map(m => ({ id: m.id, x0: m.x0, z0: m.z0, rot: m.rot || 0, base: m.base || 0, color: m.color ?? null }));
+  });
+  return res;
 }
 
 let animarPlanta = false;
@@ -375,7 +398,7 @@ function aplicarTam() {
   sala.ponerPatio(patio ? patio.tipo : null, E, patio ? patio.fondo : 0);
   gestor.ajustarTam(ancho, fondo, E, patio ? patio.fondo : 0);
   camaraIso.ajustar(ancho, fondo, E, patio ? patio.fondo : 0);
-  edificio.ponerPlanta(visitando ? PLANTA_SALON : plantaDe(estado.habActual || 0), visitando ? {} : infoPlantas(), animarPlanta);
+  edificio.ponerPlanta(visitando ? PLANTA_SALON : plantaDe(estado.habActual || 0), visitando ? {} : infoPlantas(), animarPlanta, visitando || enPiso() ? {} : mueblesPlantas());
   animarPlanta = false;
   edificio.construir(ancho, fondo, E);
   edificio.raiz.position.x = 0;
@@ -489,7 +512,7 @@ function actividadActual() {
   if (!document.getElementById('barra').classList.contains('cerrado')) return '🛋️ Decorando';
   if (document.getElementById('dialogo').classList.contains('abierto')) return '💬 Leyendo un mensaje';
   const nh = habsCasa()[estado.habActual || 0];
-  return estado.habActual === INV ? '🔑 En el piso de inversión' : `${iconoHab(nh)} En ${nh === 'Salón' ? 'el salón' : nh ? nh.toLowerCase() : 'casa'} · ${nombrePlanta(plantaDe(estado.habActual || 0))}`;
+  return estado.habActual === INV ? '🔑 En el piso de inversión' : `${iconoHab(nh)} En ${nh === 'Salón' ? 'el salón' : nh ? nh.toLowerCase() : 'casa'}${tienePlanta(estado.habActual || 0) ? ` · ${nombrePlanta(plantaDe(estado.habActual || 0))}` : ''}`;
 }
 
 function revisarPresencia(dt) {
@@ -1862,7 +1885,7 @@ function aplicarEstiloCasa() {
   const pill = document.getElementById('pill-hab');
   pill.classList.toggle('oculto', habsCasa().length < 2 && !estado.inversion && nivelCasa() < 1);
   const nh = habsCasa()[hab] || 'Salón';
-  pill.textContent = enPiso() ? `${nombreHab(INV)} ▾` : EXTERIORES[nh] ? `🌳 ${nh} ▾` : `🛗 ${nombrePlanta(plantaDe(hab))} · ${nh} ▾`;
+  pill.textContent = enPiso() ? `${nombreHab(INV)} ▾` : nh === 'Azotea' ? '🛗 🌇 Azotea ▾' : EXTERIORES[nh] ? `🌳 ${nh} ▾` : !tienePlanta(hab) ? `${iconoHab(nh)} ${nh} ▾` : `🛗 ${nombrePlanta(plantaDe(hab))} · ${nh} ▾`;
   if (casa2) {
     casa2.aplicar();
     mas.cuadros.terminar(false);
@@ -1933,10 +1956,22 @@ function comprarPlanta(n) {
   if (visitando) return;
   const precio = precioPlanta();
   const habs = habsCasa();
-  const libres = USOS_PLANTA.filter(([nombre]) => !habs.includes(nombre));
+  if (n === PLANTA_AZOTEA) {
+    ui.dialogo({
+      titulo: '🌇 La azotea',
+      texto: `Todo el tejado para vosotros: una terraza enorme al aire libre encima del edificio, para piscina, barbacoa y tumbonas. Cuesta 🪙 ${PRECIO_AZOTEA}.`,
+      botones: [
+        { texto: `Comprar · 🪙 ${PRECIO_AZOTEA}`, tipo: 'primario', accion: () => setTimeout(() => confirmarPlanta(n, 'Azotea', PRECIO_AZOTEA), 200) },
+        { texto: 'Ahora no', tipo: 'secundario' }
+      ]
+    });
+    return;
+  }
+  const opciones = n === 0 ? [...USOS_BAJO, ...USOS_PLANTA] : USOS_PLANTA;
+  const libres = opciones.filter(([nombre]) => !habs.includes(nombre));
   ui.dialogo({
-    titulo: `🔑 La ${nombrePlanta(n)} planta`,
-    texto: `Cuesta 🪙 ${precio}. Empieza pequeñita (5×5) y luego la podéis ampliar. ¿Para qué la queréis?`,
+    titulo: n === 0 ? '🔑 El bajo' : `🔑 La ${nombrePlanta(n)} planta`,
+    texto: `Cuesta 🪙 ${precio}. Empieza pequeñita (5×5) y luego la podéis ampliar. ¿Para qué la queréis?${n === 0 ? ' Al estar a pie de calle, también puede ser garaje o vuestra propia tienda.' : ''}`,
     botones: [
       ...libres.map(([nombre, icono]) => ({ texto: `${icono} ${nombre}`, tipo: 'primario', accion: () => setTimeout(() => confirmarPlanta(n, nombre, precio), 200) })),
       { texto: 'Ahora no', tipo: 'secundario' }
@@ -1952,26 +1987,28 @@ function confirmarPlanta(n, nombre, precio) {
     return;
   }
   asegurarPlantas();
-  if (Object.values(estado.plantas).includes(n) || n === PLANTA_SALON) return;
+  if (n === PLANTA_AZOTEA ? habsCasa().includes('Azotea') : (Object.values(estado.plantas).includes(n) || n === PLANTA_SALON || habsCasa().includes(nombre))) return;
   estado.habs = todasHabitaciones();
   estado.monedas -= precio;
   pista('🔑', `Planta ${nombrePlanta(n)}: ${nombre}`);
   if (!estado.ampliaciones) estado.ampliaciones = [];
   if (!habsCasa().includes(nombre)) estado.ampliaciones.push(nombre);
-  estado.plantas[nombre] = n;
-  if (!estado.tamPlantas) estado.tamPlantas = {};
-  estado.tamPlantas[nombre] = 0;
-  estado.comprasPlantas = (estado.comprasPlantas || 0) + 1;
+  if (n !== PLANTA_AZOTEA) {
+    estado.plantas[nombre] = n;
+    if (!estado.tamPlantas) estado.tamPlantas = {};
+    estado.tamPlantas[nombre] = 0;
+    estado.comprasPlantas = (estado.comprasPlantas || 0) + 1;
+  }
   estado.habs = todasHabitaciones();
   registrar('obra');
   if (experiencia) experiencia.ganar(80);
-  pareja.recordar(null, iconoHab(nombre), `Compramos la ${nombrePlanta(n)} planta para ${nombre.toLowerCase()}`);
+  pareja.recordar(null, iconoHab(nombre), n === PLANTA_AZOTEA ? 'Compramos la azotea del edificio' : `Compramos la ${nombrePlanta(n)} planta para ${nombre.toLowerCase()}`);
   sonido.premio();
   guardar();
   refrescarHud();
   const i = habsCasa().indexOf(nombre);
   if (i >= 0) setTimeout(() => cambiarHabitacion(i), 250);
-  setTimeout(() => ui.aviso(`🎉 ¡La ${nombrePlanta(n)} planta es vuestra! ${iconoHab(nombre)} ${nombre}`), 1400);
+  setTimeout(() => ui.aviso(n === PLANTA_AZOTEA ? '🎉 ¡La azotea es vuestra! 🌇' : `🎉 ¡La ${nombrePlanta(n)} planta es vuestra! ${iconoHab(nombre)} ${nombre}`), 1400);
 }
 
 function ampliarPlanta(i) {
@@ -2016,6 +2053,9 @@ function abrirHabitaciones() {
   });
   const precio = precioPlanta();
   const filas = [];
+  const iAzotea = habs.indexOf('Azotea');
+  if (iAzotea >= 0) filas.push(`<button class="asc-planta mia${iAzotea === actual ? ' aqui' : ''}" data-i="${iAzotea}"><em>🌇</em><span>🌇 Azotea</span><small>${iAzotea === actual ? '📍 Estáis aquí' : 'Al aire libre'}</small></button>`);
+  else filas.push(`<button class="asc-planta libre" data-n="${PLANTA_AZOTEA}"><em>🌇</em><span>🔑 Azotea</span><small>🪙 ${PRECIO_AZOTEA}</small></button>`);
   for (let n = TECHO_EDIFICIO; n >= 0; n--) {
     const i = porPlanta[n];
     if (i !== undefined) {
@@ -2025,7 +2065,7 @@ function abrirHabitaciones() {
       filas.push(`<button class="asc-planta libre" data-n="${n}"><em>${nombrePlanta(n)}</em><span>🔑 Se vende</span><small>🪙 ${precio}</small></button>`);
     }
   }
-  const otras = habs.map((h, i) => ({ h, i })).filter(({ h, i }) => i !== 0 && (EXTERIORES[h] || !estado.plantas || estado.plantas[h] === undefined));
+  const otras = habs.map((h, i) => ({ h, i })).filter(({ h, i }) => i !== 0 && h !== 'Azotea' && (EXTERIORES[h] || !estado.plantas || estado.plantas[h] === undefined));
   const extra = [
     ...otras.map(({ h, i }) => `<button class="asc-extra" data-i="${i}">${i === actual ? '📍 ' : ''}${EXTERIORES[h] ? '🌳' : iconoHab(h)} ${h}</button>`),
     ...(estado.inversion ? [`<button class="asc-extra" data-i="${INV}">${actual === INV ? '📍 ' : ''}${nombreHab(INV)}</button>`] : [])
@@ -3989,7 +4029,7 @@ function colocarMenu(dt) {
   ui.posicionarMenu(s.x, s.y);
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.__h = { hacerObra, ambienteObj: ambiente, inventario, minijuegos, encargos, THREE, sala, paredObjs, interacciones, controles, guia, telefono, entregas, trabajos, estado, gestor, mascotas, casa2, mascotas2, social, sorpresas, controles, sala, opcionesMueble, opcionesMascota, sync, lofi, mas, ui, aplicarEstiloCasa, acogedor, pintarChipsVida, experiencia, suciedad, vida, inmobiliaria: () => inmobiliaria, registrar, abrirObras, refrescarHud, inicio, camaraIso, duo, album, usos, renderer, escena, guardar, sueno, juegos, edificio, aplicarRemoto, instantanea };
+if (new URLSearchParams(location.search).has('debug')) window.__h = { hacerObra, ambienteObj: ambiente, inventario, minijuegos, encargos, THREE, sala, paredObjs, interacciones, controles, guia, telefono, entregas, trabajos, estado, gestor, mascotas, casa2, mascotas2, social, sorpresas, controles, sala, opcionesMueble, opcionesMascota, sync, lofi, mas, ui, aplicarEstiloCasa, acogedor, pintarChipsVida, experiencia, suciedad, vida, inmobiliaria: () => inmobiliaria, registrar, abrirObras, refrescarHud, inicio, camaraIso, duo, album, usos, renderer, escena, guardar, sueno, juegos, edificio, aplicarRemoto, instantanea, arcade };
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(reloj.getDelta(), 0.1);

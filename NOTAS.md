@@ -981,3 +981,11 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Tamaño: `TAM_PLANTA` 5×5, 6×6, 7×7, 8×8 (`tamPlantas[nombre]`; sin dato = 6×6 como antes). «📐 Ampliar» en el ascensor: 2500 / 4500 / 7000.
 - edificio.js: `ponerPlanta(p, info, animar)`; `construir` mete `planta` e info en la clave, hace `p-1` pisos de vecinos debajo (bajo oculto si p = 0) y desplaza la raíz `offY = -(p-3)·PISO`; al cambiar de planta la raíz se desliza (`offYVis`) con un fundido «🛗 ▲ 5ª · Cocina» (`efectoAscensor`). `construirTorre`: plantas de encima hasta la 7ª con pretil de azotea y carteles (vuestras: icono y nombre; libres: «🔑 SE VENDE»), visibles solo en «Ver desde la calle» (`verTorre`).
 - Presencia: «🍳 En cocina · 5ª».
+
+## Azotea, bajo y vuestras plantas vistas desde fuera (v157)
+- Azotea: EXTERIORES['Azotea'] (tipo terraza) en la planta 8 (`PLANTA_AZOTEA`), 9000 fijas y sin contar en `comprasPlantas`; sale arriba del todo en el ascensor. Desbloquea los muebles de exterior.
+- Bajo: además de los usos normales ofrece Garaje y Tienda propia (`USOS_BAJO`). Muebles nuevos: coche (🚗 Dar una vuelta), banco de trabajo (🔨 Chapuzas) y mostrador de tienda (🏪 Abrir la tienda: 30–69 🪙 una vez al día, `estado.tiendaPropia`).
+- Debajo de la planta actual: solo las 2 plantas más cercanas son pisos con interior (pisosVecinos); el resto es un bloque de fachada. Si una de esas 2 es vuestra, se ve con VUESTROS muebles (`mueblesPlantas()` → niveles `{ y, propios }`; sin vecinos asomándose).
+- `tienePlanta(i)`: habitaciones que no caben en el edificio (más de 7) salen sin «3ª» en la pastilla y van en «Otros sitios».
+- Casas (nivel 3–4, tipo casa): las plantas funcionan igual pero sin torre en la vista de calle.
+- __h.arcade para pruebas. Pruebas: /tmp/rep r80 (plantas), r82 (partidas antiguas), r83 (estaciones, 44 objetos nuevos y sus acciones, tienda, arcade, trabajos, fotos, visitas), r84 (chat, reclamos y café con pareja simulada), r85 (precios).

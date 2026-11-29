@@ -1018,7 +1018,44 @@ export const CATALOGO = [
     [0.1, 0.01, 0.1, -0.04, 0.14, 0, 0x5a341d, 'cil'],
     [0.025, 0.2, 0.025, 0.08, 0.03, 0.02, 0xd9a55a, 'cil', { rz: PI / 2, ry: 0.4 }],
     [0.025, 0.2, 0.025, 0.08, 0.05, -0.04, 0xd9a55a, 'cil', { rz: PI / 2, ry: -0.3 }]
-  ]}
+  ]},
+  { id: 'coche', categoria: 'muebles', nombre: 'Coche', precio: 3000, ancho: 4, fondo: 8, piezas: [
+    [1.7, 0.55, 3.8, 0, 0.45, 0, 0xe05050, { rugosidad: 0.3 }],
+    [1.5, 0.5, 1.9, 0, 0.95, -0.2, 0xe05050, { rugosidad: 0.3 }],
+    [1.42, 0.42, 1.96, 0, 0.97, -0.2, 0x9fc6dc, { transparente: 0.7, rugosidad: 0.05 }],
+    [0.62, 0.25, 0.62, -0.82, 0.31, 1.2, 0x222222, 'cil', { rz: PI / 2 }],
+    [0.62, 0.25, 0.62, 0.82, 0.31, 1.2, 0x222222, 'cil', { rz: PI / 2 }],
+    [0.62, 0.25, 0.62, -0.82, 0.31, -1.2, 0x222222, 'cil', { rz: PI / 2 }],
+    [0.62, 0.25, 0.62, 0.82, 0.31, -1.2, 0x222222, 'cil', { rz: PI / 2 }],
+    [0.28, 0.14, 0.04, -0.55, 0.55, 1.9, 0xfff3c4, { brillo: true }],
+    [0.28, 0.14, 0.04, 0.55, 0.55, 1.9, 0xfff3c4, { brillo: true }],
+    [0.28, 0.1, 0.04, -0.6, 0.55, -1.91, 0xc02020, { brillo: true }],
+    [0.28, 0.1, 0.04, 0.6, 0.55, -1.91, 0xc02020, { brillo: true }]
+  ], colores: { grupos: [[0, 1]], paleta: [[0xe05050], [0x5a9fd6], [0xf2efe9], [0x3d3d3d], [0xf2d06b], [0x6cc08a]] }},
+
+  { id: 'banco-trabajo', categoria: 'muebles', nombre: 'Banco de trabajo', precio: 280, ancho: 3, fondo: 1, soporte: 0.92, piezas: [
+    [1.4, 0.08, 0.5, 0, 0.88, 0, 0xc49a6c],
+    [0.08, 0.84, 0.08, -0.65, 0.42, -0.2, 0x6a4a3a],
+    [0.08, 0.84, 0.08, 0.65, 0.42, -0.2, 0x6a4a3a],
+    [0.08, 0.84, 0.08, -0.65, 0.42, 0.2, 0x6a4a3a],
+    [0.08, 0.84, 0.08, 0.65, 0.42, 0.2, 0x6a4a3a],
+    [1.3, 0.04, 0.44, 0, 0.3, 0, 0x6a4a3a],
+    [1.4, 0.7, 0.03, 0, 1.3, -0.24, 0x8a6a4a],
+    [0.04, 0.3, 0.04, -0.4, 1.3, -0.2, 0x9a9a9a, { rz: 0.5 }],
+    [0.25, 0.04, 0.04, -0.1, 1.35, -0.2, 0xe05050],
+    [0.05, 0.25, 0.05, 0.3, 1.3, -0.2, 0xf2d06b, 'cil'],
+    [0.3, 0.14, 0.18, 0.4, 0.99, 0.05, 0xe05050]
+  ]},
+
+  { id: 'mostrador-tienda', categoria: 'muebles', nombre: 'Mostrador de tienda', precio: 350, ancho: 3, fondo: 1, soporte: 0.95, piezas: [
+    [1.4, 0.9, 0.5, 0, 0.45, 0, 0xf2efe9],
+    [1.46, 0.05, 0.56, 0, 0.925, 0, 0xc49a6c],
+    [1.4, 0.2, 0.02, 0, 0.6, 0.26, 0x6cc08a],
+    [0.3, 0.2, 0.24, 0.45, 1.05, 0, 0x3d3d3d],
+    [0.24, 0.12, 0.02, 0.45, 1.12, 0.12, 0x9fdcb0, { brillo: true }],
+    [0.16, 0.2, 0.16, -0.4, 1.05, 0, 0xf2d06b, 'cil'],
+    [0.1, 0.1, 0.1, -0.15, 1.0, 0.05, 0xe05050, 'esfera']
+  ], colores: { grupos: [[2]], paleta: [[0x6cc08a], [0xe05050], [0x5a9fd6], [0xf2d06b]] }}
 ];
 
 function pintura(id, nombre, color) {
@@ -1207,7 +1244,10 @@ const USOS = {
   pecera: 'Los peces nadan solos, ni hay que limpiarla',
   jaula: 'Un pajarito que canta por las mañanas',
   'torre-gato': 'Los gatos trepan, rascan y se echan la siesta arriba',
-  ventilador: 'Encendedlo en verano para estar fresquitos'
+  ventilador: 'Encendedlo en verano para estar fresquitos',
+  coche: 'Para el garaje: dad una vuelta por la ciudad',
+  'banco-trabajo': 'Para el taller: arreglad y fabricad cosas',
+  'mostrador-tienda': 'Para vuestra tienda del bajo'
 };
 const PLANTAS_USO = ['planta', 'cactus', 'jarron', 'cerezo', 'rosas', 'maceta-grande', 'monstera', 'bonsai', 'tulipanes'];
 for (const d of CATALOGO) {
@@ -1224,7 +1264,7 @@ const ESCALA_VISUAL = {
 };
 for (const d of CATALOGO) if (ESCALA_VISUAL[d.id]) d.escala = ESCALA_VISUAL[d.id];
 
-export const NOVEDADES = ['encimera', 'isla', 'microondas', 'cafetera', 'especiero', 'frutero', 'banera', 'lavabo', 'inodoro', 'toallero', 'alfombra-bano', 'pecera', 'jaula', 'torre-gato', 'tulipanes', 'cometa', 'ventilador', 'flotador', 'castanas', 'paraguero', 'trineo', 'chocolate', 'cama-doble', 'sofa-dos', 'butaca', 'mesa-centro', 'libreria', 'taburete', 'recibidor', 'perchero', 'monstera', 'bonsai', 'tocadiscos', 'lampara-arco', 'reloj-pie', 'neon-corazon', 'consola', 'hamaca', 'gnomo', 'bici', 'jacuzzi'];
+export const NOVEDADES = ['coche', 'banco-trabajo', 'mostrador-tienda', 'encimera', 'isla', 'microondas', 'cafetera', 'especiero', 'frutero', 'banera', 'lavabo', 'inodoro', 'toallero', 'alfombra-bano', 'pecera', 'jaula', 'torre-gato', 'tulipanes', 'cometa', 'ventilador', 'flotador', 'castanas', 'paraguero', 'trineo', 'chocolate', 'cama-doble', 'sofa-dos', 'butaca', 'mesa-centro', 'libreria', 'taburete', 'recibidor', 'perchero', 'monstera', 'bonsai', 'tocadiscos', 'lampara-arco', 'reloj-pie', 'neon-corazon', 'consola', 'hamaca', 'gnomo', 'bici', 'jacuzzi'];
 for (const d of CATALOGO) if (NOVEDADES.includes(d.id)) d.nuevo = true;
 
 encarecer(CATALOGO);

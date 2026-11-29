@@ -38,7 +38,8 @@ export const OBRAS = [
 export const EXTERIORES = {
   Terraza: { tipo: 'terraza', suelo: [0xc9b8a2, 0xbfae98, 0xd2c1ab, 0xb8a790] },
   'Jardín': { tipo: 'jardin', suelo: [0x7cb35a, 0x74ab52, 0x84bb62, 0x6ea34c] },
-  'Jardín grande': { tipo: 'jardin', suelo: [0x7cb35a, 0x74ab52, 0x84bb62, 0x6ea34c] }
+  'Jardín grande': { tipo: 'jardin', suelo: [0x7cb35a, 0x74ab52, 0x84bb62, 0x6ea34c] },
+  Azotea: { tipo: 'terraza', suelo: [0xd8cfc2, 0xcfc5b6, 0xe0d8cb, 0xc8bcab] }
 };
 
 export const COLECCIONES = [

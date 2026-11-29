@@ -107,7 +107,9 @@ export class PisosVecinos {
     const W = ancho + GROSOR * 2 + 0.2;
     const D = fondo + GROSOR * 2 + 0.2;
     const cornisa = mat(0xe8e1d6);
-    niveles.forEach((y, k) => {
+    niveles.forEach((nivel, k) => {
+      const y = typeof nivel === 'number' ? nivel : nivel.y;
+      const propios = typeof nivel === 'number' ? null : nivel.propios;
       const dec = DECORADOS[(k + Math.floor(ancho * 7 + fondo * 3)) % DECORADOS.length];
       const g = new THREE.Group();
       g.position.y = y;
@@ -324,7 +326,29 @@ export class PisosVecinos {
       const muebles = new THREE.Group();
       g.add(muebles);
       const sitio = {};
-      for (const [id, donde, extra] of dec.muebles) {
+      if (propios) {
+        for (const p of propios) {
+          const def = infoItem(p.id);
+          if (!def || !def.piezas) continue;
+          const rot = p.rot || 0;
+          const [w, d] = rot % 2 === 0 ? [def.ancho, def.fondo] : [def.fondo, def.ancho];
+          const x = (p.x0 + w / 2) * 0.5;
+          const z = (p.z0 + d / 2) * 0.5;
+          if (Math.abs(x) + w * 0.25 > ancho / 2 + 0.01 || Math.abs(z) + d * 0.25 > fondo / 2 + 0.01) continue;
+          let piezas = def.piezas;
+          if (def.colores && p.color !== null && p.color !== undefined) {
+            const tonos = def.colores.paleta[p.color % def.colores.paleta.length] || [];
+            piezas = piezas.map(pz => pz.slice());
+            def.colores.grupos.forEach((grupo, gi) => { if (tonos[gi] !== undefined) for (const idx of grupo) if (piezas[idx]) piezas[idx][6] = tonos[gi]; });
+          }
+          const { grupo } = construirPiezas(piezas, { sombras: false, id: p.id });
+          grupo.scale.setScalar(def.escala || 1);
+          grupo.position.set(x, p.base || 0, z);
+          grupo.rotation.y = rot * Math.PI / 2;
+          muebles.add(grupo);
+        }
+      }
+      for (const [id, donde, extra] of propios ? [] : dec.muebles) {
         const def = infoItem(id);
         if (!def || !def.piezas) continue;
         const { grupo } = construirPiezas(def.piezas, { sombras: false, id });
@@ -366,7 +390,7 @@ export class PisosVecinos {
       fusionar(muebles);
       aCapa(g);
       this.raiz.add(g);
-      this.pisos.push({ g, ventanas, matPared, matSuelo, sitio, y, encendido: Math.random() < 0.93, gente: [] });
+      this.pisos.push({ g, ventanas, matPared, matSuelo, sitio, y, encendido: Math.random() < 0.93, gente: [], propio: !!propios });
     });
   }
 
@@ -483,8 +507,9 @@ export class PisosVecinos {
   }
 
   empezarEvento() {
-    if (!this.pisos.length) return;
-    const piso = this.pisos[Math.floor(Math.random() * this.pisos.length)];
+    const ajenos = this.pisos.filter(p => !p.propio);
+    if (!ajenos.length) return;
+    const piso = ajenos[Math.floor(Math.random() * ajenos.length)];
     const visibles = piso.ventanas.filter(v => v.n.x * this.camDir.x + v.n.z * this.camDir.z > 0.15);
     if (!visibles.length) {
       this.tEvento = 3;

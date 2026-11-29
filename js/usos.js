@@ -393,6 +393,32 @@ export class Usos {
       this.ctx.particulaEn(m, '🎵', 3);
       ui.aviso('🐦 ¡Pío, pío! Hoy está contentísimo');
     } });
+    if (def.id === 'coche') ops.push({ icono: '🚗', texto: 'Dar una vuelta', accion: () => {
+      sonido.tono(110, 0, 0.6, { tipo: 'sawtooth', hasta: 180, volumen: 0.04 });
+      sonido.tono(523, 0.7, 0.12, { tipo: 'square', volumen: 0.04 });
+      sonido.tono(523, 0.85, 0.12, { tipo: 'square', volumen: 0.04 });
+      this.ctx.particulaEn(m, '💨', 4);
+      ui.aviso(['🚗 Vuelta por la ciudad con la música a tope', '🚗 Habéis ido a ver el atardecer al mirador', '🚗 Paseo hasta la playa y vuelta'][Math.floor(Math.random() * 3)]);
+      this.ctx.registrar('relax');
+    } });
+    if (def.id === 'banco-trabajo') ops.push({ icono: '🔨', texto: 'Hacer chapuzas', accion: () => {
+      [0, 0.25, 0.5].forEach(t => sonido.tono(180, t, 0.05, { tipo: 'square', volumen: 0.06 }));
+      this.ctx.particulaEn(m, '🔧', 3);
+      ui.aviso(['🔨 Habéis arreglado la silla que cojeaba', '🪚 Una estantería nueva hecha a mano', '🔧 Bici a punto y cadena engrasada'][Math.floor(Math.random() * 3)]);
+      this.ctx.registrar('relax');
+    } });
+    if (def.id === 'mostrador-tienda') ops.push({ icono: '🏪', texto: 'Abrir la tienda', accion: () => {
+      const hoy = new Date().toDateString();
+      if (this.estado.tiendaPropia === hoy) { ui.aviso('🏪 Hoy ya habéis abierto la tienda. ¡Mañana más!', true); return; }
+      this.estado.tiendaPropia = hoy;
+      const g = 30 + Math.floor(Math.random() * 40);
+      this.estado.monedas += g;
+      sonido.premio();
+      this.ctx.particulaEn(m, '🪙', 5);
+      ui.aviso(`🏪 ¡Buen día de ventas! +${g} 🪙`);
+      this.ctx.refrescarHud && this.ctx.refrescarHud();
+      this.ctx.guardar && this.ctx.guardar();
+    } });
     if (def.id === 'consola' && this.ctx.abrirArcade) ops.push({ icono: '🎮', texto: 'Jugar', accion: () => this.ctx.abrirArcade() });
     if (def.id === 'reloj-pie') ops.push({ icono: '🕰️', texto: 'La hora', accion: () => { const d = new Date(); const h = d.getHours() % 12 || 12; for (let i = 0; i < Math.min(h, 6); i++) sonido.tono(392, i * 0.55, 0.5, { tipo: 'sine', volumen: 0.06 }); ui.aviso(`🕰️ ¡Dong! Son las ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`); } });
     if (def.id === 'butaca') ops.push({ icono: '📖', texto: 'Leer', accion: () => { this.ctx.particulaEn(m, '📖', 2); sonido.mascota(); ui.aviso(['📖 Un capítulo más y ya…', '📚 Qué bien se lee aquí con una mantita', '☕ Lectura y cafecito: plan perfecto'][Math.floor(Math.random() * 3)]); this.ctx.registrar('relax'); } });

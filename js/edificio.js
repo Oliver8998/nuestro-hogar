@@ -349,7 +349,7 @@ export class Edificio {
   }
 
   construir(ancho, fondo, extraX = 0) {
-    const clave = `${ancho}x${fondo}+${extraX}@${this.planta}:${JSON.stringify(this.infoPlantas)}`;
+    const clave = `${ancho}x${fondo}+${extraX}@${this.planta}:${JSON.stringify(this.infoPlantas)}:${this.firmaMuebles || ''}`;
     if (this.medidas === clave) return;
     this.medidas = clave;
     this.extraX = extraX;
@@ -369,8 +369,18 @@ export class Edificio {
     const p = this.planta;
     this.bloque.visible = p >= 1;
     const niveles = [];
-    for (let j = p - 1; j >= 1; j--) niveles.push(CALLE_Y + j * PISO + 0.5);
+    const desde = Math.max(1, p - 2);
+    for (let j = p - 1; j >= desde; j--) {
+      const propios = this.mueblesPlantas && this.mueblesPlantas[j];
+      niveles.push(propios ? { y: CALLE_Y + j * PISO + 0.5, propios } : CALLE_Y + j * PISO + 0.5);
+    }
     this.pisosV.construir(ancho, fondo, niveles);
+    if (desde > 1) {
+      const y0 = CALLE_Y + PISO;
+      const y1 = CALLE_Y + desde * PISO;
+      this.bloque.add(new THREE.Mesh(caja(-W / 2, W / 2, y0, y1, -D / 2, D / 2), [this.estilos[1], this.estilos[1], this.matTecho, this.matTecho, this.estilos[1], this.estilos[1]]));
+      for (let k = 2; k <= desde; k++) this.bloque.add(new THREE.Mesh(caja(-W / 2 - 0.1, W / 2 + 0.1, CALLE_Y + k * PISO - 0.12, CALLE_Y + k * PISO, -D / 2 - 0.1, D / 2 + 0.1), this.matCornisa));
+    }
     this.offY = -(p - ABAJO) * PISO;
     if (!this.animar) this.offYVis = this.offY;
     this.animar = false;
@@ -952,15 +962,17 @@ export class Edificio {
     this.raiz.add(this.torre);
   }
 
-  ponerPlanta(p, info, animar = false) {
+  ponerPlanta(p, info, animar = false, muebles = null) {
     if (p !== this.planta) this.animar = animar;
     this.planta = p;
     this.infoPlantas = info || {};
+    this.mueblesPlantas = muebles || {};
+    this.firmaMuebles = JSON.stringify(Object.entries(this.mueblesPlantas).filter(([k]) => Number(k) < p && Number(k) >= p - 2).map(([k, l]) => [k, l.length, l.map(m => m.id + m.x0 + m.z0 + (m.rot || 0) + (m.color ?? '')).join()]));
   }
 
   verTorre(si) {
     this.torreVisible = !!si;
-    if (this.torre) this.torre.visible = this.torreVisible;
+    if (this.torre) this.torre.visible = this.torreVisible && this.tipo !== 'jardin' && this.tipo !== 'casa';
   }
 
   ponerTipo(tipo) {
@@ -972,8 +984,9 @@ export class Edificio {
     if (!this.bloque) return;
     const jardin = this.tipo === 'jardin' || this.tipo === 'casa';
     this.raiz.position.y = jardin ? ABAJO * PISO : this.offYVis;
-    this.bloque.visible = !jardin;
+    this.bloque.visible = !jardin && this.planta >= 1;
     this.pisosV.raiz.visible = !jardin;
+    if (this.torre) this.torre.visible = this.torreVisible && !jardin;
   }
 
   ponerEstacion(e) {
