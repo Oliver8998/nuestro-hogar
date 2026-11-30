@@ -377,7 +377,61 @@ export async function cargarMascotasKenney(especies) {
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
   const loader = new GLTFLoader();
   const ids = [...new Set(Object.values(especies).map(e => e.kenney).filter(Boolean))];
-  await Promise.all(ids.map(id => loader.loadAsync(`./assets/kenney/mascotas/${id}.glb?v=1`).then(g => KENNEY.set(id, g)).catch(() => {})));
+  const glbs = [...new Set(Object.values(especies).map(e => e.glb).filter(Boolean))];
+  const utils = glbs.length ? await import('three/addons/utils/SkeletonUtils.js') : null;
+  if (utils) clonarSkin = utils.clone;
+  await Promise.all([
+    ...ids.map(id => loader.loadAsync(`./assets/kenney/mascotas/${id}.glb?v=1`).then(g => KENNEY.set(id, g)).catch(() => {})),
+    ...glbs.map(r => loader.loadAsync(`${r}?v=1`).then(g => PROPIOS.set(r, g)).catch(() => {}))
+  ]);
+}
+
+const PROPIOS = new Map();
+let clonarSkin = null;
+
+function modeloPropio(e) {
+  const g = PROPIOS.get(e.glb);
+  if (!g || !clonarSkin) return null;
+  const raiz = new THREE.Group();
+  const cuerpo = new THREE.Group();
+  raiz.add(cuerpo);
+  const escena = clonarSkin(g.scene);
+  escena.traverse(o => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = false;
+      o.frustumCulled = false;
+      o.geometry.userData.compartida = true;
+    }
+  });
+  const caja = new THREE.Box3().setFromObject(g.scene);
+  const alto = Math.max(0.01, caja.max.y - caja.min.y);
+  escena.scale.setScalar((e.alto || 0.42) / alto / 1.5);
+  escena.position.y = -caja.min.y * escena.scale.y;
+  if (e.giro) escena.rotation.y = e.giro;
+  cuerpo.add(escena);
+  const mixer = new THREE.AnimationMixer(escena);
+  const acciones = {};
+  const clip = n => g.animations.find(a => a.name === n);
+  const usar = (clave, nombre, velocidad = 1) => {
+    const c = clip(nombre);
+    if (!c) return;
+    const a = mixer.clipAction(c.clone());
+    a.timeScale = velocidad;
+    acciones[clave] = a;
+  };
+  const m = e.clips || {};
+  for (const [clave, [nombre, vel]] of Object.entries(m)) usar(clave, nombre, vel);
+  const huesos = {};
+  for (const n of e.huesos || []) {
+    const o = escena.getObjectByName(n);
+    if (o) huesos[n] = o;
+  }
+  const partes = { raiz, cuerpoGrupo: cuerpo, patas: [], ojos: [], alas: [], orejas: [], cola: null, colaPunta: null, cabeza: null, boca: null, lengua: null, mixer, acciones, clip: null, kenney: true, propio: true, nodos: {}, huesos };
+  ponerClip(partes, 'idle0', 0);
+  mixer.update(0.01);
+  raiz.scale.setScalar(e.tam * 1.5);
+  return partes;
 }
 
 export function ponerClip(p, nombre, fundido = 0.25) {
@@ -425,6 +479,10 @@ function modeloKenney(e) {
 
 export function crearModeloMascota(especie, ESPECIES) {
   const e = ESPECIES[especie];
+  if (e.glb) {
+    const k = modeloPropio(e);
+    if (k) return k;
+  }
   if (e.kenney) {
     const k = modeloKenney(e);
     if (k) return k;

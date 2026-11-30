@@ -1030,3 +1030,8 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## v162
 - Iconos nuevos (/tmp/ico/hacer.py los genera con PIL): icon-192/512 (casita con corazón sobre degradado melocotón-rosa), maskable-192/512 (con margen, purpose maskable en el manifest), apple-180, favicon-32 y badge-96 (silueta blanca sobre transparente). Las notificaciones usan badge-96 → en Android ya no sale el cuadrado blanco en la barra.
+
+## v163
+- Gato propio hecho con Meshy: assets/gato/gato.glb (15k tris, 43 huesos, clips Walking, Running, cat_idle, cat_idle1, cat_idle2). Optimizado con /tmp/gato/opt.py (texturas a 1024 JPG, fuera metallic-roughness → 4 MB). Originales de Meshy en Documents\nuestro-hogar\assets\gato\meshy\ (solo en el PC, no en git).
+- ESPECIES.gato lleva `glb`, `alto`, `giro: π/4` (el modelo viene girado 45°), `crece: 7` días, `huesos` y `clips` (clave del juego → [clip, velocidad]). modeloMascota.modeloPropio clona con SkeletonUtils; si el GLB falla se usa el Kenney de antes.
+- Crecer: crecimiento() = 0.5 + 0.5·madurez (madurez = edad/crece) y la cabeza se escala ×(1 + 0.4·(1−madurez)) tras el mixer → bebé pequeño y cabezón. Quieto alterna idle0/1/2 cada 5–12 s.

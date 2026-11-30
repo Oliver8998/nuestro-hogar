@@ -10,7 +10,7 @@ export const ESPECIES = {
   conejo: { nombre: 'Conejo', kenney: 'animal-bunny', precio: 180, texto: 'Tranquilo y suave como una nube', color: 0xf2ede6, secundario: 0xf6c9d0, orejas: 'largas', cola: 'bola', tam: 0.85, velocidad: 0.6, salta: true, dientes: true, bigotes: true, pies: 0.12, salto: 0.45 },
   pato: { nombre: 'Pollito', kenney: 'animal-chick', precio: 160, texto: 'Pequeñito, amarillo y muy curioso', ave: true, color: 0xf7d84a, secundario: 0xf7d84a, pico: 0xf08c2a, tam: 0.8, velocidad: 0.5, salto: 0.5, aletea: true },
   cerdito: { nombre: 'Cerdito', kenney: 'animal-pig', precio: 200, texto: 'Glotón, rosita y muy cariñoso', color: 0xf4a6b8, secundario: 0xf8c8d4, orejas: 'redondas', cola: 'corta', tam: 0.95, velocidad: 0.5, salto: 0.4 },
-  gato: { nombre: 'Gato', kenney: 'animal-cat', precio: 250, texto: 'Independiente y mimoso a ratos', color: 0xf0a860, secundario: 0xfff3e0, orejas: 'punta', cola: 'larga', tam: 1, velocidad: 0.7, gato: true, rayas: true, calcetines: 0xfff3e0, salto: 0.85 },
+  gato: { nombre: 'Gato', kenney: 'animal-cat', glb: './assets/gato/gato.glb', alto: 0.4, giro: Math.PI / 4, crece: 7, huesos: ['head', 'neck2'], clips: { idle0: ['cat_idle', 1], idle1: ['cat_idle1', 1], idle2: ['cat_idle2', 1], walk: ['Walking', 1], run: ['Running', 1], eat: ['cat_idle2', 1.2], dance: ['cat_idle1', 1.4], static: ['cat_idle', 0.35], 'gesture-positive': ['cat_idle1', 1.2], 'gesture-negative': ['cat_idle2', 0.8] }, precio: 250, texto: 'Peludito y achuchable. Llega siendo un bebé y va creciendo', color: 0xf0a860, secundario: 0xfff3e0, orejas: 'punta', cola: 'larga', tam: 1, velocidad: 0.7, gato: true, rayas: true, calcetines: 0xfff3e0, salto: 0.85 },
   koala: { nombre: 'Koala', kenney: 'animal-koala', precio: 300, texto: 'Dormilón y abrazable', color: 0x9a9aa6, secundario: 0xe0e0e6, orejas: 'redondas', cola: null, tam: 0.95, velocidad: 0.4, salto: 0.6 },
   perro: { nombre: 'Perro', kenney: 'animal-dog', precio: 350, texto: 'Leal, juguetón y siempre contento', color: 0xc9925a, secundario: 0xf5e6d0, orejas: 'caidas', cola: 'corta', tam: 1.15, velocidad: 0.85, perro: true, hocico: 'largo', parche: true, salto: 0.55, levantaPata: true },
   loro: { nombre: 'Loro', kenney: 'animal-parrot', precio: 380, texto: 'Repite todo lo que oye por casa', ave: true, loro: true, color: 0x4caf50, secundario: 0xf2d06b, pico: 0x3d3d3d, tam: 0.85, velocidad: 0.5, salto: 1.9, vuela: true },
@@ -254,7 +254,12 @@ class Mascota {
   }
 
   crecimiento() {
+    if (this.e && this.e.crece && this.partes && this.partes.propio) return 0.5 + 0.5 * this.madurez();
     return 0.7 + 0.3 * Math.min(1, this.edadDias() / 4);
+  }
+
+  madurez() {
+    return Math.min(1, this.edadDias() / ((this.e && this.e.crece) || 4));
   }
 
   ponerAccesorio(id) {
@@ -1429,10 +1434,21 @@ export class GestorMascotas {
       if (est === 'saltar' || est === 'caca' || est === 'pis' || est === 'agacharse') clip = vuelo ? 'idle' : 'static';
       if (est === 'enfado') clip = 'gesture-negative';
       if (est === 'sacudirse') clip = 'idle';
+      if (p.propio && clip === 'idle') {
+        if (m.idleHasta === undefined || m.t > m.idleHasta) {
+          m.idleVar = Math.random() < 0.55 ? 0 : 1 + Math.floor(Math.random() * 2);
+          m.idleHasta = m.t + 5 + Math.random() * 7;
+        }
+        clip = `idle${m.idleVar}`;
+      }
       ponerClip(p, clip);
       const n = p.nodos || {};
       for (const k in n) n[k].obj.quaternion.copy(n[k].q0);
       p.mixer.update(dt);
+      if (p.propio && p.huesos.head) {
+        const bebe = 1 - m.madurez();
+        p.huesos.head.scale.copy(p.huesos.head.userData.s0 || (p.huesos.head.userData.s0 = p.huesos.head.scale.clone())).multiplyScalar(1 + bebe * 0.4);
+      }
       if (alas) {
         const a = (0.35 + Math.sin(m.t * (vuelo ? 26 : 20)) * 0.55) * Math.min(1.2, alas);
         giroNodo(n['wing-left'], 'z', a);
