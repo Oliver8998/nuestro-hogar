@@ -1039,3 +1039,8 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 ## v164
 - Gato: 4 animaciones nuevas hechas en Blender (Documents\nuestro-hogar\assets\gato\meshy\gato_animaciones.blend, texto `gatoutil` con las poses sentar/tumbar/dormir/comer): cat_sit, cat_lie (en hogaza), cat_sleep (cabeza agachada, respira), cat_eat (cabeza al suelo, mastica). Exportado a gato_anim_full.glb → opt.py → assets/gato/gato.glb (3,4 MB, 9 clips).
 - Mascotas (solo `partes.propio`): dormir → sleep, sofá/tumbado → lie, comer → eat, caca/pis/agacharse → sit. En reposo alterna idle0-2 y a veces se sienta (idle3) o se tumba (idle4) un rato más largo.
+
+## v165
+- Gato cambiado por uno estilo juguete de vinilo (Meshy, 6k caras, rig cuadrúpedo de 51 huesos, nombres distintos al anterior). Fuente en Documents\nuestro-hogar\assets\gato\meshy2\ (gato2_rig_original.glb, gato2_animaciones.blend con texto `gato2util`: sentar/tumbar/dormir/comer + buscar() de ángulos de patas). gato.glb queda en 1,3 MB.
+- ESPECIES.gato: giro 0.5 rad, alto 0.42; cabeza de bebé ×(1 + 0.22·(1−madurez)) porque este ya es cabezón.
+- Truco para bajar de Meshy desde el navegador de Claude: la petición `asset-url?...includeRiggedCharacter=true...` devuelve la URL firmada del GLB y se descarga desde Blender con urllib.
