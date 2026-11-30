@@ -147,6 +147,13 @@ const mascotas = new GestorMascotas(escena, gestor, {
     if (['planta', 'cactus', 'cerezo'].includes(obj.userData.def.id) && suciedad.genera !== false) suciedad.anadir('barro', { x: obj.position.x + 0.25, z: obj.position.z + 0.1 });
     guardar();
   },
+  aranazo(m, mueble) {
+    usos.marcaGarras(mueble);
+    sonido.error();
+    ui.aviso(`😼 ¡${m.nombre} ha arañado ${mueble.userData.def.nombre.toLowerCase()}! Ahora vale menos. Compradle un rascador`);
+    guardar();
+  },
+  guardar() { guardar(); },
   posCamara() {
     const v = camaraIso.camara.getWorldPosition(new THREE.Vector3());
     return escena.worldToLocal ? escena.worldToLocal(v) : v;
@@ -155,6 +162,7 @@ const mascotas = new GestorMascotas(escena, gestor, {
     if (tipo === 'pop') sonido.pop();
     else if (tipo === 'miau') sonido.maullido(m ? 1.25 - 0.25 * m.madurez() : 1, 0.8 + Math.random() * 0.5);
     else if (tipo === 'ronroneo') sonido.ronroneo(1.8);
+    else if (tipo === 'aranar') [0, 0.35, 0.7, 1.05, 1.4, 1.75, 2.1].forEach((t, k) => setTimeout(() => sonido.ruido(0.16, { freq: 2400 + (k % 2) * 900, q: 1.2, volumen: 0.035 }), (0.35 + t) * 1000));
     else if (tipo === 'bufido') sonido.ruido(0.55, { freq: 3200, q: 0.7, volumen: 0.06 });
     else sonido.tic();
   }
@@ -1197,7 +1205,7 @@ function opcionesMueble(m) {
       guardar();
     }
   });
-  const venta = precioVenta(def);
+  const venta = datos.datos && datos.datos.marca ? Math.floor(precioVenta(def) * 0.5) : precioVenta(def);
   opciones.push({
     icono: venta ? '💰' : '🗑️',
     texto: venta ? `+${venta}` : 'Tirar',

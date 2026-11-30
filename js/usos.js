@@ -30,6 +30,7 @@ function spriteSed() {
   sp.renderOrder = 20;
   return sp;
 }
+let MAT_GARRA = null;
 const BLANDOS = ['sofa', 'silla', 'cama', 'puff', 'puff-corazon', 'sillon-huevo', 'cama-doble', 'sofa-dos', 'butaca'];
 const DIA = 86400000;
 
@@ -271,6 +272,22 @@ export class Usos {
     const rg = this.ctx.regadera;
     if (rg && rg.fuentes.includes(def.id) && rg.tiene() && rg.agua() < 0.95) {
       ops.push({ icono: '🚰', texto: 'Llenar regadera', accion: () => rg.llenar() });
+    }
+    if (m.userData.datos && m.userData.datos.marca) {
+      const coste = Math.max(40, Math.round((def.precio || 200) * 0.2 / 10) * 10);
+      ops.push({ icono: '🪚', texto: `Reparar arañazos · ${coste}`, accion: () => {
+        if (this.estado.monedas < coste) { sonido.error(); ui.aviso(`Necesitáis ${coste} monedas`, true); return; }
+        this.estado.monedas -= coste;
+        delete m.userData.datos.marca;
+        m.userData.datos.aranazos = 0;
+        this.marcaGarras(m);
+        m.userData.rebote = 0.8;
+        sonido.arreglo();
+        ui.aviso('🪚 ¡Arañazos reparados!');
+        this.ctx.refrescarHud();
+        guardar();
+        this.ctx.refrescarMenu();
+      } });
     }
     if (BLANDOS.includes(def.id)) {
       const d = this.desgaste(m);
@@ -690,6 +707,51 @@ export class Usos {
     m.userData.nHojas = n;
   }
 
+  marcaGarras(m) {
+    const ud = m.userData;
+    if (ud.marcaMesh) {
+      m.remove(ud.marcaMesh);
+      ud.marcaMesh.traverse(o => o.geometry && o.geometry.dispose());
+      ud.marcaMesh = null;
+    }
+    const marca = ud.datos && ud.datos.marca;
+    if (!marca) return;
+    m.updateWorldMatrix(true, true);
+    const inv = m.matrixWorld.clone().invert();
+    const caja = new THREE.Box3();
+    for (const o of ud.todas || []) {
+      if (!o.geometry) continue;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      caja.union(o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)));
+    }
+    if (caja.isEmpty()) return;
+    const padre = m.parent || m;
+    const gato = m.worldToLocal(padre.localToWorld(new THREE.Vector3(marca.x, 0, marca.z)));
+    const cen = caja.getCenter(new THREE.Vector3());
+    const tam = caja.getSize(new THREE.Vector3());
+    const dx = (gato.x - cen.x) / Math.max(0.05, tam.x), dz = (gato.z - cen.z) / Math.max(0.05, tam.z);
+    const enX = Math.abs(dx) > Math.abs(dz);
+    const g = new THREE.Group();
+    const mat = MAT_GARRA || (MAT_GARRA = new THREE.MeshStandardMaterial({ color: 0x3b2418, roughness: 1, transparent: true, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }));
+    const alto = Math.min(0.2, tam.y * 0.45);
+    const y = THREE.MathUtils.clamp(0.28, caja.min.y + alto * 0.6, caja.max.y - alto * 0.6);
+    for (let k = 0; k < 4; k++) {
+      const raya = new THREE.Mesh(new THREE.PlaneGeometry(0.011, alto * (0.75 + (k % 2) * 0.25)), mat);
+      raya.position.set((k - 1.5) * 0.032, (k % 2) * 0.015, 0);
+      raya.rotation.z = 0.18 + (k - 1.5) * 0.03;
+      g.add(raya);
+    }
+    if (enX) {
+      g.position.set(dx > 0 ? caja.max.x + 0.004 : caja.min.x - 0.004, y, THREE.MathUtils.clamp(gato.z, caja.min.z + 0.08, caja.max.z - 0.08));
+      g.rotation.y = Math.PI / 2;
+    } else {
+      g.position.set(THREE.MathUtils.clamp(gato.x, caja.min.x + 0.08, caja.max.x - 0.08), y, dz > 0 ? caja.max.z + 0.004 : caja.min.z - 0.004);
+    }
+    g.userData.noSeleccion = true;
+    m.add(g);
+    ud.marcaMesh = g;
+  }
+
   actualizar(dt) {
     this.t += dt;
     this.tDibujo = (this.tDibujo || 0) + dt;
@@ -731,6 +793,7 @@ export class Usos {
           m.position.y = m.userData.base;
         }
       }
+      if (lento && !!(m.userData.datos && m.userData.datos.marca) !== !!m.userData.marcaMesh) this.marcaGarras(m);
       if (lento && BLANDOS.includes(def.id)) {
         const nivel = this.desgaste(m).desgaste;
         if (m.userData.desgasteVisto !== nivel) {

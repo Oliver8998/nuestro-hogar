@@ -10,7 +10,7 @@ export const ESPECIES = {
   conejo: { nombre: 'Conejo', kenney: 'animal-bunny', precio: 180, texto: 'Tranquilo y suave como una nube', color: 0xf2ede6, secundario: 0xf6c9d0, orejas: 'largas', cola: 'bola', tam: 0.85, velocidad: 0.6, salta: true, dientes: true, bigotes: true, pies: 0.12, salto: 0.45 },
   pato: { nombre: 'Pollito', kenney: 'animal-chick', precio: 160, texto: 'Pequeñito, amarillo y muy curioso', ave: true, color: 0xf7d84a, secundario: 0xf7d84a, pico: 0xf08c2a, tam: 0.8, velocidad: 0.5, salto: 0.5, aletea: true },
   cerdito: { nombre: 'Cerdito', kenney: 'animal-pig', precio: 200, texto: 'Glotón, rosita y muy cariñoso', color: 0xf4a6b8, secundario: 0xf8c8d4, orejas: 'redondas', cola: 'corta', tam: 0.95, velocidad: 0.5, salto: 0.4 },
-  gato: { nombre: 'Gato', kenney: 'animal-cat', glb: './assets/gato/gato.glb', alto: 0.52, giro: 0.6, crece: 7, desfase: { stretch: 0.05, idle5: 0.05, idle1: 0.035, dance: 0.035, idle2: 0.025, 'gesture-negative': 0.025, pounce: 0.02, run: 0.012 }, huesos: ['head', 'neck2'], clips: { idle0: ['cat_idle', 1], idle1: ['cat_idle1', 1], idle2: ['cat_idle2', 1], idle3: ['cat_sit', 1], idle4: ['cat_lie', 1], idle5: ['cat_stretch', 1], idle6: ['cat_groom', 1], wave: ['cat_wave', 1], jump: ['cat_jump', 1], pounce: ['cat_pounce', 1], belly: ['cat_belly', 1], groom: ['cat_groom', 1], swat: ['cat_swat', 1], stretch: ['cat_stretch', 1], tailchase: ['cat_tailchase', 1], walk: ['Walking', 1], run: ['Running', 1], eat: ['cat_eat', 1], dance: ['cat_idle1', 1.4], static: ['cat_lie', 1], sleep: ['cat_sleep', 1], lie: ['cat_lie', 1], sit: ['cat_sit', 1], 'gesture-positive': ['cat_sit', 1], 'gesture-negative': ['cat_idle2', 0.8] }, precio: 250, texto: 'Peludito y achuchable. Llega siendo un bebé y va creciendo', color: 0xf0a860, secundario: 0xfff3e0, orejas: 'punta', cola: 'larga', tam: 1, velocidad: 0.7, gato: true, rayas: true, calcetines: 0xfff3e0, salto: 0.85 },
+  gato: { nombre: 'Gato', kenney: 'animal-cat', glb: './assets/gato/gato.glb', alto: 0.62, giro: 0.6, crece: 7, desfase: { stretch: 0.05, idle5: 0.05, idle1: 0.035, dance: 0.035, idle2: 0.025, 'gesture-negative': 0.025, pounce: 0.02, run: 0.012 }, huesos: ['head', 'neck2'], clips: { idle0: ['cat_idle', 1], idle1: ['cat_idle1', 1], idle2: ['cat_idle2', 1], idle3: ['cat_sit', 1], idle4: ['cat_lie', 1], idle5: ['cat_stretch', 1], idle6: ['cat_groom', 1], wave: ['cat_wave', 1], jump: ['cat_jump', 1], pounce: ['cat_pounce', 1], belly: ['cat_belly', 1], groom: ['cat_groom', 1], swat: ['cat_swat', 1], stretch: ['cat_stretch', 1], walk: ['Walking', 1], run: ['Running', 1], scratch: ['cat_scratch', 1], eat: ['cat_eat', 1], dance: ['cat_idle1', 1.4], static: ['cat_lie', 1], sleep: ['cat_sleep', 1], lie: ['cat_lie', 1], sit: ['cat_sit', 1], 'gesture-positive': ['cat_sit', 1], 'gesture-negative': ['cat_idle2', 0.8] }, precio: 250, texto: 'Peludito y achuchable. Llega siendo un bebé y va creciendo', color: 0xf0a860, secundario: 0xfff3e0, orejas: 'punta', cola: 'larga', tam: 1, velocidad: 0.7, gato: true, rayas: true, calcetines: 0xfff3e0, salto: 0.85 },
   koala: { nombre: 'Koala', kenney: 'animal-koala', precio: 300, texto: 'Dormilón y abrazable', color: 0x9a9aa6, secundario: 0xe0e0e6, orejas: 'redondas', cola: null, tam: 0.95, velocidad: 0.4, salto: 0.6 },
   perro: { nombre: 'Perro', kenney: 'animal-dog', precio: 350, texto: 'Leal, juguetón y siempre contento', color: 0xc9925a, secundario: 0xf5e6d0, orejas: 'caidas', cola: 'corta', tam: 1.15, velocidad: 0.85, perro: true, hocico: 'largo', parche: true, salto: 0.55, levantaPata: true },
   loro: { nombre: 'Loro', kenney: 'animal-parrot', precio: 380, texto: 'Repite todo lo que oye por casa', ave: true, loro: true, color: 0x4caf50, secundario: 0xf2d06b, pico: 0x3d3d3d, tam: 0.85, velocidad: 0.5, salto: 1.9, vuela: true },
@@ -28,6 +28,7 @@ export const activa = id => ACTIVAS.includes(id);
 ESPECIES.gato.precio = 3000;
 
 const CELDA = 0.5;
+export const ARANABLES = ['sofa', 'sofa-dos', 'cama', 'cama-doble', 'silla', 'butaca', 'puff', 'puff-corazon', 'sillon-huevo', 'mesa', 'escritorio', 'comoda', 'estanteria', 'mesita', 'libreria', 'mesa-centro', 'recibidor', 'taburete', 'tumbona'];
 const SUBIBLE = { sofa: 0.5, cama: 0.55, puff: 0.375, 'puff-corazon': 0.42, mesita: 0.5, caja: 0.42, comoda: 0.8, escritorio: 0.75, mesa: 0.755, tumbona: 0.3, 'sillon-huevo': 0.62, lavadora: 0.85, rascador: 0.9, estanteria: 1.6, nevera: 1.8, piano: 1.08, 'mesa-picnic': 0.75 };
 const CON_RESPALDO = new Set(['sofa', 'cama', 'sillon-huevo', 'cama-doble', 'sofa-dos', 'butaca']);
 const QUIETO_ENCIMA = ['sentado', 'tumbado', 'mirar', 'acicalarse', 'bostezo', 'mirar'];
@@ -321,7 +322,7 @@ class Mascota {
   }
 
   crecimiento() {
-    if (this.e && this.e.crece && this.partes && this.partes.propio) return 0.5 + 0.5 * this.madurez();
+    if (this.e && this.e.crece && this.partes && this.partes.propio) return 0.6 + 0.4 * this.madurez();
     return 0.7 + 0.3 * Math.min(1, this.edadDias() / 4);
   }
 
@@ -378,12 +379,16 @@ export class GestorMascotas {
     return set;
   }
 
+  radioChoque(m) {
+    return m.partes && m.partes.propio ? 0.15 * m.crecimiento() * (m.e.alto || 0.42) / 0.42 : 0.16 * (m.e.tam || 1);
+  }
+
   cuerposChoque() {
     const fuera = ['banar', 'paseo'];
     return this.lista.filter(m => m.grupo.visible && !m.encima && !m.salto && (m.alturaBase || 0) < 0.05 && !fuera.includes(m.estado) && !m.cogida).map(m => {
-      const anda = m.estado === 'andar' || m.estado === 'correr';
+      const anda = (m.estado === 'andar' || m.estado === 'correr') && (m.vel || 0) > 0.01;
       const ang = m.objetivoAngulo || 0;
-      return { p: m.grupo.position, r: 0.16 * (m.e.tam || 1), peso: 1, y: 0, mueve: anda, vx: anda ? Math.sin(ang) : 0, vz: anda ? Math.cos(ang) : 0 };
+      return { p: m.grupo.position, r: this.radioChoque(m), peso: anda ? 1 : 6, y: 0, mueve: anda, vx: anda ? Math.sin(ang) : 0, vz: anda ? Math.cos(ang) : 0 };
     });
   }
 
@@ -796,6 +801,7 @@ export class GestorMascotas {
     const ruta = camino(bloqueadas, celdaDe(m.grupo.position.x, m.grupo.position.z), destino);
     if (!ruta) return false;
     m.ruta = ruta;
+    m.rodeo = null;
     m.alLlegar = alLlegar;
     m.estado = estadoAndar;
     if (!ruta.length) {
@@ -1144,6 +1150,56 @@ export class GestorMascotas {
     }, 'correr');
   }
 
+  celdaFrente(mueble) {
+    const d = mueble.userData;
+    const [w, f] = this.muebles.medidas(d.def, d.rot);
+    const bloqueadas = this.bloqueadas();
+    const opciones = [];
+    for (let i = d.x0; i < d.x0 + w; i++) for (const j of [d.z0 - 1, d.z0 + f]) opciones.push([i + OX, j + NZ / 2]);
+    for (let j = d.z0; j < d.z0 + f; j++) for (const i of [d.x0 - 1, d.x0 + w]) opciones.push([i + OX, j + NZ / 2]);
+    const libres = opciones.filter(([ci, cj]) => ci >= 0 && cj >= 0 && ci < NX && cj < NZ && !bloqueadas.has(ci * NZ + cj));
+    return libres.length ? libres[Math.floor(Math.random() * libres.length)] : null;
+  }
+
+  aranar(m) {
+    const rascador = this.buscarMueble(d => d.id === 'rascador' || d.id === 'torre-gato');
+    let mueble = rascador;
+    if (!mueble) {
+      if (!m.partes.propio) return false;
+      const cands = this.muebles.muebles.filter(x => x.userData.base < 0.01 && ARANABLES.includes(x.userData.def.id));
+      if (!cands.length) return false;
+      const favoritos = cands.filter(x => x.userData.datos && x.userData.datos.aranazos && !x.userData.datos.marca);
+      const lista = favoritos.length && Math.random() < 0.6 ? favoritos : cands;
+      mueble = lista[Math.floor(Math.random() * lista.length)];
+    }
+    const celda = this.celdaFrente(mueble);
+    if (!celda) return false;
+    return this.ir(m, celda, () => {
+      if (!this.muebles.muebles.includes(mueble)) return;
+      const c = this.posCelda(celda);
+      const d = mueble.userData;
+      const [w, f] = this.muebles.medidas(d.def, d.rot);
+      const cx = (d.x0 + w / 2) * CELDA, cz = (d.z0 + f / 2) * CELDA;
+      const dx = c.x - cx, dz = c.z - cz;
+      const mira = Math.abs(dx) / w > Math.abs(dz) / f ? new THREE.Vector3(cx + Math.sign(dx) * w * CELDA / 2, 0, c.z) : new THREE.Vector3(c.x, 0, cz + Math.sign(dz) * f * CELDA / 2);
+      if (!m.partes.propio) return this.accion(m, 'rascar', 3, { objetivoMirar: mueble.position.clone() });
+      if (this.eventos.sonido) this.eventos.sonido('aranar', m);
+      this.accion(m, 'aranar', 3.2 + Math.random() * 1.5, {
+        objetivoMirar: mira,
+        alAcabar: () => {
+          if (rascador || !this.muebles.muebles.includes(mueble)) return;
+          if (!d.datos) d.datos = {};
+          d.datos.aranazos = (d.datos.aranazos || 0) + 1;
+          if (!d.datos.marca && d.datos.aranazos >= 3) {
+            const cara = Math.abs(dx) / w > Math.abs(dz) / f ? (dx > 0 ? 'x+' : 'x-') : (dz > 0 ? 'z+' : 'z-');
+            d.datos.marca = { cara, x: c.x, z: c.z };
+            if (this.eventos.aranazo) this.eventos.aranazo(m, mueble);
+          } else if (this.eventos.guardar) this.eventos.guardar();
+        }
+      });
+    });
+  }
+
   decidir(m) {
     if (m.encima) {
       const e = m.encima;
@@ -1181,11 +1237,7 @@ export class GestorMascotas {
         const pelota = this.buscarMueble(d => d.juguete);
         return pelota && this.ir(m, this.celdaDeMueble(pelota), () => this.jugarCon(m, pelota), 'correr');
       }],
-      [e.gato ? 0.1 : 0, () => {
-        const rascador = this.buscarMueble(d => d.id === 'rascador' || d.id === 'torre-gato');
-        const celda = rascador && this.celdaJunto(rascador);
-        return celda && this.ir(m, celda, () => this.accion(m, 'rascar', 3, { objetivoMirar: rascador.position.clone() }));
-      }],
+      [e.gato ? (m.partes.propio ? (pers === 'traviesa' ? 0.07 : 0.045) : 0.1) : 0, () => this.aranar(m)],
       [e.perro ? 0.06 : 0, () => {
         const caseta = this.buscarMueble(d => d.id === 'caseta');
         return caseta && this.ir(m, this.celdaDeMueble(caseta), () => this.accion(m, 'tumbado', 6));
@@ -1211,7 +1263,7 @@ export class GestorMascotas {
       [cuadrupedo ? 0.05 : 0, () => this.accion(m, 'estirarse', 1.8)],
       [m.energia < 55 ? 0.08 : 0.03, () => this.accion(m, 'bostezo', 1.6)],
       [e.gato || e.orejas === 'largas' || e.mofletes || e.redondo || e.hocico === 'zorro' ? 0.08 : 0, () => this.accion(m, 'acicalarse', 2.6 + Math.random())],
-      [e.perro || e.gato || e.hocico === 'zorro' || e.dragon ? (pers === 'juguetona' ? 0.08 : 0.04) : 0, () => this.accion(m, 'cola', m.partes.propio ? 3 : 2.4)],
+      [e.perro || e.gato || e.hocico === 'zorro' || e.dragon ? (pers === 'juguetona' ? 0.08 : 0.04) : 0, () => this.accion(m, m.partes.propio ? 'acicalarse' : 'cola', m.partes.propio ? 4 : 2.4)],
       [e.ave || e.dragon ? 0.08 : 0, () => {
         if (e.dragon && Math.random() < 0.4) this.eventos.particula('🔥', m);
         return this.accion(m, 'aletear', 1.6);
@@ -1412,6 +1464,7 @@ export class GestorMascotas {
   evitarCabeza(m) {
     const cab = m.partes.huesos && m.partes.huesos.head;
     if (!cab || m.encima || m.estado === 'saltar' || m.estado === 'sofa' || (m.estado === 'dormir' && m.alturaCama) || (m.alturaBase || 0) > 0.05) return;
+    if ((m.estado === 'andar' || m.estado === 'correr') && m.ruta && m.ruta.length) return;
     if (!this.cacheBloq || this.cacheBloq.t !== this.frameBloq) this.cacheBloq = { t: this.frameBloq, set: this.bloqueadas() };
     const bloq = this.cacheBloq.set;
     const padre = m.grupo.parent;
@@ -1529,14 +1582,54 @@ export class GestorMascotas {
         const dist = Math.hypot(dx, dz);
         const vMax = m.e.velocidad * (m.estado === 'correr' ? 1.7 : 1) * (m.paseo !== undefined && m.paseo > 0 && m.estado === 'andar' ? 0.8 : 1) * (m.partes.propio ? (m.ritmo || 1) : 1);
         m.vel = Math.min(vMax, (m.vel || 0) + dt * vMax * 3);
-        if (dist < 0.03) m.ruta.shift();
-        else {
+        let tapado = false;
+        if (dist >= 0.03 && m.partes.propio) {
+          const rm = this.radioChoque(m);
+          for (const o of this.lista) {
+            if (o === m || o.encima || o.salto || (o.alturaBase || 0) > 0.05) continue;
+            const ox = o.grupo.position.x - pos.x;
+            const oz = o.grupo.position.z - pos.z;
+            const d = Math.hypot(ox, oz);
+            if (d < (rm + this.radioChoque(o)) * 1.1 && (ox * dx + oz * dz) / (d * dist + 1e-6) > 0.45) { tapado = o; break; }
+          }
+        }
+        if (tapado) {
+          m.vel = 0;
+          m.tTapado = (m.tTapado || 0) + dt;
+          const fin = m.ruta[m.ruta.length - 1];
+          const cf = fin && celdaDe(fin.x, fin.z);
+          const claveFin = cf && cf[0] * NZ + cf[1];
+          if (m.tTapado > 0.35 && cf && m.rodeo !== claveFin) {
+            m.rodeo = claveFin;
+            const bloq = this.bloqueadas();
+            const co = celdaDe(tapado.grupo.position.x, tapado.grupo.position.z);
+            const yo = celdaDe(pos.x, pos.z);
+            if (!(co[0] === cf[0] && co[1] === cf[1]) && !(co[0] === yo[0] && co[1] === yo[1])) {
+              bloq.add(co[0] * NZ + co[1]);
+              const r2 = camino(bloq, yo, cf);
+              if (r2 && r2.length) {
+                m.ruta = r2;
+                m.tTapado = 0;
+              }
+            }
+          }
+          if (m.tTapado > 1.2) {
+            m.tTapado = 0;
+            m.ruta = [];
+            m.alLlegar = null;
+            this.accion(m, 'quieto', 0.4 + Math.random() * 0.6);
+          }
+        } else if (dist < 0.03) {
+          m.tTapado = 0;
+          m.ruta.shift();
+        } else {
+          m.tTapado = 0;
           const paso = Math.min(dist, m.vel * dt);
           pos.x += dx / dist * paso;
           pos.z += dz / dist * paso;
           m.objetivoAngulo = Math.atan2(dx, dz);
         }
-        andando = true;
+        andando = !tapado;
       }
     } else {
       m.tEstado -= dt;
@@ -1672,7 +1765,7 @@ export class GestorMascotas {
         objCab.x = 0.45 + Math.sin(m.t * 12) * 0.15;
         colaVel = 10;
         colaAmp = 0.5;
-      } else if (est === 'rascar') {
+      } else if (est === 'rascar' || est === 'aranar') {
         if (m.objetivoMirar) m.objetivoAngulo = Math.atan2(m.objetivoMirar.x - pos.x, m.objetivoMirar.z - pos.z);
         c.rotation.x = -0.35;
         patasObj[0] = Math.sin(m.t * 16) * 0.8 - 0.6;
@@ -1850,10 +1943,11 @@ export class GestorMascotas {
         else if (est === 'caca' || est === 'pis' || est === 'agacharse') clip = 'sit';
         else if (est === 'saludo') clip = 'wave';
         else if (est === 'feliz' || est === 'saltito') clip = 'jump';
-        else if (est === 'vueltas' || est === 'cola') clip = 'tailchase';
+        else if (est === 'vueltas' || est === 'cola') clip = 'jump';
         else if (est === 'jugar') clip = 'pounce';
         else if (est === 'truco') clip = 'belly';
-        else if (est === 'rascar' || est === 'sacudirse' || est === 'acicalarse') clip = 'groom';
+        else if (est === 'rascar' || est === 'aranar') clip = 'scratch';
+        else if (est === 'sacudirse' || est === 'acicalarse') clip = 'groom';
         else if (est === 'sentado' || est === 'bostezo' || est === 'mirarte') clip = 'sit';
         else if (est === 'estirarse') clip = 'stretch';
         else if (est === 'manotazo') clip = 'swat';
@@ -1875,19 +1969,19 @@ export class GestorMascotas {
       if (p.propio && p.huesos.head) {
         const bebe = 1 - m.madurez();
         p.huesos.head.scale.copy(p.huesos.head.userData.s0 || (p.huesos.head.userData.s0 = p.huesos.head.scale.clone())).multiplyScalar(1 + bebe * 0.22);
-        const tranquilo = ['quieto', 'sentado', 'tumbado', 'sofa', 'mirar', 'bostezo'].includes(est);
+        const tranquilo = ['quieto', 'sentado', 'mirar'].includes(est);
         let objetivo = 0;
-        if (est === 'mirar' && typeof m.mirarA === 'number') objetivo = THREE.MathUtils.clamp(m.mirarA * 0.45, -0.75, 0.75);
+        if (est === 'mirar' && typeof m.mirarA === 'number') objetivo = THREE.MathUtils.clamp(m.mirarA * 0.35, -0.55, 0.55);
         else if (tranquilo) {
           m.tMirada = (m.tMirada ?? 2 + Math.random() * 4) - dt;
           if (m.tMirada <= 0) {
             const mira = Math.random() < 0.55;
-            m.miradaObj = mira ? (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.4) : 0;
+            m.miradaObj = mira ? (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.25) : 0;
             m.tMirada = mira ? 1.2 + Math.random() * 1.6 : 3 + Math.random() * 5;
           }
           objetivo = m.miradaObj || 0;
         } else m.miradaObj = 0;
-        m.yawCab = (m.yawCab || 0) + (objetivo - (m.yawCab || 0)) * Math.min(1, dt * 5);
+        m.yawCab = THREE.MathUtils.clamp((m.yawCab || 0) + (objetivo - (m.yawCab || 0)) * Math.min(1, dt * 3), -0.6, 0.6);
         const cuello = p.huesos.neck2 || p.huesos.head;
         if (Math.abs(m.yawCab) > 0.002 && cuello.parent) {
           cuello.parent.updateWorldMatrix(true, false);

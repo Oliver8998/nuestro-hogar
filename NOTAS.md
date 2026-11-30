@@ -1062,6 +1062,13 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v170
+- Choques entre gatos: radio 0.15·crecimiento·alto/0.42; el que está quieto pesa 6 y el que anda 1. Si un gato que anda tiene a otro delante (dist < 1.1·suma de radios y dot > 0.45) se para en vez de empujarlo (`tapado`); a los 0,35 s recalcula la ruta bloqueando la celda del otro (m.rodeo) y si a los 1,2 s sigue tapado abandona el trayecto. Ya no se arrastran ni siguen empujando contra un tope.
+- evitarCabeza no actúa mientras anda con ruta (antes podía dejar al gato andando en el sitio para siempre junto a esquinas).
+- Gatos más grandes: alto 0.62 y el bebé empieza en 0.6 (crecimiento 0.6 + 0.4·madurez).
+- Quitado perseguirse la cola (acción cat_tailchase borrada en Blender; 'vueltas/cola' usan jump y la opción de cola hace acicalarse). La mirada a los lados solo en quieto/sentado/mirar, más suave (dt·3) y limitada a ±0,6 rad.
+- Arañar: nueva acción Blender `cat_scratch` (gato2util.aranar, de pie con las patas alternando) → clip 'scratch', estado 'aranar'. `aranar(m)`: si hay rascador o torre-gato va siempre ahí (sin daño); si no, va a un mueble de ARANABLES (prefiere uno ya arañado), se pone en una celda de enfrente (`celdaFrente`, solo ortogonales) mirando a la cara del mueble. Cada arañazo suma datos.aranazos; a los 3 se guarda datos.marca {cara, x, z} y aviso «Compradle un rascador». usos.marcaGarras dibuja 4 rayas oscuras en la cara del mueble más cercana al gato (se reconstruye en el bucle lento). Con marca se vende por la mitad y aparece «🪚 Reparar arañazos · max(40, 20% precio)». Sonido 'aranar' (ruiditos rápidos).
+
 ## v169
 - Tarro de preguntas: `diaPregunta()` crea/valida la de hoy; si la de hoy está sin responder y repite una de otro día (pasaba con el código viejo, que usaba el día UTC: entre las 00:00 y la 01:00 creaba la de hoy con la de ayer), se cambia. siguientePregunta compara textos normalizados (sin tildes/signos). En aplicarRemoto, si las dos versiones de un día tienen distinta pregunta gana la que tenga más respuestas o la que no esté repetida.
 - Gato más grande (alto 0.52); la protección de cabeza y los desfases escalan con alto/0.42.
