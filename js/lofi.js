@@ -72,29 +72,6 @@ export class Lofi {
     const d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.ruidoBuf = buf;
-    const siseo = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
-    const sd = siseo.getChannelData(0);
-    let previo = 0;
-    for (let i = 0; i < sd.length; i++) {
-      previo = previo * 0.97 + (Math.random() * 2 - 1) * 0.03;
-      sd[i] = previo;
-    }
-    const fundido = 2000;
-    for (let i = 0; i < fundido; i++) {
-      const k = i / fundido;
-      sd[i] *= k;
-      sd[sd.length - 1 - i] *= k;
-    }
-    const vinilo = c.createBufferSource();
-    vinilo.buffer = siseo;
-    vinilo.loop = true;
-    const lp = c.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 3000;
-    const vv = c.createGain();
-    vv.gain.value = 0.12;
-    vinilo.connect(lp).connect(vv).connect(this.master);
-    vinilo.start();
     this.siguiente = c.currentTime + 0.1;
     return true;
   }

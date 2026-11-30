@@ -108,7 +108,7 @@ export class Chat {
     c.id = 'chat';
     c.className = 'oculto';
     c.innerHTML = `<div class="chat-fondo"></div><div class="chat-panel">
-      <div class="chat-cab"><div class="chat-titulo">💬 <b></b></div><button class="cerrar">✕</button></div>
+      <div class="chat-cab"><div class="chat-titulo">💬 <b></b></div><button class="chat-animo" title="¿Cómo estás?">💭</button><button class="cerrar">✕</button></div>
       <div class="chat-lista"></div>
       <div class="chat-rapidos">${RAPIDOS.map(e => `<button>${e}</button>`).join('')}</div>
       <form class="chat-form"><input type="text" maxlength="500" placeholder="Escribe un mensaje…" autocomplete="off"><button class="primario">➤</button></form></div>`;
@@ -116,6 +116,7 @@ export class Chat {
     this.capa = c;
     const input = c.querySelector('input');
     c.querySelector('.cerrar').addEventListener('click', () => this.cerrar());
+    c.querySelector('.chat-animo').addEventListener('click', () => { if (!this.ctx.abrirAnimo) return; this.cerrar(); setTimeout(() => this.ctx.abrirAnimo(), 260); });
     c.querySelector('.chat-fondo').addEventListener('click', () => this.cerrar());
     c.querySelector('.chat-form').addEventListener('submit', e => {
       e.preventDefault();

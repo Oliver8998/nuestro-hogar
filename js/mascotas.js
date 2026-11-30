@@ -1,6 +1,9 @@
 import { caro } from './balance.js';
 import * as THREE from 'three';
 import { liberar } from './modelos.js';
+const CAJA_DESLIZ = new THREE.Box3();
+const POS_DESLIZ = new THREE.Vector3();
+const ESC_DESLIZ = new THREE.Vector3();
 import { crearModeloMascota as crearModelo, ponerClip } from './modeloMascota.js';
 
 export const ESPECIES = {
@@ -1362,7 +1365,12 @@ export class GestorMascotas {
       else c.rotation.z = Math.sin(fp) * 0.03;
       if (m.e.pinguino && correr) {
         c.rotation.x = 1.25;
-        c.position.y = -0.12;
+        c.position.y = 0;
+        c.updateMatrixWorld(true);
+        CAJA_DESLIZ.setFromObject(c);
+        const suelo = m.grupo.getWorldPosition(POS_DESLIZ).y;
+        const esc = m.grupo.getWorldScale(ESC_DESLIZ).y || 1;
+        c.position.y = (suelo - CAJA_DESLIZ.min.y) / esc + 0.005;
         alturaSalto = 0;
       }
       objCab.x = Math.sin(fp * 2) * 0.05;

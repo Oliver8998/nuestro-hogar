@@ -1014,3 +1014,10 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Muebles: interacciones.txt() vacío (sin bocadillos de texto), fuera la frase de la ventana y la pista «mantén pulsado» al tocar muebles. Solo animación, partículas y sonido.
 - Esquinas: los muros ya no se solapan; cada pared tiene tapas de esquina (`userData.tapas.alto/bajo`) y `ajustarEsquinas()` deja visible solo una por esquina (la de la pared 0/1 si se ve, si no la de 2/3; abajo, la del zócalo de 0/1) → sin parpadeo con colores distintos.
 - Pruebas: /tmp/rep r90 (esquinas), r91 (racha + preguntas), r92 (teléfono de cerca), r93 (sin bocadillos).
+
+## v160
+- Regadera (`regadera-mano`, Básicos, 30). `estado.regadera` = agua 0..1 (compartida). Regar planta/huerto pide regadera con agua → minijuego `regar` (arrastra la regadera, mantener = echar agua, 6 trozos de tierra, >1.7 = charco +2 s, gasta 0.06/s → ~2 plantas por llenado; si se acaba, falla). Grifos (FUENTES_AGUA: encimera, isla, bañera, lavabo, inodoro, jacuzzi, piscinas, fuente) → «🚰 Llenar regadera» → minijuego `llenar` (mantener grifo, soltar en la franja verde 78–92 %, si rebosa baja a 55 %). Minijuegos.jugar(tipo, datos) admite datos; deja `aguaRestante`.
+- Arcade: en la pantalla de espera salen los 3 récords (nombre y puntos).
+- Pingüino: al deslizarse se recalcula la altura con la caja del cuerpo (ya no se hunde).
+- Teléfono: ya no sale «Cómo estáis hoy» en la lista; el 💭 está en la cabecera del chat.
+- Lofi: quitado el siseo de vinilo en bucle (el ruido blanco de fondo).

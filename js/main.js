@@ -2809,10 +2809,51 @@ function ganar(n, m = null, emoji = '🪙', exacto = false, texto = null) {
   guardar();
 }
 
+const FUENTES_AGUA = ['encimera', 'isla', 'banera', 'lavabo', 'inodoro', 'jacuzzi', 'piscina', 'piscina-hinchable', 'fuente'];
+
+function tieneRegadera() {
+  return inventario.cantidad('regadera-mano') > 0;
+}
+
+async function regarConRegadera() {
+  if (!tieneRegadera()) {
+    ofrecerCompra('regadera-mano', 'Necesitáis una regadera');
+    return false;
+  }
+  if ((estado.regadera || 0) < 0.08) {
+    sonido.error();
+    ui.dialogo({
+      imagen: miniaturas.item('regadera-mano'),
+      titulo: 'La regadera está vacía',
+      texto: 'Llenadla en cualquier grifo: fregadero, lavabo, váter, bañera, jacuzzi, piscina o fuente. Tocad el mueble y dadle a 🚰 Llenar regadera.',
+      botones: [{ texto: 'Vale', tipo: 'primario' }]
+    });
+    return false;
+  }
+  controles.seleccionar(null);
+  const ok = await minijuegos.jugar('regar', { agua: estado.regadera || 0 });
+  if (typeof minijuegos.aguaRestante === 'number') estado.regadera = Math.max(0, minijuegos.aguaRestante);
+  guardar();
+  if (!ok && estado.regadera < 0.08) ui.aviso('💧 Se acabó el agua. Llenad la regadera en un grifo', true);
+  return ok;
+}
+
+async function llenarRegadera() {
+  controles.seleccionar(null);
+  const ok = await minijuegos.jugar('llenar');
+  if (!ok) return;
+  estado.regadera = 1;
+  sonido.arreglo();
+  ui.aviso('💧 ¡Regadera llena!');
+  guardar();
+  refrescarMenu();
+}
+
 const arcade = new Arcade({ estado, sonido, get sync() { return sync; }, guardar: () => guardar() });
 const usos = new Usos({
   estado, ui, sonido, gestor, mascotas, miniaturas, escena,
   abrirArcade: () => { controles.seleccionar(null); arcade.abrir(); },
+  regadera: { tiene: () => tieneRegadera(), agua: () => estado.regadera || 0, regar: () => regarConRegadera(), llenar: () => llenarRegadera(), fuentes: FUENTES_AGUA },
   hacerCafe: () => {
     if (!(sync && sync.activo)) return false;
     const nombre = (estado.pareja && estado.pareja.nombres && estado.pareja.nombres[sync.yo]) || 'Tu pareja';
@@ -3751,7 +3792,7 @@ function pintarChipsVida() {
   if (inmobiliaria) chips.push(...inmobiliaria.chips());
   const URGENTES = ['visita', 'averia', 'nieve', 'gato', 'tesoro'];
   const urgentes = chips.filter(c => URGENTES.includes(c.id));
-  mensajesTelefono = chips.filter(c => !URGENTES.includes(c.id));
+  mensajesTelefono = chips.filter(c => !URGENTES.includes(c.id) && c.id !== 'animo');
   const vistos = vistosTelefono();
   telefono.marcar(mensajesTelefono.some(c => !vistos.includes(firmaMensaje(c))));
   if (telefonoAbierto) pintarTelefono();
@@ -4275,7 +4316,7 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) tPresencia = 99;
 });
 
-chat = new Chat({ sync, ui, sonido, estado, alCambiar: () => pintarPresencia() });
+chat = new Chat({ sync, ui, sonido, estado, alCambiar: () => pintarPresencia(), abrirAnimo: () => abrirAnimo() });
 document.getElementById('pill-pareja').addEventListener('click', () => { sonido.tocar(); chat.abrir(); });
 setTimeout(() => sync && sync.activo && chat.sincronizar(), 6000);
 setTimeout(() => {

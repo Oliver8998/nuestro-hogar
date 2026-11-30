@@ -1190,6 +1190,13 @@ function pintura(id, nombre, color) {
 }
 
 export const MATERIALES = [
+  { id: 'regadera-mano', categoria: 'limpieza', nombre: 'Regadera', precio: 30, herramienta: true, pista: 'Llenadla en un grifo (fregadero, lavabo, váter, bañera…) y tocad una planta para regarla', piezas: [
+    [0.26, 0.24, 0.2, 0, 0.12, 0, 0x6cc08a, 'redonda', { radio: 0.04 }],
+    [0.2, 0.02, 0.16, 0, 0.245, 0, 0x4f9a6a],
+    [0.035, 0.035, 0.24, -0.2, 0.2, 0, 0x6cc08a, 'cil', { rz: 1.0 }],
+    [0.07, 0.03, 0.07, -0.29, 0.26, 0, 0xd8d8d8, 'cil', { rz: 1.0 }],
+    [0.22, 0.2, 0.05, 0.06, 0.25, 0, 0x4f9a6a, 'toro', { tubo: 0.12, arco: Math.PI }]
+  ]},
   { id: 'insecticida', categoria: 'limpieza', nombre: 'Insecticida', precio: 35, usos: 4, limpia: 'bichos', pista: 'Arrástralo hasta los bichos (o a la habitación si hay cucarachas)', piezas: [
     [0.12, 0.3, 0.12, 0, 0.15, 0, 0x5ac8a8, 'cil'],
     [0.125, 0.1, 0.125, 0, 0.14, 0, 0xf0eae1, 'cil'],

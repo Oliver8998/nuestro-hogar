@@ -10,10 +10,12 @@ const INFO = {
   cristal: { titulo: 'Cristal nuevo', instruccion: 'Arranca la cinta, coloca el cristal y sácale brillo', emoji: '🪟', arreglo: true },
   masilla: { titulo: 'Tapa las grietas', instruccion: 'Repasa cada grieta con la espátula de masilla', emoji: '🖌️', arreglo: true },
   antihumedad: { titulo: 'Fuera humedad', instruccion: 'Mantén pulsado para rociar. ¡Si las dejas, vuelven a crecer!', emoji: '🧴', arreglo: true },
-  ventanal: { titulo: 'Limpia el ventanal', instruccion: 'Toca para echar limpiacristales y arrastra la rasqueta por encima de la espuma', emoji: '🧴' }
+  ventanal: { titulo: 'Limpia el ventanal', instruccion: 'Toca para echar limpiacristales y arrastra la rasqueta por encima de la espuma', emoji: '🧴' },
+  llenar: { titulo: 'Llena la regadera', instruccion: 'Mantén pulsado para abrir el grifo y suelta cuando el agua esté en la franja verde', emoji: '🚰', fin: '¡Llena!' },
+  regar: { titulo: 'Riega la planta', instruccion: 'Mantén pulsado encima de la tierra seca para echar agua. ¡Sin encharcarla!', emoji: '🪴', fin: '¡Regada!' }
 };
 
-const RAPIDO = { ventanal: 16, polvo: 9, barro: 8, telarana: 7, bichos: 13, caca: 10, cucas: 12, mancha: 11, clavos: 9, cristal: 15, masilla: 12, antihumedad: 11 };
+const RAPIDO = { llenar: 5, regar: 9, ventanal: 16, polvo: 9, barro: 8, telarana: 7, bichos: 13, caca: 10, cucas: 12, mancha: 11, clavos: 9, cristal: 15, masilla: 12, antihumedad: 11 };
 const LARGO = 56;
 const FROTAR = { polvo: 1, barro: 1, mancha: 1, cristal: 1 };
 
@@ -75,7 +77,8 @@ export class Minijuegos {
     this.canvas.addEventListener('pointercancel', e => this.evento('arriba', e));
   }
 
-  jugar(tipo) {
+  jugar(tipo, datos = null) {
+    this.datos = datos;
     const info = INFO[tipo];
     let visto = [];
     try { visto = JSON.parse(localStorage.getItem('hogar-intro-limpieza')) || []; } catch (e) {}
@@ -148,7 +151,7 @@ export class Minijuegos {
       try { localStorage.setItem('hogar-records-limpieza', JSON.stringify(mejores)); } catch (e) {}
     }
     const exito = this.capa.querySelector('.mj-exito');
-    exito.innerHTML = `✨ ${INFO[this.tipo].arreglo ? '¡Arreglado!' : '¡Limpio!'} ✨<small>${'⭐'.repeat(estrellas)}${'☆'.repeat(3 - estrellas)} · ${seg} s${record ? ' · 🏆 ¡récord!' : previo !== undefined ? ` · mejor ${previo} s` : ''}</small>`;
+    exito.innerHTML = `✨ ${INFO[this.tipo].fin || (INFO[this.tipo].arreglo ? '¡Arreglado!' : '¡Limpio!')} ✨<small>${'⭐'.repeat(estrellas)}${'☆'.repeat(3 - estrellas)} · ${seg} s${record ? ' · 🏆 ¡récord!' : previo !== undefined ? ` · mejor ${previo} s` : ''}</small>`;
     exito.classList.remove('oculto');
     for (let i = 0; i < 30; i++) this.chispa(this.w / 2, this.h / 2, i % 3 ? '✨' : '⭐');
     setTimeout(() => this.terminar(true), 1500);
@@ -227,6 +230,296 @@ export class Minijuegos {
     }
     ctx.globalAlpha = 1;
     this.particulas = this.particulas.filter(p => p.vida > 0);
+  }
+
+  iniciar_llenar() {
+    this.emojiPuntero = '';
+    this.lNivel = 0;
+    this.lFlujo = 0;
+    this.lAbierto = false;
+    this.lOnda = 0;
+    this.lPista = 0;
+    this.lMin = 0.78;
+    this.lMax = 0.92;
+  }
+
+  abajo_llenar() {
+    this.lAbierto = true;
+  }
+
+  arriba_llenar() {
+    if (!this.lAbierto) return;
+    this.lAbierto = false;
+    if (this.lNivel >= this.lMin && this.lNivel <= this.lMax) {
+      this.progreso = 1;
+    } else if (this.lNivel < this.lMin && this.lNivel > 0.05 && this.lPista <= 0) {
+      this.lPista = 1.2;
+      this.flotar(this.w / 2, this.h * 0.42, 'Falta un poco…', '#2f6fb3');
+    }
+  }
+
+  paso_llenar(dt) {
+    const g = this.ctx;
+    const W = this.w;
+    const H = this.h;
+    this.lPista -= dt;
+    g.fillStyle = '#dfeef2';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(255,255,255,.7)';
+    const ta = Math.max(38, W / 9);
+    for (let y = 0; y < H; y += ta) for (let x = (y / ta) % 2 ? ta / 2 : 0; x < W; x += ta) g.fillRect(x + 1, y + 1, ta - 2, ta - 2);
+    g.fillStyle = '#b9d3da';
+    g.fillRect(0, H * 0.86, W, H * 0.14);
+    const cx = W / 2;
+    const grifoY = H * 0.2;
+    g.fillStyle = '#9aa6ad';
+    g.fillRect(cx - 14, 0, 28, grifoY - 10);
+    g.fillStyle = '#c9d2d7';
+    g.beginPath();
+    g.roundRect(cx - 40, grifoY - 26, 80, 26, 10);
+    g.fill();
+    g.fillRect(cx - 10, grifoY - 4, 20, 22);
+    g.fillStyle = this.lAbierto ? '#5a9fd6' : '#e05050';
+    g.beginPath();
+    g.arc(cx, grifoY - 38, 13, 0, Math.PI * 2);
+    g.fill();
+    const objetivo = this.lAbierto ? 1 : 0;
+    this.lFlujo += (objetivo - this.lFlujo) * Math.min(1, dt * (this.lAbierto ? 3.2 : 9));
+    const flujo = this.lFlujo * (0.85 + Math.sin(this.t * 7.3) * 0.25 + Math.sin(this.t * 2.1) * 0.15);
+    const cuerpo = { x: cx - W * 0.2, y: H * 0.5, w: W * 0.4, h: H * 0.3 };
+    if (flujo > 0.02) {
+      g.fillStyle = 'rgba(90,170,230,.85)';
+      const ancho = 5 + flujo * 9;
+      const sup = cuerpo.y + cuerpo.h * (1 - Math.min(1, this.lNivel));
+      g.fillRect(cx - ancho / 2, grifoY + 18, ancho, sup - grifoY - 18);
+      if (Math.random() < flujo * 0.6) this.particulas.push({ x: cx + (Math.random() - 0.5) * 30, y: sup, vx: (Math.random() - 0.5) * 120, vy: -80 - Math.random() * 80, vida: 0.4, r: 3, color: 'rgba(120,190,240,.9)' });
+      this.lNivel += flujo * dt * 0.3;
+      if (Math.floor(this.t * 10) % 3 === 0 && Math.random() < 0.3) this.sonido.ruido(0.05, { volumen: 0.02, freq: 900 + Math.random() * 500, q: 0.6 });
+    }
+    if (this.lNivel > 1) {
+      this.lNivel = 0.55;
+      this.lAbierto = false;
+      this.lFlujo = 0;
+      this.sonido.error();
+      this.flotar(cx, H * 0.42, '¡Que se sale!', '#c0504d');
+      for (let k = 0; k < 24; k++) this.particulas.push({ x: cx + (Math.random() - 0.5) * cuerpo.w, y: cuerpo.y, vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 200, vida: 0.8, r: 4, color: 'rgba(120,190,240,.9)' });
+    }
+    g.fillStyle = '#4f9a6a';
+    g.beginPath();
+    g.moveTo(cuerpo.x - 4, cuerpo.y + cuerpo.h * 0.35);
+    g.lineTo(cuerpo.x - W * 0.2, cuerpo.y - H * 0.06);
+    g.lineTo(cuerpo.x - W * 0.2 + 14, cuerpo.y - H * 0.06 - 8);
+    g.lineTo(cuerpo.x + 6, cuerpo.y + cuerpo.h * 0.25);
+    g.fill();
+    g.strokeStyle = '#4f9a6a';
+    g.lineWidth = 12;
+    g.beginPath();
+    g.arc(cuerpo.x + cuerpo.w, cuerpo.y + cuerpo.h * 0.45, cuerpo.h * 0.32, -Math.PI / 2, Math.PI / 2);
+    g.stroke();
+    g.fillStyle = '#6cc08a';
+    g.beginPath();
+    g.roundRect(cuerpo.x, cuerpo.y, cuerpo.w, cuerpo.h, 18);
+    g.fill();
+    const ventana = { x: cuerpo.x + cuerpo.w * 0.3, y: cuerpo.y + 10, w: cuerpo.w * 0.4, h: cuerpo.h - 20 };
+    g.fillStyle = '#e8f4f8';
+    g.fillRect(ventana.x, ventana.y, ventana.w, ventana.h);
+    const nv = Math.min(1, this.lNivel);
+    this.lOnda += dt * 6;
+    g.fillStyle = '#5a9fd6';
+    const yAgua = ventana.y + ventana.h * (1 - nv);
+    g.beginPath();
+    g.moveTo(ventana.x, ventana.y + ventana.h);
+    for (let x = 0; x <= ventana.w; x += 4) g.lineTo(ventana.x + x, yAgua + Math.sin(this.lOnda + x * 0.15) * 2 * (nv > 0.01 ? 1 : 0));
+    g.lineTo(ventana.x + ventana.w, ventana.y + ventana.h);
+    g.fill();
+    const y1 = ventana.y + ventana.h * (1 - this.lMax);
+    const y2 = ventana.y + ventana.h * (1 - this.lMin);
+    g.fillStyle = 'rgba(60,216,112,.35)';
+    g.fillRect(ventana.x - 10, y1, ventana.w + 20, y2 - y1);
+    g.strokeStyle = '#2a9a50';
+    g.lineWidth = 2;
+    g.strokeRect(ventana.x - 10, y1, ventana.w + 20, y2 - y1);
+    this.progreso = Math.max(this.progreso >= 1 ? 1 : 0, Math.min(0.97, nv / this.lMin * 0.97));
+    if (this.progreso < 1 && nv >= this.lMin && nv <= this.lMax && this.lAbierto) {
+      g.font = '900 22px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.fillStyle = '#2a9a50';
+      g.fillText('¡Suelta ya!', cx, H * 0.9);
+    }
+  }
+
+  iniciar_regar() {
+    this.emojiPuntero = '';
+    const n = 6;
+    this.rTierra = { x: this.w * 0.12, y: this.h * 0.68, w: this.w * 0.76 };
+    this.rTrozos = Array.from({ length: n }, () => 0);
+    this.rCharco = Array.from({ length: n }, () => false);
+    this.rGotas = [];
+    this.rAgua = this.datos && typeof this.datos.agua === 'number' ? this.datos.agua : 1;
+    this.aguaRestante = this.rAgua;
+    this.rSin = false;
+    this.rLata = { x: this.w * 0.62, y: this.h * 0.36 };
+    this.rAng = 0;
+  }
+
+  trozoRegar(x) {
+    const t = this.rTierra;
+    const i = Math.floor((x - t.x) / (t.w / this.rTrozos.length));
+    return i >= 0 && i < this.rTrozos.length ? i : -1;
+  }
+
+  paso_regar(dt) {
+    const g = this.ctx;
+    const W = this.w;
+    const H = this.h;
+    const t = this.rTierra;
+    g.fillStyle = '#f3e6cf';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#e8d6b6';
+    g.fillRect(0, H * 0.84, W, H * 0.16);
+    if (this.puntero) {
+      const objX = Math.max(W * 0.3, Math.min(W + 50, this.puntero.x + 76));
+      const objY = Math.max(H * 0.22, Math.min(t.y - 90, this.puntero.y - 40));
+      this.rLata.x += (objX - this.rLata.x) * Math.min(1, dt * 14);
+      this.rLata.y += (objY - this.rLata.y) * Math.min(1, dt * 14);
+    }
+    const echando = this.pulsado && this.rAgua > 0 && !this.rSin;
+    this.rAng += ((echando ? -0.55 : 0) - this.rAng) * Math.min(1, dt * 10);
+    const L = this.rLata;
+    const ca = Math.cos(this.rAng);
+    const sa = Math.sin(this.rAng);
+    const pico = { x: L.x - 84 * ca + 46 * sa, y: L.y - 84 * sa - 46 * ca };
+    if (echando) {
+      this.rAgua = Math.max(0, this.rAgua - dt * 0.06);
+      this.rAcum = (this.rAcum || 0) + dt * 32;
+      for (; this.rAcum >= 1; this.rAcum--) this.rGotas.push({ x: pico.x + (Math.random() - 0.5) * 10, y: pico.y, vx: -30 + (Math.random() - 0.5) * 40, vy: 40 + Math.random() * 30 });
+      if (Math.random() < dt * 10) this.sonido.ruido(0.06, { volumen: 0.018, freq: 1400 + Math.random() * 600, q: 0.5 });
+      if (this.rAgua <= 0) {
+        this.rSin = true;
+        this.sonido.error();
+        this.flotar(W / 2, H * 0.4, '¡Sin agua!', '#c0504d');
+        setTimeout(() => this.terminar(false), 1300);
+      }
+    }
+    this.aguaRestante = this.rAgua;
+    for (const d of this.rGotas) {
+      d.vy += 900 * dt;
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      if (d.y >= t.y - 6) {
+        d.fuera = true;
+        const i = this.trozoRegar(d.x);
+        if (i >= 0) {
+          this.rTrozos[i] += 0.03;
+          if (this.rTrozos[i] > 1.7 && !this.rCharco[i]) {
+            this.rCharco[i] = true;
+            this.t += 2;
+            this.sonido.pop();
+            this.flotar(t.x + (i + 0.5) * t.w / this.rTrozos.length, t.y - 40, '¡Encharcada! +2 s', '#c0504d');
+          }
+        }
+      }
+    }
+    this.rGotas = this.rGotas.filter(d => !d.fuera);
+    const n = this.rTrozos.length;
+    const ancho = t.w / n;
+    g.fillStyle = '#c96f4a';
+    g.beginPath();
+    g.moveTo(t.x - 16, t.y - 10);
+    g.lineTo(t.x + t.w + 16, t.y - 10);
+    g.lineTo(t.x + t.w - 22, H * 0.86);
+    g.lineTo(t.x + 22, H * 0.86);
+    g.fill();
+    g.fillStyle = '#b55e3c';
+    g.fillRect(t.x - 22, t.y - 24, t.w + 44, 22);
+    for (let i = 0; i < n; i++) {
+      const h = Math.min(1, this.rTrozos[i]);
+      const r = Math.round(196 - h * 110);
+      const gg = Math.round(160 - h * 95);
+      const b = Math.round(110 - h * 70);
+      g.fillStyle = `rgb(${r},${gg},${b})`;
+      g.fillRect(t.x + i * ancho, t.y - 2, ancho + 1, 22);
+      if (h < 1 && h < 0.4) {
+        g.strokeStyle = 'rgba(120,90,50,.6)';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.moveTo(t.x + i * ancho + ancho * 0.2, t.y + 4);
+        g.lineTo(t.x + i * ancho + ancho * 0.5, t.y + 12);
+        g.lineTo(t.x + i * ancho + ancho * 0.8, t.y + 6);
+        g.stroke();
+      }
+      if (this.rCharco[i]) {
+        g.fillStyle = 'rgba(90,160,220,.75)';
+        g.beginPath();
+        g.ellipse(t.x + (i + 0.5) * ancho, t.y + 2, ancho * 0.45, 6, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    const listos = this.rTrozos.filter(v => v >= 1).length;
+    const tallo = H * 0.12 + listos * H * 0.025;
+    g.strokeStyle = '#4f9a3a';
+    g.lineWidth = 7;
+    g.beginPath();
+    g.moveTo(W / 2, t.y);
+    g.quadraticCurveTo(W / 2 + Math.sin(this.t * 2) * 8, t.y - tallo * 0.6, W / 2, t.y - tallo);
+    g.stroke();
+    g.fillStyle = listos === n ? '#5cb85c' : '#8fae5a';
+    for (const [dx, dy, rot] of [[-22, 0.45, -0.6], [22, 0.6, 0.6], [-18, 0.8, -0.5], [18, 0.95, 0.5]]) {
+      g.save();
+      g.translate(W / 2 + dx * 0.6, t.y - tallo * dy);
+      g.rotate(rot + Math.sin(this.t * 2 + dx) * 0.08);
+      g.beginPath();
+      g.ellipse(dx * 0.5, 0, 24, 11, 0, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+    if (listos === n) {
+      g.fillStyle = '#f28aa0';
+      g.beginPath();
+      g.arc(W / 2, t.y - tallo - 6, 14, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#f7e07a';
+      g.beginPath();
+      g.arc(W / 2, t.y - tallo - 6, 6, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.fillStyle = 'rgba(90,170,230,.9)';
+    for (const d of this.rGotas) {
+      g.beginPath();
+      g.arc(d.x, d.y, 3.2, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.save();
+    g.translate(L.x, L.y);
+    g.rotate(this.rAng);
+    g.fillStyle = '#4f9a6a';
+    g.beginPath();
+    g.moveTo(-40, -8);
+    g.lineTo(-84, -40);
+    g.lineTo(-78, -48);
+    g.lineTo(-34, -22);
+    g.fill();
+    g.fillStyle = '#d8d8d8';
+    g.fillRect(-92, -52, 16, 10);
+    g.strokeStyle = '#4f9a6a';
+    g.lineWidth = 9;
+    g.beginPath();
+    g.arc(22, -10, 30, -Math.PI * 0.9, -Math.PI * 0.1);
+    g.stroke();
+    g.fillStyle = '#6cc08a';
+    g.beginPath();
+    g.roundRect(-44, -30, 88, 62, 14);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,.6)';
+    g.fillRect(-30, -20, 14, 44);
+    g.fillStyle = '#5a9fd6';
+    g.fillRect(-30, -20 + 44 * (1 - this.rAgua), 14, 44 * this.rAgua);
+    g.restore();
+    g.font = '800 15px system-ui, sans-serif';
+    g.textAlign = 'left';
+    g.fillStyle = '#5a4a3a';
+    g.fillText(`💧 Agua: ${Math.round(this.rAgua * 100)}%`, 16, H * 0.16);
+    this.progreso = Math.min(1, this.rTrozos.reduce((a, v) => a + Math.min(1, v), 0) / n);
   }
 
   iniciar_ventanal() {
