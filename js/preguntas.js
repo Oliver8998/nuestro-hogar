@@ -234,10 +234,12 @@ export function ordenPreguntas(semilla) {
   return l;
 }
 
+const norma = t => String(t || '').toLowerCase().normalize('NFD').replace(/[^a-zñ0-9]/g, '');
+
 export function siguientePregunta(semilla, usadas) {
-  const ya = new Set(usadas);
+  const ya = new Set(usadas.map(norma));
   const orden = ordenPreguntas(semilla);
-  for (const i of orden) if (!ya.has(PREGUNTAS[i])) return PREGUNTAS[i];
+  for (const i of orden) if (!ya.has(norma(PREGUNTAS[i]))) return PREGUNTAS[i];
   const vuelta = Math.floor(usadas.length / PREGUNTAS.length);
   return PREGUNTAS[ordenPreguntas(`${semilla}-${vuelta}`)[usadas.length % PREGUNTAS.length]];
 }

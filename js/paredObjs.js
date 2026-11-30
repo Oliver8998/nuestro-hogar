@@ -146,12 +146,15 @@ export class ObjetosPared {
       if (o.principal) {
         this.colocarEn(sala.ventana, o);
         sala.ventana.scale.set(s, s, 1);
+        sala.ventana.userData.escalaBase = s;
+        sala.ventana.userData.animToque = (sala.ventana.userData.animToque || 0) + 1;
         sala.ventana.userData.paredObj = o.id;
         continue;
       }
       const g = crearVentana(colorMarco, cieloTex);
       g.userData.paredObj = o.id;
       g.scale.set(s, s, 1);
+      g.userData.escalaBase = s;
       this.colocarEn(g, o);
       this.extras.push(g);
     }
@@ -250,8 +253,11 @@ export class ObjetosPared {
     } else if (h.tipo === 'cartel') {
       const g = h.obj;
       let t = 0;
+      const id = (g.userData.animToque || 0) + 1;
+      g.userData.animToque = id;
       this.ctx.sonido.tic && this.ctx.sonido.tic();
       const paso = () => {
+        if (g.userData.animToque !== id) return;
         t += 1 / 60;
         g.rotation.z = Math.sin(t * 14) * 0.12 * Math.max(0, 1 - t / 1.2);
         if (t < 1.2) requestAnimationFrame(paso);
@@ -278,9 +284,13 @@ export class ObjetosPared {
       sonido.ruido(0.6, { freq: 1000, q: 0.4, volumen: 0.05 });
       ui.particula(['🍃', '🐦', '☀️', '🦋'][Math.floor(Math.random() * 4)], s.x, s.y, 3);
     }
-    const k0 = g.scale.x;
+    if (g.userData.escalaBase === undefined) g.userData.escalaBase = g.scale.x;
+    const k0 = g.userData.escalaBase;
+    const id = (g.userData.animToque || 0) + 1;
+    g.userData.animToque = id;
     let t = 0;
     const paso = () => {
+      if (g.userData.animToque !== id) return;
       t += 1 / 60;
       const k = k0 * (1 + Math.sin(Math.min(1, t / 0.45) * Math.PI) * 0.05);
       g.scale.set(k, k, 1);

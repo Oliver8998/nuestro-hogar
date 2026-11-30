@@ -607,6 +607,9 @@ export class Calle {
       e.objs.push(g);
       e.coche = { g, horiz, sentido, s: -75 * sentido, carril: (horiz ? this.zC : this.xC) + sentido * 1.7 * (horiz ? 1 : -1), v: tipo === 'policia' ? 17 : 13 };
       g.rotation.y = horiz ? (sentido > 0 ? 0 : Math.PI) : (sentido > 0 ? -Math.PI / 2 : Math.PI / 2);
+      const c0 = e.coche;
+      if (horiz) g.position.set(c0.s, this.Y, c0.carril);
+      else g.position.set(c0.carril, this.Y, c0.s);
     } else if (tipo === 'persecucion' || tipo === 'perroGato') {
       const lado = r() < 0.5 ? 1 : -1;
       const a = tipo === 'persecucion' ? crearPersonaje(['amigos', 'mateo'][Math.floor(r() * 2)]) : envolver(mascotaSuelta('gato', 'run'));
@@ -638,6 +641,8 @@ export class Calle {
       e.objs.push(g);
       e.globo = g;
     }
+    for (const o of e.objs) o.traverse(x => x.layers.set(2));
+    if (e.corredores) for (const o of e.corredores) o.visible = false;
     this.especialActual = e;
   }
 
@@ -668,6 +673,7 @@ export class Calle {
       fin = Math.abs(c.s) > 76;
     } else if (e.corredores) {
       for (const o of e.corredores) {
+        if (e.t > 0.15) o.visible = true;
         const mx = o.children[0] && o.children[0].userData.mixer;
         if (mx) mx.update(dt);
       }

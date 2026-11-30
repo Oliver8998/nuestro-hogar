@@ -74,15 +74,26 @@ export class Pareja2 {
   }
 
   preguntaHoy() {
-    const usadas = Object.values(this.estado.preguntas || {}).map(x => x && x.q).filter(Boolean);
+    const hoy = hoyISO();
+    const usadas = Object.entries(this.estado.preguntas || {}).filter(([f]) => f !== hoy).map(([, x]) => x && x.q).filter(Boolean);
     return siguientePregunta('nuestro-hogar', usadas);
+  }
+
+  diaPregunta() {
+    if (!this.estado.preguntas) this.estado.preguntas = {};
+    const hoy = hoyISO();
+    let dia = this.estado.preguntas[hoy];
+    const norma = t => String(t || '').toLowerCase().normalize('NFD').replace(/[^a-zñ0-9]/g, '');
+    const antes = new Set(Object.entries(this.estado.preguntas).filter(([f]) => f !== hoy).map(([, x]) => norma(x && x.q)));
+    if (dia && !dia.r[0] && !dia.r[1] && antes.has(norma(dia.q))) dia = null;
+    if (!dia) dia = this.estado.preguntas[hoy] = { q: this.preguntaHoy(), r: ['', ''] };
+    return dia;
   }
 
   abrirPregunta() {
     const { ui, sonido } = this.ctx;
-    if (!this.estado.preguntas) this.estado.preguntas = {};
     const hoy = hoyISO();
-    const dia = this.estado.preguntas[hoy] || (this.estado.preguntas[hoy] = { q: this.preguntaHoy(), r: ['', ''] });
+    const dia = this.diaPregunta();
     const yo = this.yo();
     const otro = 1 - yo;
     const ambas = dia.r[0] && dia.r[1];

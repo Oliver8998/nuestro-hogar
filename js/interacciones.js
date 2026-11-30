@@ -324,6 +324,10 @@ export class Interacciones {
       sonido.tono(700 * agudo, 0, 0.09, { hasta: 1000 * agudo, volumen: 0.09 });
       sonido.tono(900 * agudo, 0.11, 0.1, { hasta: 1250 * agudo, volumen: 0.07 });
     };
+    if (m.partes && m.partes.propio) {
+      mascotas.mirarte(m);
+      return;
+    }
     if (m.estado === 'dormir') {
       m.toquesSueno = (m.toquesSueno || 0) + 1;
       if (m.toquesSueno >= 3) {

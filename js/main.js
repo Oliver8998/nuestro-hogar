@@ -147,10 +147,15 @@ const mascotas = new GestorMascotas(escena, gestor, {
     if (['planta', 'cactus', 'cerezo'].includes(obj.userData.def.id) && suciedad.genera !== false) suciedad.anadir('barro', { x: obj.position.x + 0.25, z: obj.position.z + 0.1 });
     guardar();
   },
+  posCamara() {
+    const v = camaraIso.camara.getWorldPosition(new THREE.Vector3());
+    return escena.worldToLocal ? escena.worldToLocal(v) : v;
+  },
   sonido(tipo, m) {
     if (tipo === 'pop') sonido.pop();
     else if (tipo === 'miau') sonido.maullido(m ? 1.25 - 0.25 * m.madurez() : 1, 0.8 + Math.random() * 0.5);
     else if (tipo === 'ronroneo') sonido.ronroneo(1.8);
+    else if (tipo === 'bufido') sonido.ruido(0.55, { freq: 3200, q: 0.7, volumen: 0.06 });
     else sonido.tic();
   }
 });
@@ -589,6 +594,14 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
       const r = estado.preguntas[dia];
       if (!r) { estado.preguntas[dia] = x; continue; }
       if (!Array.isArray(r.r)) r.r = ['', ''];
+      if (x.q && r.q !== x.q) {
+        const norma = t => String(t || '').toLowerCase().normalize('NFD').replace(/[^a-zñ0-9]/g, '');
+        const repetida = q => Object.entries(estado.preguntas).some(([f, y]) => f !== dia && y && norma(y.q) === norma(q));
+        const nr = r.r.filter(Boolean).length;
+        const nx = (x.r || []).filter(Boolean).length;
+        if (nx > nr || (nx === nr && repetida(r.q) && !repetida(x.q))) estado.preguntas[dia] = x;
+        continue;
+      }
       for (const i of [0, 1]) if (!r.r[i] && x.r && x.r[i]) r.r[i] = x.r[i];
     }
   }
