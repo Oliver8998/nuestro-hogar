@@ -1035,3 +1035,7 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Gato propio hecho con Meshy: assets/gato/gato.glb (15k tris, 43 huesos, clips Walking, Running, cat_idle, cat_idle1, cat_idle2). Optimizado con /tmp/gato/opt.py (texturas a 1024 JPG, fuera metallic-roughness → 4 MB). Originales de Meshy en Documents\nuestro-hogar\assets\gato\meshy\ (solo en el PC, no en git).
 - ESPECIES.gato lleva `glb`, `alto`, `giro: π/4` (el modelo viene girado 45°), `crece: 7` días, `huesos` y `clips` (clave del juego → [clip, velocidad]). modeloMascota.modeloPropio clona con SkeletonUtils; si el GLB falla se usa el Kenney de antes.
 - Crecer: crecimiento() = 0.5 + 0.5·madurez (madurez = edad/crece) y la cabeza se escala ×(1 + 0.4·(1−madurez)) tras el mixer → bebé pequeño y cabezón. Quieto alterna idle0/1/2 cada 5–12 s.
+
+## v164
+- Gato: 4 animaciones nuevas hechas en Blender (Documents\nuestro-hogar\assets\gato\meshy\gato_animaciones.blend, texto `gatoutil` con las poses sentar/tumbar/dormir/comer): cat_sit, cat_lie (en hogaza), cat_sleep (cabeza agachada, respira), cat_eat (cabeza al suelo, mastica). Exportado a gato_anim_full.glb → opt.py → assets/gato/gato.glb (3,4 MB, 9 clips).
+- Mascotas (solo `partes.propio`): dormir → sleep, sofá/tumbado → lie, comer → eat, caca/pis/agacharse → sit. En reposo alterna idle0-2 y a veces se sienta (idle3) o se tumba (idle4) un rato más largo.
