@@ -35,7 +35,7 @@ const COMUNES = ['pintura-crema', 'pintura-rosa', 'pintura-azul', 'pintura-verde
 
 export function poolDe(rareza) {
   if (rareza === 'comun') return COMUNES;
-  return [...CATALOGO, ...MATERIALES].filter(d => d.rareza === rareza).map(d => d.id);
+  return [...CATALOGO, ...MATERIALES].filter(d => d.rareza === rareza && !(d.mascota && d.mascota !== 'gato')).map(d => d.id);
 }
 
 export const PIEZAS_PREMIO = {

@@ -1,5 +1,5 @@
 import { CATALOGO, MATERIALES, RAREZAS, infoItem } from './catalogo.js';
-import { ESPECIES } from './mascotas.js';
+import { ESPECIES, activa } from './mascotas.js';
 import { SEGMENTOS, PIEZAS_PREMIO, COLOR_REGALO, COSTE_TIRADA, poolDe, segmentoEn } from './ruleta.js';
 import { EscenaTienda } from './tienda3d.js';
 import { mostradorActual } from './mostrador.js';
@@ -562,10 +562,10 @@ export class UI {
     rejilla.classList.remove('oculto');
     document.querySelector('#refugio .titulo-esperando').classList.remove('oculto');
     const filtros = [
-      ['todas', 'Todas'], ['pelo', '🐾 Con pelo'], ['plumas', '🪶 Con plumas'], ['especiales', '✨ Especiales']
+      ['todas', 'Todas']
     ];
     const pinta = filtro => {
-      const ids = Object.entries(ESPECIES).filter(([, e]) => filtro === 'todas' || (filtro === 'especiales' ? e.exclusivo : filtro === 'plumas' ? e.ave && !e.exclusivo : !e.ave && !e.exclusivo)).map(([id]) => id);
+      const ids = Object.entries(ESPECIES).filter(([id]) => activa(id)).filter(([, e]) => filtro === 'todas' || (filtro === 'especiales' ? e.exclusivo : filtro === 'plumas' ? e.ave && !e.exclusivo : !e.ave && !e.exclusivo)).map(([id]) => id);
       rejilla.innerHTML = `<div class="adopta-filtros">${filtros.map(([f, t]) => `<button class="${f === filtro ? 'activo' : ''}" data-f="${f}">${t}</button>`).join('')}</div>` + ids.map((id, k) => {
         const e = ESPECIES[id];
         const tono = `#${new THREE.Color(e.color).lerp(new THREE.Color(0xffffff), 0.72).getHexString()}`;

@@ -181,5 +181,71 @@ export const sonido = {
   mascota() {
     nota(880, 0, 0.08, { tipo: 'sine', hasta: 1200, volumen: 0.1 });
     nota(1100, 0.1, 0.1, { tipo: 'sine', hasta: 1400, volumen: 0.08 });
+  },
+  maullido(tono = 1, largo = 1) {
+    const c = contexto();
+    if (!c || !activo || volEfectos <= 0.001) return;
+    const t = c.currentTime;
+    const d = 0.55 * largo;
+    const osc = c.createOscillator();
+    osc.type = 'sawtooth';
+    const f0 = 520 * tono;
+    osc.frequency.setValueAtTime(f0 * 0.85, t);
+    osc.frequency.linearRampToValueAtTime(f0 * 1.45, t + d * 0.35);
+    osc.frequency.linearRampToValueAtTime(f0 * 1.2, t + d * 0.7);
+    osc.frequency.exponentialRampToValueAtTime(f0 * 0.75, t + d);
+    const vib = c.createOscillator();
+    const vg = c.createGain();
+    vib.frequency.value = 6;
+    vg.gain.value = 8 * tono;
+    vib.connect(vg).connect(osc.frequency);
+    const f1 = c.createBiquadFilter();
+    f1.type = 'bandpass';
+    f1.Q.value = 3;
+    f1.frequency.setValueAtTime(900, t);
+    f1.frequency.linearRampToValueAtTime(1800, t + d * 0.35);
+    f1.frequency.linearRampToValueAtTime(1100, t + d);
+    const f2 = c.createBiquadFilter();
+    f2.type = 'lowpass';
+    f2.frequency.value = 3200;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.16, t + 0.05);
+    g.gain.setValueAtTime(0.16, t + d * 0.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    osc.connect(f1).connect(f2).connect(g).connect(busEfectos);
+    osc.start(t);
+    vib.start(t);
+    osc.stop(t + d + 0.05);
+    vib.stop(t + d + 0.05);
+  },
+  ronroneo(duracion = 1.6) {
+    const c = contexto();
+    if (!c || !activo || volEfectos <= 0.001) return;
+    if (!bufRuido) ruido(0.01, { volumen: 0.0001 });
+    const t = c.currentTime;
+    const src = c.createBufferSource();
+    src.buffer = bufRuido;
+    src.loop = true;
+    const f = c.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 180;
+    const am = c.createGain();
+    am.gain.value = 0;
+    const lfo = c.createOscillator();
+    lfo.frequency.value = 24;
+    const lg = c.createGain();
+    lg.gain.value = 0.5;
+    lfo.connect(lg).connect(am.gain);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.5, t + 0.25);
+    g.gain.setValueAtTime(0.5, t + duracion - 0.3);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duracion);
+    src.connect(f).connect(am).connect(g).connect(busEfectos);
+    src.start(t);
+    lfo.start(t);
+    src.stop(t + duracion + 0.05);
+    lfo.stop(t + duracion + 0.05);
   }
 };

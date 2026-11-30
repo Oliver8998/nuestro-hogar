@@ -7,7 +7,7 @@ import { Controles } from './controles.js';
 import { Inventario } from './inventario.js';
 import { UI } from './ui.js';
 import { Miniaturas } from './miniaturas.js';
-import { GestorMascotas, ESPECIES, PERSONALIDADES, ACCESORIOS } from './mascotas.js';
+import { GestorMascotas, ESPECIES, PERSONALIDADES, ACCESORIOS, activa } from './mascotas.js';
 import { infoItem, precioVenta, RAREZAS } from './catalogo.js';
 import { elegirSegmento, resolverPremio, COSTE_TIRADA, PIEZAS_PREMIO, ICONO_RULETA } from './ruleta.js';
 import { sonido } from './sonido.js';
@@ -147,8 +147,10 @@ const mascotas = new GestorMascotas(escena, gestor, {
     if (['planta', 'cactus', 'cerezo'].includes(obj.userData.def.id) && suciedad.genera !== false) suciedad.anadir('barro', { x: obj.position.x + 0.25, z: obj.position.z + 0.1 });
     guardar();
   },
-  sonido(tipo) {
+  sonido(tipo, m) {
     if (tipo === 'pop') sonido.pop();
+    else if (tipo === 'miau') sonido.maullido(m ? 1.25 - 0.25 * m.madurez() : 1, 0.8 + Math.random() * 0.5);
+    else if (tipo === 'ronroneo') sonido.ronroneo(1.8);
     else sonido.tic();
   }
 });
@@ -1384,6 +1386,10 @@ function refrescarMenu() {
 
 async function adoptar(especie, gratis = false) {
   const e = ESPECIES[especie];
+  if (!e || !activa(especie)) {
+    ui.aviso('De momento solo se pueden tener gatitos 🐱', true);
+    return false;
+  }
   if (!gratis && estado.monedas < e.precio) {
     sonido.error();
     ui.aviso('No os llega para adoptarlo', true);

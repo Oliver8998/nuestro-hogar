@@ -1,5 +1,5 @@
 import { CATALOGO } from './catalogo.js';
-import { ESPECIES } from './mascotas.js';
+import { ESPECIES, activa } from './mascotas.js';
 
 const DIA = 86400000;
 const DIAS_CAMBIO = 2;
@@ -88,7 +88,7 @@ export function mostradorActual({ puede = d => !d.nivel, imprescindibles = [], r
     items[slot] = { id: reserva.id, precio: reserva.precio, oferta: false, reservado: true };
   }
   if (hueco && hueco.periodo === periodo && hueco.slot !== undefined && items[hueco.slot] && !(reserva && items[hueco.slot].id === reserva.id)) items[hueco.slot] = { vacio: true };
-  const especies = Object.keys(ESPECIES).filter(id => !ESPECIES[id].exclusivo);
+  const especies = Object.keys(ESPECIES).filter(id => !ESPECIES[id].exclusivo && activa(id));
   const mascota = especies[Math.floor(generador(periodo * 104729 + 7)() * especies.length)];
   return { periodo, items, mascota, cambia: textoCambio() };
 }

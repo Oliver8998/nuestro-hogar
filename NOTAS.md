@@ -1054,3 +1054,10 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Subirse a muebles: `alturaReal(mueble, x, z, porDefecto)` lanza un rayo hacia abajo sobre el mueble para saber la altura real de la superficie (superficie(), alSofa, cama de mascota). Si sale algo raro, usa la tabla SUBIBLE.
 - Comportamientos nuevos del gato (raros): `cazar(m)` crea un bichito (crearBicho) que corretea, el gato lo mira, se acerca, acecha (pounce) y se lanza deslizándose hasta él; `empujar(m)` va a un objeto pequeño cercano y le da manotazos (cat_swat): el objeto tiembla y se desplaza un poco y vuelve (empujarVisual/actualizarEmpujes, solo visual). La trastada de tirar cosas ahora va precedida del manotazo.
 - Estados mapeados: sentado/bostezo → sit, estirarse → stretch, acicalarse → groom, manotazo → swat, acechar → pounce.
+
+## v168
+- Solo gato de momento: `ACTIVAS = ['gato']` / `activa(id)` en mascotas.js. Refugio, mostrador, ruleta (vales de zorro/panda/pingüino fuera del pool), álbum y adoptar() solo admiten el gato. Las mascotas de otras especies que ya hubiera no se borran: se «aparcan» (`GestorMascotas.aparcadas`) y se siguen guardando en serializar() para recuperarlas cuando se reactiven.
+- Gato a 3000 monedas (`ESPECIES.gato.precio = 3000`).
+- Cabeza sin atravesar nada: `evitarCabeza(m)` cada fotograma (solo partes.propio, no encima de muebles ni saltando) mira el hueso de la cabeza + morro + lados; si entra en una celda bloqueada (mueble) o pasa la pared, empuja al gato hacia atrás lo justo.
+- Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
+- Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.

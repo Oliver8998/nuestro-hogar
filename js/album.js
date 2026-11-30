@@ -37,7 +37,7 @@ function todas() {
   const lista = [];
   for (const p of PAGINAS) {
     if (p.especial) continue;
-    if (p.mascotas) for (const id of Object.keys(ESPECIES)) lista.push({ pagina: p.id, clave: `p:${id}`, id, mascota: true });
+    if (p.mascotas) for (const id of Object.keys(ESPECIES).filter(x => x === 'gato')) lista.push({ pagina: p.id, clave: `p:${id}`, id, mascota: true });
     else for (const d of CATALOGO.filter(p.filtro)) lista.push({ pagina: p.id, clave: `m:${d.id}`, id: d.id, raro: !!d.rareza });
   }
   return lista;
