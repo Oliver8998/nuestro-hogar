@@ -1048,3 +1048,9 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 ## v166
 - 6 animaciones más del gato hechas en Blender (gato2util: estirar, saludar, lamerse, panza, saltar, acechar): cat_stretch, cat_wave, cat_groom, cat_belly, cat_jump, cat_pounce. gato.glb 1,5 MB, 15 clips.
 - Estados (solo partes.propio): saludo → wave, feliz/saltito/vueltas → jump, jugar/cola → pounce, truco → belly (panza arriba), rascar/sacudirse → groom. En reposo a veces se estira (idle5, 3,75 s) o se lame la pata (idle6, 6 s).
+
+## v167
+- Animaciones del gato corregidas al suelo: al grabar en Blender cada fotograma se ajusta con la malla evaluada (minz) para que el punto más bajo toque el suelo (panza arriba flotaba 5 cm). Las de Meshy que se hunden un poco se compensan en el juego con `ESPECIES.gato.desfase` (por clip, suavizado en m.desfaseY).
+- Subirse a muebles: `alturaReal(mueble, x, z, porDefecto)` lanza un rayo hacia abajo sobre el mueble para saber la altura real de la superficie (superficie(), alSofa, cama de mascota). Si sale algo raro, usa la tabla SUBIBLE.
+- Comportamientos nuevos del gato (raros): `cazar(m)` crea un bichito (crearBicho) que corretea, el gato lo mira, se acerca, acecha (pounce) y se lanza deslizándose hasta él; `empujar(m)` va a un objeto pequeño cercano y le da manotazos (cat_swat): el objeto tiembla y se desplaza un poco y vuelve (empujarVisual/actualizarEmpujes, solo visual). La trastada de tirar cosas ahora va precedida del manotazo.
+- Estados mapeados: sentado/bostezo → sit, estirarse → stretch, acicalarse → groom, manotazo → swat, acechar → pounce.

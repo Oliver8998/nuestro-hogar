@@ -10,7 +10,7 @@ export const ESPECIES = {
   conejo: { nombre: 'Conejo', kenney: 'animal-bunny', precio: 180, texto: 'Tranquilo y suave como una nube', color: 0xf2ede6, secundario: 0xf6c9d0, orejas: 'largas', cola: 'bola', tam: 0.85, velocidad: 0.6, salta: true, dientes: true, bigotes: true, pies: 0.12, salto: 0.45 },
   pato: { nombre: 'Pollito', kenney: 'animal-chick', precio: 160, texto: 'Pequeñito, amarillo y muy curioso', ave: true, color: 0xf7d84a, secundario: 0xf7d84a, pico: 0xf08c2a, tam: 0.8, velocidad: 0.5, salto: 0.5, aletea: true },
   cerdito: { nombre: 'Cerdito', kenney: 'animal-pig', precio: 200, texto: 'Glotón, rosita y muy cariñoso', color: 0xf4a6b8, secundario: 0xf8c8d4, orejas: 'redondas', cola: 'corta', tam: 0.95, velocidad: 0.5, salto: 0.4 },
-  gato: { nombre: 'Gato', kenney: 'animal-cat', glb: './assets/gato/gato.glb', alto: 0.42, giro: 0.5, crece: 7, huesos: ['head', 'neck2'], clips: { idle0: ['cat_idle', 1], idle1: ['cat_idle1', 1], idle2: ['cat_idle2', 1], idle3: ['cat_sit', 1], idle4: ['cat_lie', 1], idle5: ['cat_stretch', 1], idle6: ['cat_groom', 1], wave: ['cat_wave', 1], jump: ['cat_jump', 1], pounce: ['cat_pounce', 1], belly: ['cat_belly', 1], groom: ['cat_groom', 1], walk: ['Walking', 1], run: ['Running', 1], eat: ['cat_eat', 1], dance: ['cat_idle1', 1.4], static: ['cat_lie', 1], sleep: ['cat_sleep', 1], lie: ['cat_lie', 1], sit: ['cat_sit', 1], 'gesture-positive': ['cat_sit', 1], 'gesture-negative': ['cat_idle2', 0.8] }, precio: 250, texto: 'Peludito y achuchable. Llega siendo un bebé y va creciendo', color: 0xf0a860, secundario: 0xfff3e0, orejas: 'punta', cola: 'larga', tam: 1, velocidad: 0.7, gato: true, rayas: true, calcetines: 0xfff3e0, salto: 0.85 },
+  gato: { nombre: 'Gato', kenney: 'animal-cat', glb: './assets/gato/gato.glb', alto: 0.42, giro: 0.5, crece: 7, desfase: { stretch: 0.05, idle5: 0.05, idle1: 0.035, dance: 0.035, idle2: 0.025, 'gesture-negative': 0.025, pounce: 0.02, run: 0.012 }, huesos: ['head', 'neck2'], clips: { idle0: ['cat_idle', 1], idle1: ['cat_idle1', 1], idle2: ['cat_idle2', 1], idle3: ['cat_sit', 1], idle4: ['cat_lie', 1], idle5: ['cat_stretch', 1], idle6: ['cat_groom', 1], wave: ['cat_wave', 1], jump: ['cat_jump', 1], pounce: ['cat_pounce', 1], belly: ['cat_belly', 1], groom: ['cat_groom', 1], swat: ['cat_swat', 1], stretch: ['cat_stretch', 1], walk: ['Walking', 1], run: ['Running', 1], eat: ['cat_eat', 1], dance: ['cat_idle1', 1.4], static: ['cat_lie', 1], sleep: ['cat_sleep', 1], lie: ['cat_lie', 1], sit: ['cat_sit', 1], 'gesture-positive': ['cat_sit', 1], 'gesture-negative': ['cat_idle2', 0.8] }, precio: 250, texto: 'Peludito y achuchable. Llega siendo un bebé y va creciendo', color: 0xf0a860, secundario: 0xfff3e0, orejas: 'punta', cola: 'larga', tam: 1, velocidad: 0.7, gato: true, rayas: true, calcetines: 0xfff3e0, salto: 0.85 },
   koala: { nombre: 'Koala', kenney: 'animal-koala', precio: 300, texto: 'Dormilón y abrazable', color: 0x9a9aa6, secundario: 0xe0e0e6, orejas: 'redondas', cola: null, tam: 0.95, velocidad: 0.4, salto: 0.6 },
   perro: { nombre: 'Perro', kenney: 'animal-dog', precio: 350, texto: 'Leal, juguetón y siempre contento', color: 0xc9925a, secundario: 0xf5e6d0, orejas: 'caidas', cola: 'corta', tam: 1.15, velocidad: 0.85, perro: true, hocico: 'largo', parche: true, salto: 0.55, levantaPata: true },
   loro: { nombre: 'Loro', kenney: 'animal-parrot', precio: 380, texto: 'Repite todo lo que oye por casa', ave: true, loro: true, color: 0x4caf50, secundario: 0xf2d06b, pico: 0x3d3d3d, tam: 0.85, velocidad: 0.5, salto: 1.9, vuela: true },
@@ -169,6 +169,69 @@ function camino(bloqueadas, desde, hasta) {
 
 const GEO_MANCHA = new THREE.SphereGeometry(1, 10, 6);
 GEO_MANCHA.userData.compartida = true;
+function crearBicho() {
+  const g = new THREE.Group();
+  const negro = new THREE.MeshStandardMaterial({ color: 0x3a2a22, roughness: 0.5 });
+  const brillo = new THREE.MeshStandardMaterial({ color: 0x5b3a26, roughness: 0.3 });
+  const cuerpo = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), brillo);
+  cuerpo.scale.set(0.8, 0.55, 1.25);
+  cuerpo.position.y = 0.022;
+  g.add(cuerpo);
+  const cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), negro);
+  cabeza.position.set(0, 0.02, 0.04);
+  g.add(cabeza);
+  const antenas = new THREE.Group();
+  antenas.position.set(0, 0.026, 0.05);
+  for (const s of [-1, 1]) {
+    const a = new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 0.04, 4), negro);
+    a.position.set(s * 0.008, 0.008, 0.016);
+    a.rotation.set(1.0, 0, s * 0.4);
+    antenas.add(a);
+  }
+  g.add(antenas);
+  const patas = [];
+  for (const z of [-0.018, 0, 0.018]) {
+    for (const s of [-1, 1]) {
+      const pv = new THREE.Group();
+      pv.position.set(s * 0.016, 0.014, z);
+      const pata = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.003, 0.003), negro);
+      pata.position.x = s * 0.014;
+      pata.rotation.z = s * -0.5;
+      pv.add(pata);
+      g.add(pv);
+      patas.push(pv);
+    }
+  }
+  g.userData.patas = patas;
+  g.userData.antenas = antenas;
+  g.scale.setScalar(1.5);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+const RAYO_ALTURA = new THREE.Raycaster();
+const ABAJO = new THREE.Vector3(0, -1, 0);
+
+function alturaReal(mueble, x, z, porDefecto) {
+  const padre = mueble.parent;
+  if (!padre) return porDefecto;
+  padre.updateMatrixWorld(true);
+  let mejor = -Infinity;
+  for (const [dx, dz] of [[0, 0], [0.12, 0], [-0.12, 0], [0, 0.12], [0, -0.12]]) {
+    const o = padre.localToWorld(new THREE.Vector3(x + dx, 4, z + dz));
+    RAYO_ALTURA.set(o, ABAJO);
+    RAYO_ALTURA.far = 8;
+    const hits = RAYO_ALTURA.intersectObject(mueble, true).filter(h => h.object.visible && !h.object.userData.sinRayo);
+    if (!hits.length) continue;
+    const y = padre.worldToLocal(hits[0].point.clone()).y;
+    if (dx === 0 && dz === 0) { mejor = y; break; }
+    if (y > mejor) mejor = y;
+  }
+  if (!isFinite(mejor)) return porDefecto;
+  if (mejor < porDefecto * 0.5 - 0.05 || mejor > porDefecto * 1.6 + 0.1) return porDefecto;
+  return mejor;
+}
+
 const MAT_MANCHA = new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 1 });
 
 class Mascota {
@@ -391,6 +454,19 @@ export class GestorMascotas {
     if (!celda) return false;
     return this.ir(m, celda, () => {
       if (!this.muebles.muebles.includes(obj)) return;
+      if (m.partes.propio && !m.yaManotazo) {
+        m.yaManotazo = true;
+        this.accion(m, 'manotazo', 1.6, { objetivoMirar: obj.position.clone(), alAcabar: () => { m.yaManotazo = false; this.tirarObjeto(m, obj); } });
+        this.empujarVisual(obj, m, 0.03);
+        return;
+      }
+      this.tirarObjeto(m, obj);
+    }, 'correr');
+  }
+
+  tirarObjeto(m, obj) {
+    {
+      if (!this.muebles.muebles.includes(obj)) return;
       if (!obj.userData.datos) obj.userData.datos = {};
       obj.userData.datos.tirado = true;
       m.estado = 'feliz';
@@ -398,7 +474,169 @@ export class GestorMascotas {
       m.objetivoAngulo = Math.atan2(obj.position.x - m.grupo.position.x, obj.position.z - m.grupo.position.z);
       this.eventos.particula('😼', m, 2);
       if (this.eventos.trastada) this.eventos.trastada(m, obj);
-    }, 'correr');
+    }
+  }
+
+  empujar(m) {
+    const objetivos = this.muebles.muebles.filter(x => {
+      const d = x.userData;
+      const [w, f] = this.muebles.medidas(d.def, d.rot);
+      return w === 1 && f === 1 && !d.def.pared && !d.def.paraMascota && !d.def.suelo && !(d.datos && d.datos.tirado) && x.position.distanceTo(m.grupo.position) < 3.5;
+    });
+    if (!objetivos.length) return false;
+    const obj = objetivos[Math.floor(Math.random() * objetivos.length)];
+    const celda = this.celdaJunto(obj);
+    if (!celda) return false;
+    return this.ir(m, celda, () => {
+      if (!this.muebles.muebles.includes(obj)) return;
+      this.accion(m, m.partes.propio ? 'manotazo' : 'feliz', 1.9, { objetivoMirar: obj.position.clone() });
+      [0.35, 0.85, 1.35].forEach((t, k) => setTimeout(() => this.lista.includes(m) && this.empujarVisual(obj, m, 0.025 + k * 0.012), t * 1000));
+      setTimeout(() => this.lista.includes(m) && this.eventos.particula(Math.random() < 0.5 ? '😼' : '🐾', m), 1500);
+    });
+  }
+
+  empujarVisual(obj, m, fuerza) {
+    this.empujes = this.empujes || [];
+    if (this.empujes.some(e => e.obj === obj)) {
+      const e = this.empujes.find(x => x.obj === obj);
+      e.t = 0;
+      e.fuerza = Math.min(0.06, e.fuerza + fuerza * 0.5);
+      return;
+    }
+    const dir = obj.position.clone().sub(m.grupo.position);
+    dir.y = 0;
+    if (dir.lengthSq() < 1e-6) dir.set(1, 0, 0);
+    dir.normalize();
+    this.empujes.push({ obj, t: 0, dir, fuerza, p0: obj.position.clone(), rx: obj.rotation.x, rz: obj.rotation.z });
+    if (this.eventos.sonido) this.eventos.sonido('toc');
+  }
+
+  actualizarEmpujes(dt) {
+    if (!this.empujes || !this.empujes.length) return;
+    this.empujes = this.empujes.filter(e => {
+      e.t += dt;
+      if (!this.muebles.muebles.includes(e.obj)) return false;
+      const ida = Math.min(1, e.t / 0.12);
+      const vuelta = e.t > 0.9 ? Math.max(0, 1 - (e.t - 0.9) / 0.7) : 1;
+      const k = Math.sin(ida * Math.PI / 2) * vuelta;
+      const tembl = Math.sin(e.t * 28) * Math.exp(-e.t * 3) * e.fuerza * 3;
+      e.obj.position.set(e.p0.x + e.dir.x * e.fuerza * k, e.p0.y, e.p0.z + e.dir.z * e.fuerza * k);
+      e.obj.rotation.x = e.rx + e.dir.z * tembl;
+      e.obj.rotation.z = e.rz - e.dir.x * tembl;
+      if (e.t > 1.7) {
+        e.obj.position.copy(e.p0);
+        e.obj.rotation.x = e.rx;
+        e.obj.rotation.z = e.rz;
+        return false;
+      }
+      return true;
+    });
+  }
+
+  cazar(m) {
+    if (this.bichos && this.bichos.length) return false;
+    const bloq = this.bloqueadas();
+    const [ci, cj] = celdaDe(m.grupo.position.x, m.grupo.position.z);
+    let celda = null;
+    for (let k = 0; k < 30 && !celda; k++) {
+      const c = this.celdaLibreAlAzar(bloq);
+      if (c && Math.hypot(c[0] - ci, c[1] - cj) >= 3) celda = c;
+    }
+    if (!celda) return false;
+    const pos = centroCelda(celda[0], celda[1]);
+    const bicho = crearBicho();
+    bicho.position.set(pos.x + (Math.random() - 0.5) * 0.3, 0, pos.z + (Math.random() - 0.5) * 0.3);
+    this.escena.add(bicho);
+    const b = { grupo: bicho, ang: Math.random() * Math.PI * 2, t: 0, quieto: false, cazador: m };
+    this.bichos = [b];
+    this.eventos.particula('❗', m);
+    this.accion(m, 'mirar', 0.9, { objetivoMirar: bicho.position.clone() });
+    m.alAcabar = () => this.irACazar(m, b);
+    return true;
+  }
+
+  irACazar(m, b) {
+    if (!this.bichos || !this.bichos.includes(b)) return;
+    const vecinas = [];
+    const [bi, bj] = celdaDe(b.grupo.position.x, b.grupo.position.z);
+    const bloq = this.bloqueadas();
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+      const i = bi + di, j = bj + dj;
+      if (i < 0 || j < 0 || i >= NX || j >= NZ || bloq.has(i * NZ + j)) continue;
+      vecinas.push([i, j]);
+    }
+    const [mi, mj] = celdaDe(m.grupo.position.x, m.grupo.position.z);
+    vecinas.sort((a, c) => Math.hypot(a[0] - mi, a[1] - mj) - Math.hypot(c[0] - mi, c[1] - mj));
+    const ok = vecinas.length && this.ir(m, vecinas[0], () => {
+      if (!this.bichos || !this.bichos.includes(b)) return;
+      b.quieto = true;
+      const dur = m.partes.propio ? 3 : 1.6;
+      this.accion(m, m.partes.propio ? 'acechar' : 'cola', dur, { objetivoMirar: b.grupo.position.clone() });
+      setTimeout(() => {
+        if (!this.bichos || !this.bichos.includes(b)) return;
+        const destino = b.grupo.position.clone();
+        const inicio = m.grupo.position.clone();
+        destino.y = inicio.y;
+        const dist = inicio.distanceTo(destino);
+        const final = inicio.clone().lerp(destino, Math.max(0, (dist - 0.12) / Math.max(dist, 0.001)));
+        const t0 = performance.now();
+        const paso = () => {
+          const k = Math.min(1, (performance.now() - t0) / 320);
+          const e = 1 - Math.pow(1 - k, 3);
+          m.grupo.position.x = inicio.x + (final.x - inicio.x) * e;
+          m.grupo.position.z = inicio.z + (final.z - inicio.z) * e;
+          if (k < 1 && this.lista.includes(m)) requestAnimationFrame(paso);
+        };
+        requestAnimationFrame(paso);
+        setTimeout(() => {
+          if (this.bichos && this.bichos.includes(b)) this.quitarBicho(b, true);
+          if (this.lista.includes(m)) this.eventos.particula('💥', m);
+        }, 300);
+        setTimeout(() => {
+          if (!this.lista.includes(m)) return;
+          this.eventos.particula('😼', m, 2);
+          m.felicidad = Math.min(100, m.felicidad + 6);
+          this.accion(m, 'sentado', 2.5);
+        }, 500);
+      }, dur * (m.partes.propio ? 680 : 820));
+    }, 'andar');
+    if (!ok) this.quitarBicho(b, false);
+  }
+
+  quitarBicho(b, cazado) {
+    this.escena.remove(b.grupo);
+    liberar(b.grupo);
+    this.bichos = (this.bichos || []).filter(x => x !== b);
+    if (cazado && this.eventos.sonido) this.eventos.sonido('pop');
+  }
+
+  actualizarBichos(dt) {
+    if (!this.bichos || !this.bichos.length) return;
+    for (const b of [...this.bichos]) {
+      b.t += dt;
+      if (b.t > 30 || !this.lista.includes(b.cazador)) {
+        this.quitarBicho(b, false);
+        continue;
+      }
+      const g = b.grupo;
+      const patas = g.userData.patas;
+      if (!b.quieto) {
+        b.ang += (Math.random() - 0.5) * dt * 6;
+        const v = 0.18 * (0.5 + 0.5 * Math.sin(b.t * 3));
+        const nx = g.position.x + Math.sin(b.ang) * v * dt;
+        const nz = g.position.z + Math.cos(b.ang) * v * dt;
+        const [i, j] = celdaDe(nx, nz);
+        if (i >= 0 && j >= 0 && i < NX && j < NZ && !this.bloqueadas().has(i * NZ + j)) {
+          g.position.x = nx;
+          g.position.z = nz;
+        } else b.ang += Math.PI * 0.7;
+        g.rotation.y = b.ang;
+        patas.forEach((pt, k) => { pt.rotation.y = Math.sin(b.t * 30 + k * 2) * 0.5; });
+      } else {
+        patas.forEach((pt, k) => { pt.rotation.y = Math.sin(b.t * 12 + k) * 0.2; });
+      }
+      if (g.userData.antenas) g.userData.antenas.rotation.x = Math.sin(b.t * 9) * 0.25;
+    }
   }
 
   cargar(lista, segundosFuera = 0) {
@@ -543,8 +781,9 @@ export class GestorMascotas {
     }
     if (!celdas.length) return null;
     const [i, j] = celdas[Math.floor(Math.random() * celdas.length)];
-    const p = new THREE.Vector3((i + 0.5) * CELDA, alto, (j + 0.5) * CELDA);
-    return { p, i, j, alto };
+    const real = alturaReal(mueble, (i + 0.5) * CELDA, (j + 0.5) * CELDA, alto);
+    const p = new THREE.Vector3((i + 0.5) * CELDA, real, (j + 0.5) * CELDA);
+    return { p, i, j, alto: real };
   }
 
   candidatosSubir(m, min = 0) {
@@ -887,7 +1126,9 @@ export class GestorMascotas {
       [e.salta || e.mofletes ? 0.07 : 0, () => this.accion(m, 'saltito', 1.1)],
       [e.vuela ? 0.16 : 0, () => this.volarAlgo(m)],
       [!e.vuela && (e.salto || 0) > 0.3 ? (e.gato ? 0.16 : pers === 'traviesa' || pers === 'juguetona' ? 0.09 : 0.06) : 0, () => this.subirAlgo(m)],
-      [0.1, () => this.accion(m, 'mirar', 1.5 + Math.random() * 2.5, { mirarA: (Math.random() - 0.5) * 2.2, objetivoMirar: null })]
+      [0.1, () => this.accion(m, 'mirar', 1.5 + Math.random() * 2.5, { mirarA: (Math.random() - 0.5) * 2.2, objetivoMirar: null })],
+      [e.gato && m.energia > 30 ? 0.025 : 0, () => this.cazar(m)],
+      [e.gato ? (pers === 'traviesa' ? 0.04 : 0.02) : 0, () => this.empujar(m)]
     ];
     let total = opciones.reduce((a, o) => a + o[0], 0);
     for (let intento = 0; intento < 3; intento++) {
@@ -909,7 +1150,7 @@ export class GestorMascotas {
     m.estado = 'dormir';
     m.tEstado = 8;
     m.alAcabar = null;
-    m.alturaCama = cama && cama.userData.def.camaMascota ? 0.14 : 0;
+    m.alturaCama = cama && cama.userData.def.camaMascota ? alturaReal(cama, m.grupo.position.x, m.grupo.position.z, 0.14) : 0;
   }
 
   truco(m, id) {
@@ -995,7 +1236,7 @@ export class GestorMascotas {
         m.estado = 'sofa';
         m.sofa = mueble;
         m.tEstado = 12;
-        m.alturaSofa = d.base + alto;
+        m.alturaSofa = alturaReal(mueble, m.grupo.position.x, m.grupo.position.z, d.base + alto);
         m.objetivoAngulo = mueble.rotation.y;
         this.eventos.particula('💗', m);
       }, 'correr');
@@ -1022,6 +1263,8 @@ export class GestorMascotas {
       const pelota = mueble.children[0];
       pelota.rotation.x += emp.v * dt * 8;
     }
+    this.actualizarEmpujes(dt);
+    this.actualizarBichos(dt);
 
     for (const m of this.lista) {
       m.t += dt;
@@ -1443,7 +1686,11 @@ export class GestorMascotas {
         else if (est === 'feliz' || est === 'saltito' || est === 'vueltas') clip = 'jump';
         else if (est === 'jugar' || est === 'cola') clip = 'pounce';
         else if (est === 'truco') clip = 'belly';
-        else if (est === 'rascar' || est === 'sacudirse') clip = 'groom';
+        else if (est === 'rascar' || est === 'sacudirse' || est === 'acicalarse') clip = 'groom';
+        else if (est === 'sentado' || est === 'bostezo') clip = 'sit';
+        else if (est === 'estirarse') clip = 'stretch';
+        else if (est === 'manotazo') clip = 'swat';
+        else if (est === 'acechar') clip = 'pounce';
       }
       if (p.propio && clip === 'idle') {
         if (m.idleHasta === undefined || m.t > m.idleHasta) {
@@ -1484,6 +1731,8 @@ export class GestorMascotas {
       ala.rotation.z = base + (alas ? s * Math.sin(m.t * 22) * 0.5 * alas : 0) + (andando && m.e.pinguino ? s * Math.sin((m.fasePaso || 0)) * 0.3 : 0);
     });
     if (ojosCerrados || (Math.sin(m.t * 0.9 + m.id.length) > 0.996)) for (const o of p.ojos) o.scale.y = o.userData.sy * 0.12;
-    pos.y = alturaSalto + Math.max(m.alturaBase || 0, m.estado === 'dormir' ? (m.alturaCama || 0) : 0, m.estado === 'sofa' ? (m.alturaSofa || 0) : 0);
+    const desfase = p.propio && m.e.desfase ? (m.e.desfase[p.clip] || 0) * m.crecimiento() : 0;
+    m.desfaseY = (m.desfaseY || 0) + (desfase - (m.desfaseY || 0)) * Math.min(1, dt * 8);
+    pos.y = alturaSalto + m.desfaseY + Math.max(m.alturaBase || 0, m.estado === 'dormir' ? (m.alturaCama || 0) : 0, m.estado === 'sofa' ? (m.alturaSofa || 0) : 0);
   }
 }

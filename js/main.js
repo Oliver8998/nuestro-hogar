@@ -146,6 +146,10 @@ const mascotas = new GestorMascotas(escena, gestor, {
     ui.aviso(`😼 ¡${m.nombre} ha tirado ${obj.userData.def.nombre.toLowerCase()}! Tocadlo para levantarlo`);
     if (['planta', 'cactus', 'cerezo'].includes(obj.userData.def.id) && suciedad.genera !== false) suciedad.anadir('barro', { x: obj.position.x + 0.25, z: obj.position.z + 0.1 });
     guardar();
+  },
+  sonido(tipo) {
+    if (tipo === 'pop') sonido.pop();
+    else sonido.tic();
   }
 });
 
