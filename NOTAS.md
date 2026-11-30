@@ -1044,3 +1044,7 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Gato cambiado por uno estilo juguete de vinilo (Meshy, 6k caras, rig cuadrúpedo de 51 huesos, nombres distintos al anterior). Fuente en Documents\nuestro-hogar\assets\gato\meshy2\ (gato2_rig_original.glb, gato2_animaciones.blend con texto `gato2util`: sentar/tumbar/dormir/comer + buscar() de ángulos de patas). gato.glb queda en 1,3 MB.
 - ESPECIES.gato: giro 0.5 rad, alto 0.42; cabeza de bebé ×(1 + 0.22·(1−madurez)) porque este ya es cabezón.
 - Truco para bajar de Meshy desde el navegador de Claude: la petición `asset-url?...includeRiggedCharacter=true...` devuelve la URL firmada del GLB y se descarga desde Blender con urllib.
+
+## v166
+- 6 animaciones más del gato hechas en Blender (gato2util: estirar, saludar, lamerse, panza, saltar, acechar): cat_stretch, cat_wave, cat_groom, cat_belly, cat_jump, cat_pounce. gato.glb 1,5 MB, 15 clips.
+- Estados (solo partes.propio): saludo → wave, feliz/saltito/vueltas → jump, jugar/cola → pounce, truco → belly (panza arriba), rascar/sacudirse → groom. En reposo a veces se estira (idle5, 3,75 s) o se lame la pata (idle6, 6 s).
