@@ -10,7 +10,7 @@ export const ESPECIES = {
   conejo: { nombre: 'Conejo', kenney: 'animal-bunny', precio: 180, texto: 'Tranquilo y suave como una nube', color: 0xf2ede6, secundario: 0xf6c9d0, orejas: 'largas', cola: 'bola', tam: 0.85, velocidad: 0.6, salta: true, dientes: true, bigotes: true, pies: 0.12, salto: 0.45 },
   pato: { nombre: 'Pollito', kenney: 'animal-chick', precio: 160, texto: 'Pequeñito, amarillo y muy curioso', ave: true, color: 0xf7d84a, secundario: 0xf7d84a, pico: 0xf08c2a, tam: 0.8, velocidad: 0.5, salto: 0.5, aletea: true },
   cerdito: { nombre: 'Cerdito', kenney: 'animal-pig', precio: 200, texto: 'Glotón, rosita y muy cariñoso', color: 0xf4a6b8, secundario: 0xf8c8d4, orejas: 'redondas', cola: 'corta', tam: 0.95, velocidad: 0.5, salto: 0.4 },
-  gato: { nombre: 'Gato', kenney: 'animal-cat', glb: './assets/gato/gato.glb', alto: 0.62, giro: 0.6, crece: 7, desfase: { stretch: 0.05, idle5: 0.05, idle1: 0.035, dance: 0.035, idle2: 0.025, 'gesture-negative': 0.025, pounce: 0.02, run: 0.012 }, huesos: ['head', 'neck2'], clips: { idle0: ['cat_idle', 1], idle1: ['cat_idle1', 1], idle2: ['cat_idle2', 1], idle3: ['cat_sit', 1], idle4: ['cat_lie', 1], idle5: ['cat_stretch', 1], idle6: ['cat_groom', 1], wave: ['cat_wave', 1], jump: ['cat_jump', 1], pounce: ['cat_pounce', 1], belly: ['cat_belly', 1], groom: ['cat_groom', 1], swat: ['cat_swat', 1], stretch: ['cat_stretch', 1], walk: ['Walking', 1], run: ['Running', 1], scratch: ['cat_scratch', 1], eat: ['cat_eat', 1], dance: ['cat_idle1', 1.4], static: ['cat_lie', 1], sleep: ['cat_sleep', 1], lie: ['cat_lie', 1], sit: ['cat_sit', 1], 'gesture-positive': ['cat_sit', 1], 'gesture-negative': ['cat_idle2', 0.8] }, precio: 250, texto: 'Peludito y achuchable. Llega siendo un bebé y va creciendo', color: 0xf0a860, secundario: 0xfff3e0, orejas: 'punta', cola: 'larga', tam: 1, velocidad: 0.7, gato: true, rayas: true, calcetines: 0xfff3e0, salto: 0.85 },
+  gato: { nombre: 'Gato', kenney: 'animal-cat', glb: './assets/gato/gato.glb', alto: 0.62, giro: 0.6, crece: 7, desfase: { stretch: 0.05, idle5: 0.05, pounce: 0.02, run: 0.012 }, huesos: ['head', 'neck2'], clips: { idle0: ['cat_idle', 1], idle1: ['cat_idle', 0.8], idle2: ['cat_sit', 0.8], idle3: ['cat_sit', 1], idle4: ['cat_lie', 1], idle5: ['cat_stretch', 1], idle6: ['cat_groom', 1], wave: ['cat_wave', 1], jump: ['cat_jump', 1], pounce: ['cat_pounce', 1], belly: ['cat_belly', 1], groom: ['cat_groom', 1], swat: ['cat_swat', 1], stretch: ['cat_stretch', 1], walk: ['Walking', 1], run: ['Running', 1], scratch: ['cat_scratch', 1], eat: ['cat_eat', 1], dance: ['cat_jump', 1], static: ['cat_lie', 1], sleep: ['cat_sleep', 1], lie: ['cat_lie', 1], sit: ['cat_sit', 1], 'gesture-positive': ['cat_sit', 1], 'gesture-negative': ['cat_swat', 0.8] }, precio: 250, texto: 'Peludito y achuchable. Llega siendo un bebé y va creciendo', color: 0xf0a860, secundario: 0xfff3e0, orejas: 'punta', cola: 'larga', tam: 1, velocidad: 0.7, gato: true, rayas: true, calcetines: 0xfff3e0, salto: 0.85 },
   koala: { nombre: 'Koala', kenney: 'animal-koala', precio: 300, texto: 'Dormilón y abrazable', color: 0x9a9aa6, secundario: 0xe0e0e6, orejas: 'redondas', cola: null, tam: 0.95, velocidad: 0.4, salto: 0.6 },
   perro: { nombre: 'Perro', kenney: 'animal-dog', precio: 350, texto: 'Leal, juguetón y siempre contento', color: 0xc9925a, secundario: 0xf5e6d0, orejas: 'caidas', cola: 'corta', tam: 1.15, velocidad: 0.85, perro: true, hocico: 'largo', parche: true, salto: 0.55, levantaPata: true },
   loro: { nombre: 'Loro', kenney: 'animal-parrot', precio: 380, texto: 'Repite todo lo que oye por casa', ave: true, loro: true, color: 0x4caf50, secundario: 0xf2d06b, pico: 0x3d3d3d, tam: 0.85, velocidad: 0.5, salto: 1.9, vuela: true },
@@ -386,9 +386,9 @@ export class GestorMascotas {
   cuerposChoque() {
     const fuera = ['banar', 'paseo'];
     return this.lista.filter(m => m.grupo.visible && !m.encima && !m.salto && (m.alturaBase || 0) < 0.05 && !fuera.includes(m.estado) && !m.cogida).map(m => {
-      const anda = (m.estado === 'andar' || m.estado === 'correr') && (m.vel || 0) > 0.01;
+      const anda = m.estado === 'andar' || m.estado === 'correr';
       const ang = m.objetivoAngulo || 0;
-      return { p: m.grupo.position, r: this.radioChoque(m), peso: anda ? 1 : 6, y: 0, mueve: anda, vx: anda ? Math.sin(ang) : 0, vz: anda ? Math.cos(ang) : 0 };
+      return { p: m.grupo.position, r: anda || !(m.partes && m.partes.propio) || this.lista.some(o => o !== m && (o.estado === 'andar' || o.estado === 'correr') && o.grupo.position.distanceTo(m.grupo.position) < 1) ? this.radioChoque(m) : this.radioChoque(m) * 1.33, peso: anda ? 1 : 12, y: 0, mueve: anda, vx: anda ? Math.sin(ang) : 0, vz: anda ? Math.cos(ang) : 0 };
     });
   }
 
@@ -398,11 +398,16 @@ export class GestorMascotas {
     const x0 = -OX * CELDA + 0.14;
     const x1 = (NX - OX) * CELDA - 0.14;
     const mz = NZ / 2 * CELDA - 0.14;
-    return (x, z) => {
+    const libre = (x, z) => {
       if (x < x0 || x > x1 || z < -mz || z > mz) return false;
       const i = Math.floor(x / CELDA + OX);
       const j = Math.floor(z / CELDA + NZ / 2);
       return !bloq.has(i * NZ + j);
+    };
+    return (x, z, C) => {
+      if (!libre(x, z)) return false;
+      const r = C && C.r ? Math.min(0.2, C.r * 0.6) : 0;
+      return !r || (libre(x + r, z) && libre(x - r, z) && libre(x, z + r) && libre(x, z - r));
     };
   }
 
@@ -544,6 +549,7 @@ export class GestorMascotas {
 
   mirarte(m) {
     if (['saltar', 'truco'].includes(m.estado)) return;
+    m.mirarCamHasta = m.t + (m.estado === 'dormir' ? 6.5 : 4);
     const cam = this.eventos.posCamara ? this.eventos.posCamara() : null;
     const mirar = () => {
       m.ruta = [];
@@ -1500,6 +1506,24 @@ export class GestorMascotas {
         break;
       }
     }
+    for (const o of this.lista) {
+      if (o === m || !o.partes.propio || o.encima || o.salto || (o.alturaBase || 0) > 0.05 || !o.partes.huesos.head || o.estado === 'andar' || o.estado === 'correr') continue;
+      const so = o.crecimiento() * (o.e.alto || 0.42) / 0.42;
+      const Ho = padre.worldToLocal(o.partes.huesos.head.getWorldPosition(new THREE.Vector3()));
+      const Co = o.grupo.position;
+      for (const [P, Q, rmin, k] of [[H, Ho, 0.1 * (s + so), 0.5], [puntos[0], Ho, 0.09 * (s + so), 0.5], [H, Co, 0.16 * so + 0.05 * s, 1]]) {
+        let ex = P.x + dx - Q.x, ez = P.z + dz - Q.z;
+        const d = Math.hypot(ex, ez);
+        if (d >= rmin) continue;
+        if (d < 1e-4) { ex = -fwd.x; ez = -fwd.z; } else { ex /= d; ez /= d; }
+        const emp = Math.min(0.03, (rmin - d) * k);
+        const nx = m.grupo.position.x + dx + ex * emp, nz = m.grupo.position.z + dz + ez * emp;
+        const libre = (x, z) => { const i = Math.floor(x / CELDA + OX), j = Math.floor(z / CELDA + NZ / 2); return x > minX + 0.15 && x < maxX - 0.15 && z > minZ + 0.15 && z < maxZ - 0.15 && !bloq.has(i * NZ + j); };
+        if (!libre(nx, nz) || !libre(nx + ex * 0.15, nz + ez * 0.15)) continue;
+        dx += ex * emp;
+        dz += ez * emp;
+      }
+    }
     if (dx || dz) {
       m.grupo.position.x += dx;
       m.grupo.position.z += dz;
@@ -1989,6 +2013,29 @@ export class GestorMascotas {
           const qw = qp.clone().multiply(cuello.quaternion);
           const giro = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), m.yawCab);
           cuello.quaternion.copy(qp.invert().multiply(giro).multiply(qw));
+        }
+        const cab = p.huesos.head;
+        if (!p.ejeCab && (p.clip === 'walk' || p.clip === 'sit' || p.clip === 'idle0') && p.acciones[p.clip] && p.acciones[p.clip].getEffectiveWeight() > 0.99) {
+          m.grupo.updateMatrixWorld(true);
+          const qg = m.grupo.getWorldQuaternion(new THREE.Quaternion());
+          p.ejeCab = new THREE.Vector3(0, 0, 1).applyQuaternion(qg).applyQuaternion(cab.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();
+        }
+        const verCam = (m.mirarCamHasta || 0) > m.t && est !== 'dormir' && est !== 'andar' && est !== 'correr' && est !== 'saltar';
+        m.pesoCam = (m.pesoCam || 0) + ((verCam ? 1 : 0) - (m.pesoCam || 0)) * Math.min(1, dt * 4);
+        const camL = m.pesoCam > 0.01 && p.ejeCab && this.eventos.posCamara ? this.eventos.posCamara() : null;
+        if (camL && cuello.parent && m.grupo.parent) {
+          cuello.parent.updateWorldMatrix(true, true);
+          const camW = m.grupo.parent.localToWorld(camL.clone());
+          const hw = cab.getWorldPosition(new THREE.Vector3());
+          const f = p.ejeCab.clone().applyQuaternion(cab.getWorldQuaternion(new THREE.Quaternion())).normalize();
+          const t = camW.sub(hw).normalize();
+          const q = new THREE.Quaternion().setFromUnitVectors(f, t);
+          const ang = 2 * Math.acos(Math.min(1, Math.abs(q.w)));
+          const peso = m.pesoCam * 0.85 * (ang > 1.1 ? 1.1 / ang : 1);
+          q.slerpQuaternions(new THREE.Quaternion(), q, peso);
+          const qp = cuello.parent.getWorldQuaternion(new THREE.Quaternion());
+          const qw = qp.clone().multiply(cuello.quaternion);
+          cuello.quaternion.copy(qp.invert().multiply(q).multiply(qw));
         }
       }
       if (alas) {
