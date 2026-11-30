@@ -1027,3 +1027,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Cámara: «🏢 Ver vuestras plantas» (verPlantasEdificio → camaraIso.vistaPlantas(y, alto)) centra el edificio en el rango de plantas vuestras (bajo/salón/plantas/azotea) con la torre visible. «Volver al piso» desde el mismo menú.
 - Obras: ya no se compran habitaciones por tipo (Dormitorio, Cocina, Baño…: ocultas con OBRAS_VISIBLES); arriba sale «🏢 Comprar una planta» (plantaLibre(): siguiente de ORDEN_PLANTAS, luego la azotea) que abre comprarPlanta.
 - Pruebas: /tmp/rep r94–96 (pingüino), r98–99 (regadera), r100 (favor plantado), r101 (cámara plantas + obras).
+
+## v162
+- Iconos nuevos (/tmp/ico/hacer.py los genera con PIL): icon-192/512 (casita con corazón sobre degradado melocotón-rosa), maskable-192/512 (con margen, purpose maskable en el manifest), apple-180, favicon-32 y badge-96 (silueta blanca sobre transparente). Las notificaciones usan badge-96 → en Android ya no sale el cuadrado blanco en la barra.

@@ -86,7 +86,7 @@ export function programar(hogar, yo, cuando, titulo, texto, tipo, clave) {
 export function avisoLocal(titulo, texto) {
   try {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    navigator.serviceWorker.ready.then(r => r.showNotification(titulo, { body: texto, icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: 'local', data: { url: './' } })).catch(() => {});
+    navigator.serviceWorker.ready.then(r => r.showNotification(titulo, { body: texto, icon: './icons/icon-192.png', badge: './icons/badge-96.png', tag: 'local', data: { url: './' } })).catch(() => {});
   } catch (e) {}
 }
 

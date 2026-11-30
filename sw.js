@@ -1,4 +1,4 @@
-const CACHE = 'hogar-v161';
+const CACHE = 'hogar-v162';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -6,6 +6,11 @@ const ARCHIVOS = [
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/maskable-192.png',
+  './icons/maskable-512.png',
+  './icons/apple-180.png',
+  './icons/favicon-32.png',
+  './icons/badge-96.png',
   './js/main.js',
   './js/guia.js',
   './js/telefono.js',
@@ -134,7 +139,7 @@ self.addEventListener('push', e => {
     return self.registration.showNotification(d.titulo || 'Our Place', {
     body: d.texto || '',
     icon: './icons/icon-192.png',
-    badge: './icons/icon-192.png',
+    badge: './icons/badge-96.png',
     tag: d.tipo || 'aviso',
     renotify: true,
     data: { url: './' }
