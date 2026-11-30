@@ -2247,9 +2247,19 @@ function abrirAcogedor() {
   });
 }
 
+const OBRAS_VISIBLES = OBRAS.filter(o => o.filas || o.patioFilas || o.exterior);
+
+function plantaLibre() {
+  asegurarPlantas();
+  const usadas = new Set([PLANTA_SALON, ...Object.values(estado.plantas || {})]);
+  const n = ORDEN_PLANTAS.find(k => !usadas.has(k));
+  if (n !== undefined) return n;
+  return habsCasa().includes('Azotea') ? null : PLANTA_AZOTEA;
+}
+
 function subObras() {
   const n = nivelXp();
-  const sig = OBRAS.find(o => !obraHecha(o));
+  const sig = OBRAS_VISIBLES.find(o => !obraHecha(o));
   if (!sig) return 'Casa completa';
   const prog = estado.reforma || sala.progreso();
   if (nivelCasa() === 0 && prog.hechos < prog.total) return 'Primero terminad la reforma del piso';
@@ -2262,7 +2272,13 @@ function abrirObras(atras = null) {
   const cuerpo = ui.abrirGen('🏗️ Obras', `
     <p class="gen-intro">Vuestro piso crece con vosotros. Subid de nivel para desbloquear cada obra y pagadla para hacerla. Las habitaciones nuevas llegan sin pintar y hechas un asco.</p>
     ${reformada ? '' : '<p class="gen-intro obra-aviso">🔨 Primero terminad de reformar el piso.</p>'}
-    <div class="casas-lista">${OBRAS.map(o => {
+    <div class="casas-lista">${(() => {
+      const libre = plantaLibre();
+      if (libre === null) return '<div class="casa-fila pasada"><span>🏢</span><div><b>Todo el edificio es vuestro</b><small>No quedan plantas a la venta</small></div><em>✅</em></div>';
+      const precio = libre === PLANTA_AZOTEA ? PRECIO_AZOTEA : precioPlanta();
+      const pie = !reformada ? '<small class="falta">Terminad antes la reforma</small>' : estado.monedas < precio ? `<small class="falta">Os faltan 🪙 ${precio - estado.monedas}</small>` : `<button class="primario comprar-planta">🔑 Comprar planta · 🪙 ${precio}</button>`;
+      return `<div class="casa-fila siguiente"><span>🏢</span><div><b>${libre === PLANTA_AZOTEA ? 'Comprar la azotea' : 'Comprar una planta'}</b><small>${libre === PLANTA_AZOTEA ? 'Lo más alto del edificio, al aire libre' : 'Una planta vacía del edificio para lo que queráis. Luego le ponéis nombre desde el ascensor'} · 🪙 ${precio}</small>${pie}</div><em></em></div>`;
+    })()}${OBRAS_VISIBLES.map(o => {
       const hecha = obraHecha(o);
       const bloqueada = n < o.nivel;
       let pie;
@@ -2275,6 +2291,8 @@ function abrirObras(atras = null) {
       else pie = `<button class="primario obra" data-id="${o.id}">🏗️ Hacer obra · 🪙 ${o.precio}</button>`;
       return `<div class="casa-fila ${hecha ? 'pasada' : bloqueada ? 'bloqueada' : 'siguiente'}"><span>${o.icono}</span><div><b>${o.nombre}</b><small>${o.texto} · 🪙 ${o.precio}</small>${pie}</div><em>${hecha ? '✅' : bloqueada ? `🔒 ${o.nivel}` : ''}</em></div>`;
     }).join('')}</div>`, atras);
+  const bp = cuerpo.querySelector('.comprar-planta');
+  if (bp) bp.addEventListener('click', () => { const libre = plantaLibre(); if (libre !== null) comprarPlanta(libre); });
   cuerpo.querySelectorAll('.obra').forEach(b => b.addEventListener('click', () => {
     const o = OBRAS.find(x => x.id === b.dataset.id);
     ui.dialogo({
@@ -3461,9 +3479,24 @@ menuCamara.querySelectorAll('button').forEach(b => b.addEventListener('click', e
   const c = b.dataset.c;
   if (c === 'centrar') camaraIso.reiniciar();
   else if (c === 'calle') { camaraIso.vistaCalle(!camaraIso.lejos); edificio.verTorre(camaraIso.lejos); }
+  else if (c === 'plantas') verPlantasEdificio();
   else if (c === 'girar') camaraIso.rotar(Math.PI / 2);
   else if (c === 'foto') mas.modoFoto();
 }));
+function verPlantasEdificio() {
+  if (visitando || enPiso()) { ui.aviso('Solo se puede en vuestro edificio', true); return; }
+  asegurarPlantas();
+  const actual = plantaDe(estado.habActual || 0);
+  const mias = [PLANTA_SALON, ...Object.values(estado.plantas || {})];
+  if (habsCasa().includes('Azotea')) mias.push(PLANTA_AZOTEA);
+  const min = Math.min(...mias);
+  const max = Math.max(...mias);
+  const y0 = (min - actual) * 3 - 0.3;
+  const y1 = (max - actual) * 3 + 3.2;
+  camaraIso.vistaPlantas((y0 + y1) / 2, y1 - y0);
+  edificio.verTorre(true);
+}
+
 document.addEventListener('pointerdown', e => { if (!menuCamara.contains(e.target) && e.target.id !== 'btn-camara') menuCamara.classList.add('oculto'); });
 flechaCamara.addEventListener('click', () => {
   sonido.tocar();

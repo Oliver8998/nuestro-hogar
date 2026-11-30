@@ -1021,3 +1021,9 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Pingüino: al deslizarse se recalcula la altura con la caja del cuerpo (ya no se hunde).
 - Teléfono: ya no sale «Cómo estáis hoy» en la lista; el 💭 está en la cabecera del chat.
 - Lofi: quitado el siseo de vinilo en bucle (el ruido blanco de fondo).
+
+## v161
+- Favores que caducan: al pasar `fin` (24 h por defecto) el cliente pierde confianza y se guarda en `encargos.plantados`; `mostrarPlantado()` enseña un diálogo con su foto y una frase tipo «Vale, pues nada…» (PLANTADO por cliente). Visto por móvil en localStorage `hogar-plantados`.
+- Cámara: «🏢 Ver vuestras plantas» (verPlantasEdificio → camaraIso.vistaPlantas(y, alto)) centra el edificio en el rango de plantas vuestras (bajo/salón/plantas/azotea) con la torre visible. «Volver al piso» desde el mismo menú.
+- Obras: ya no se compran habitaciones por tipo (Dormitorio, Cocina, Baño…: ocultas con OBRAS_VISIBLES); arriba sale «🏢 Comprar una planta» (plantaLibre(): siguiente de ORDEN_PLANTAS, luego la azotea) que abre comprarPlanta.
+- Pruebas: /tmp/rep r94–96 (pingüino), r98–99 (regadera), r100 (favor plantado), r101 (cámara plantas + obras).

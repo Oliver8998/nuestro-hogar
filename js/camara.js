@@ -119,6 +119,13 @@ export class CamaraIso {
     this.zoomObj = si ? this.zoomFit * 0.42 : this.zoomFit;
   }
 
+  vistaPlantas(y, alto) {
+    this.lejos = true;
+    this.zona = 'todo';
+    this.objetivoObj.set(this.centroX, y, 0);
+    this.zoomObj = this.zoomFit * THREE.MathUtils.clamp(6 / (alto + 2), 0.3, 0.8);
+  }
+
   encajar() {
     if (!this.altoVista) return;
     const G = 0.2;

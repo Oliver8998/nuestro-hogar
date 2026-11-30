@@ -71,6 +71,14 @@ const REACCION = {
   mal: ['Uy… mejor la próxima vez lo hago yo.', 'Vaya desastre… creo que tardaré en volver a pediros algo.']
 };
 
+const PLANTADO = {
+  mama: ['Vale, pues nada… ya se lo pido a vuestra tía.', 'Bueno, ya veo que estáis muy ocupados. Ya me apaño yo sola.', 'Hijos, que os llamo y ni caso. Ya no hace falta.'],
+  ramon: ['Nada, chavales, ya me las he apañado. Gracias por nada.', 'Ya no me interesa, se lo he pedido al del quinto.', 'Pues nada, a mi edad uno aprende a no esperar.'],
+  sol: ['Bueno… ya lo he solucionado yo. Otra vez será.', 'Ya no hace falta, chicos. Se lo pedí a otra vecina.', 'Vale, pues nada. Pensé que podía contar con vosotros 😕'],
+  amigos: ['Tíos, ya está, lo hemos hecho sin vosotros. ¡Os lo perdisteis!', 'Bueno, ya no hace falta. La próxima os avisamos con más tiempo.', 'Pues nada, ni contestáis. Ya os vale.'],
+  pilar: ['Ya está, se lo pedí a mi sobrino. Otra vez será.', 'Bueno, ya no me hace falta, ya me he organizado.', 'Vale, pues nada. Ya me las arreglo yo con la tienda.']
+};
+
 const azar = l => l[Math.floor(Math.random() * l.length)];
 
 export class Encargos {
@@ -140,10 +148,10 @@ export class Encargos {
       if (ahora < e.fin) continue;
       d.activos = d.activos.filter(x => x !== e);
       d.conf[e.quien] = Math.max(0, d.conf[e.quien] - 8);
-      const c = CLIENTES[e.quien];
-      this.ctx.ui.aviso(`😕 ${c.nombre} se cansó de esperar`, true);
+      d.plantados = [...(d.plantados || []), { id: e.id, quien: e.quien, tipo: e.tipo, receta: e.receta || null, frase: azar(PLANTADO[e.quien] || ['Vale, pues nada. Ya no me interesa.']) }].slice(-4);
       this.ctx.guardar();
     }
+    this.mostrarPlantado();
     if (!this.ctx.puedeLlamar()) return;
     if (d.activos.length >= MAX_ACTIVOS || ahora < (d.proximo || 0)) return;
     const atrasadas = 1 + Math.floor((ahora - (d.proximo || ahora)) / (1.4 * HORA));
@@ -168,6 +176,29 @@ export class Encargos {
       setTimeout(() => this.ctx.ui.aviso(`📵 Mientras no estabais os han llamado ${nuevas.length} veces. Mirad el teléfono`), 2500);
     }
     this.ctx.guardar();
+  }
+
+  mostrarPlantado() {
+    const d = this.datos();
+    if (!d.plantados || !d.plantados.length) return;
+    if (document.querySelector('#dialogo.abierto') || document.querySelector('#minijuego.abierto') || document.querySelector('.hoja.abierta')) return;
+    let vistos = [];
+    try { vistos = JSON.parse(localStorage.getItem('hogar-plantados') || '[]'); } catch (e) {}
+    const p = d.plantados.find(x => !vistos.includes(x.id));
+    if (!p) return;
+    vistos = [...vistos, p.id].slice(-20);
+    try { localStorage.setItem('hogar-plantados', JSON.stringify(vistos)); } catch (e) {}
+    const c = CLIENTES[p.quien];
+    const t = TIPOS.find(x => x.id === p.tipo);
+    const { ui, miniaturas, sonido } = this.ctx;
+    sonido.error();
+    ui.dialogo({
+      imagen: miniaturas.personaje(c.personaje), personaje: true,
+      titulo: `📵 ${c.nombre}`,
+      texto: `«${p.frase}»`,
+      html: t ? `<p class="gen-intro">No le hicisteis el favor: <b>${t.titulo(p.receta ? RECETAS.find(r => r.id === p.receta) : null)}</b>. Ahora confía un poco menos en vosotros.</p>` : '',
+      botones: [{ texto: 'Vaya…', tipo: 'primario' }]
+    });
   }
 
   anunciar(e) {
