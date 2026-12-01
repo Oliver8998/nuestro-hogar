@@ -984,6 +984,7 @@ export class UI {
         arrastrando = true;
         try { ranura.setPointerCapture(id); } catch (err) {}
         ranura.classList.add('levantada');
+        this.elBarra.classList.add('arrastrando');
         this.cerrarMenu();
         this.mostrarFantasma(item, info);
         this.ev.alEmpezarArrastre(item, info);
@@ -1002,6 +1003,7 @@ export class UI {
       window.removeEventListener('pointercancel', fin);
       if (arrastrando) {
         ranura.classList.remove('levantada');
+        this.elBarra.classList.remove('arrastrando');
         this.ocultarFantasma();
         const cancelar = ev.type === 'pointercancel' || this.sobreBarra(ev.clientY);
         this.ev.alSoltarArrastre(ev.clientX, ev.clientY - DESPLAZAMIENTO, cancelar);

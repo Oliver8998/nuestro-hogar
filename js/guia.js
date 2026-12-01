@@ -36,7 +36,7 @@ const PASOS = [
     avanza: ['paquete']
   },
   {
-    id: 'arrastrar', objetivo: () => '#inventario',
+    id: 'arrastrar', objetivo: () => '#inventario', arriba: true,
     texto: 'Mantén el dedo sobre lo que has comprado y <b>arrástralo</b> hasta lo que está roto o sucio',
     avanza: ['arreglar', 'colocar', 'limpiar']
   },
@@ -187,7 +187,16 @@ export class Guia {
     let x;
     let y;
     let flecha = 'ninguna';
-    if (r) {
+    if (r && p.arriba) {
+      x = (innerWidth - ancho) / 2;
+      y = 96;
+      if (!this.aro) {
+        this.aro = document.createElement('div');
+        this.aro.className = 'guia-aro';
+        document.body.appendChild(this.aro);
+      }
+      Object.assign(this.aro.style, { left: `${r.x - 6}px`, top: `${r.y - 6}px`, width: `${r.w + 12}px`, height: `${r.h + 12}px` });
+    } else if (r) {
       const cx = r.x + r.w / 2;
       x = Math.max(12, Math.min(innerWidth - ancho - 12, cx - ancho / 2));
       if (r.y + r.h / 2 > innerHeight / 2) {

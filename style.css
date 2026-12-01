@@ -461,6 +461,11 @@ input {
   transform: translateY(110%);
 }
 
+#barra.arrastrando {
+  transform: translateY(calc(100% - 58px));
+  opacity: .92;
+}
+
 .barra-cabecera {
   display: flex;
   align-items: center;

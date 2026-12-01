@@ -69,6 +69,7 @@ export class Sorpresas {
     const forz = this.forzada();
     if (!forz) {
       if (!this.ctx.genera()) return;
+      if (window.__guiaActiva && window.__guiaActiva()) return;
       if (this.estado.sorpresaDia === hoy()) return;
       const h = new Date().getHours();
       if (h < 9 || h > 23) return;

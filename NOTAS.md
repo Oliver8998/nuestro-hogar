@@ -1062,6 +1062,13 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v177 (tras la partida de prueba completa)
+- Guía paso 5 (arrastrar): el bocadillo va arriba (`arriba: true`) y ya no tapa la tabla. Al empezar a arrastrar algo del inventario, `#barra.arrastrando` lo recoge dejando 58 px: antes solo se podía soltar en la mitad de atrás de la habitación (sobreBarra cancelaba).
+- Ascensor: tocarlo funciona aunque haya una visita pendiente (antes no hacía nada). La visita espera en el ascensor de la planta en la que estéis (`vida.puedeVisitar()` = ascensor visible), no solo en el salón.
+- Mientras la guía está activa no salen sorpresas, averías ni visitas nuevas (`window.__guiaActiva`).
+- Cuadro eléctrico: candidatos [2.35, lim, −0.6, 0, …] para no pegarse al teléfono en salones de 4 m.
+- Textos: «¡El bajo es vuestro!», compra de planta sin «5×5 como vuestro primer piso», «Sin conexión» en vez de «Desconectad@», y los resultados de mamá/fiesta ya no dicen cantidades que no cuadran con `paga()`.
+
 ## v176
 - Desempate de turnos: `reclamar` emite {c, t, d} y apunta `mios`. Si llega un reclamo de la pareja para una clave que reclamé hace < 6 s, `recibirReclamo` decide: si las horas difieren más de 1,5 s gana la más antigua; si no, gana el dispositivo con id menor. El que pierde recibe `ev.turnoPerdido(c)` → main `perderTurno`: cierra minijuego/juego/intro y el diálogo abierto desde el reclamo, ejecuta los `alPerderTurno` (paquete: quita del inventario lo que añadió; tesoro: quita objeto y 50 monedas) y avisa «se te ha adelantado por un pelo».
 - Cobro único: tras cada minijuego/diálogo con turno se mira `turnoPerdido(clave)` antes de dar nada (limpieza, reparación, ventanal, avería, encargos, visita). Test lógico /tmp/tsync.mjs.

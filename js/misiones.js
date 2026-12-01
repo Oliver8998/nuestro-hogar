@@ -32,8 +32,8 @@ export const EVENTOS = [
     pesos: { reforma: 40, limpieza: 40, muebles: 20 }, objetivoMuebles: 12,
     resultados: [
       { min: 80, titulo: '¡Tu madre está encantada!', texto: '"¡Qué casa más bonita y qué limpia! Tomad, para que os deis un capricho." Os deja monedas, un ticket y un regalo especial.', premio: { monedas: 300, tickets: 1, item: 'legendario' } },
-      { min: 50, titulo: 'Tu madre dice que no está mal…', texto: '"Bueno… se puede vivir. Pero esas esquinas…" Os deja 50 monedas para productos de limpieza.', premio: { monedas: 100 } },
-      { min: 0, titulo: 'Tu madre se ha remangado', texto: '"¡Pero cómo vivís así!" Se ha pasado la tarde limpiando con vosotros y al final os ha dejado 15 monedas "para lejía". Para la próxima, ¡a por todas!', premio: { monedas: 30 } }
+      { min: 50, titulo: 'Tu madre dice que no está mal…', texto: '"Bueno… se puede vivir. Pero esas esquinas…" Os deja unas monedas para productos de limpieza.', premio: { monedas: 100 } },
+      { min: 0, titulo: 'Tu madre se ha remangado', texto: '"¡Pero cómo vivís así!" Se ha pasado la tarde limpiando con vosotros y al final os ha dejado unas monedas "para lejía". Para la próxima, ¡a por todas!', premio: { monedas: 30 } }
     ]
   },
   {
@@ -43,7 +43,7 @@ export const EVENTOS = [
     pesos: { reforma: 20, limpieza: 30, muebles: 40, mascota: 10 }, objetivoMuebles: 16,
     resultados: [
       { min: 80, titulo: '¡Fiestón!', texto: 'Vuestros amigos no paran de hacer fotos. Os traen regalos: monedas y algo épico.', premio: { monedas: 200, item: 'epico' } },
-      { min: 50, titulo: 'Una fiesta maja', texto: 'Lo habéis pasado bien. Os traen 40 monedas de regalo.', premio: { monedas: 80 } },
+      { min: 50, titulo: 'Una fiesta maja', texto: 'Lo habéis pasado bien. Os traen unas monedas de regalo.', premio: { monedas: 80 } },
       { min: 0, titulo: 'Fiesta un poco triste', texto: 'La casa estaba algo vacía y sucia… se fueron pronto. Al menos os ha sobrado comida.', premio: { monedas: 0 } }
     ]
   }

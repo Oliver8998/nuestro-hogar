@@ -559,7 +559,7 @@ function pintarPresencia() {
   const nombres = (estado.pareja && estado.pareja.nombres) || [];
   const nombre = nombres[1 - sync.yo] || 'Tu pareja';
   const conectada = presencia.act && presencia.act !== 'fuera' && Date.now() - presencia.t < 25000;
-  const texto = conectada ? presencia.act : 'Desconectad@';
+  const texto = conectada ? presencia.act : 'Sin conexión';
   const sinLeer = chat ? chat.noLeidos() : 0;
   const html = `<i class="${conectada ? 'on' : ''}"></i><span><b>${escaparHtml(nombre)}</b><small>${escaparHtml(texto)}</small></span><em class="pp-chat">💬${sinLeer ? `<u>${sinLeer}</u>` : ''}</em>`;
   if (el.dataset.html !== html) {
@@ -738,6 +738,7 @@ function perderTurno(clave) {
   ui.aviso(`💗 ${pareja ? pareja.otro() : 'Tu pareja'} se te ha adelantado por un pelo`, true);
 }
 
+window.__guiaActiva = () => !!(guia && guia.activa());
 window.turnoUnico = turnoUnico;
 window.soltarTurno = soltarTurno;
 window.turnoPerdido = turnoPerdido;
@@ -2090,7 +2091,7 @@ function comprarPlanta(n) {
   while (habs.includes(nombre)) nombre = `${n === 0 ? 'El bajo' : `Planta ${nombrePlanta(n)}`} ${k++}`;
   ui.dialogo({
     titulo: n === 0 ? '🔑 El bajo' : `🔑 La ${nombrePlanta(n)} planta`,
-    texto: `Una planta vacía de 5×5, como vuestro primer piso. La podéis ampliar, decorar y usar para lo que queráis${n === 0 ? ' (está a pie de calle: garaje, tienda, taller…)' : ''}. Cuesta 🪙 ${precio}.`,
+    texto: `Una planta vacía para estrenar. La podéis ampliar, decorar y usar para lo que queráis${n === 0 ? ' (está a pie de calle: garaje, tienda, taller…)' : ''}. Cuesta 🪙 ${precio}.`,
     botones: [
       { texto: `Comprar · 🪙 ${precio}`, tipo: 'primario', accion: () => setTimeout(() => confirmarPlanta(n, nombre, precio), 200) },
       { texto: 'Ahora no', tipo: 'secundario' }
@@ -2126,7 +2127,7 @@ function confirmarPlanta(n, nombre, precio) {
   refrescarHud();
   const i = habsCasa().indexOf(nombre);
   if (i >= 0) setTimeout(() => cambiarHabitacion(i), 250);
-  setTimeout(() => ui.aviso(n === PLANTA_AZOTEA ? '🎉 ¡La azotea es vuestra! 🌇' : `🎉 ¡La ${nombrePlanta(n)} planta es vuestra! Ponedle nombre desde el ascensor`), 1400);
+  setTimeout(() => ui.aviso(n === PLANTA_AZOTEA ? '🎉 ¡La azotea es vuestra! 🌇' : `🎉 ¡${n === 0 ? 'El bajo es vuestro' : `La ${nombrePlanta(n)} planta es vuestra`}! Ponedle nombre desde el ascensor`), 1400);
   resaltarFlechas = Date.now() + 9000;
   setTimeout(pintarFlechas, 1600);
 }

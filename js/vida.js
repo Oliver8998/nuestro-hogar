@@ -140,8 +140,9 @@ export class Vida {
       this.ctx.sonido.mascota();
       this.ctx.ui.aviso(`⏳ ${VISITANTES[v.quien] ? VISITANTES[v.quien].nombre : 'La visita'} se está cansando de esperar en el ascensor. ¡Tocadle para que pase!`);
     }
-    if (v && !this.visitante && (this.estado.habActual || 0) === 0) this.ponerVisitante(v.quien);
+    if (v && !this.visitante && this.puedeVisitar()) this.ponerVisitante(v.quien);
     if (v) return;
+    if (window.__guiaActiva && window.__guiaActiva()) return;
     const ultima = this.estado.ultimaVisita || 0;
     const h = this.ctx.ambiente.hora;
     if (h < 9 || h > 23 || Date.now() - ultima < 1.5 * 3600000) return;
@@ -157,12 +158,17 @@ export class Vida {
     this.estado.ultimaVisita = Date.now();
     this.estado.ultimoVisitante = quien;
     this.ctx.guardar();
-    if ((this.estado.habActual || 0) === 0) this.ponerVisitante(quien);
+    if (this.puedeVisitar()) this.ponerVisitante(quien);
     this.ctx.sonido.mascota();
     this.ctx.ui.aviso(`🛗 ${VISITANTES[quien].nombre} está en el ascensor esperando · Tocadle para que pase`);
     if (this.ctx.avisarPareja) this.ctx.avisarPareja('visita', `🛗 ${VISITANTES[quien].nombre} está esperando en el ascensor. ¡Abridle!`);
     if (this.ctx.programarRecordatorios) this.ctx.programarRecordatorios();
     this.ctx.chip();
+  }
+
+  puedeVisitar() {
+    const s = this.ctx.sala;
+    return !!(s && s.ascensor && s.ascensor.visible);
   }
 
   nombreVisitante(quien) {
@@ -175,7 +181,7 @@ export class Vida {
       this.quitarVisitante();
       return;
     }
-    if ((this.estado.habActual || 0) === 0 && !this.visitante) this.ponerVisitante(v.quien);
+    if (this.puedeVisitar() && !this.visitante) this.ponerVisitante(v.quien);
     if (v.dentro && this.visitante && !this.visitante.userData.dentro) this.colocarDentro();
     if (v.dentro) return;
     this.ctx.sonido.mascota();
@@ -330,6 +336,7 @@ export class Vida {
     const ultima = this.estado.ultimaAveria || Date.now() - 12 * 3600000;
     if (this.estado.ultimaAveria === undefined) this.estado.ultimaAveria = ultima;
     if (Date.now() - ultima < 30 * 3600000 || Math.random() > 0.05) return;
+    if (window.__guiaActiva && window.__guiaActiva()) return;
     const tipo = Math.random() < 0.5 ? 'gotera' : 'luz';
     this.estado.averia = { tipo, desde: Date.now() };
     this.estado.ultimaAveria = Date.now();
@@ -395,17 +402,17 @@ export class Vida {
     const L = sala.largoPared ? sala.largoPared(0) : 6;
     const lim = L / 2 - 0.35;
     const xv = sala.ventana && sala.ventana.parent ? sala.ventana.position.x : 1;
-    const cands = [2.35, lim, -lim, -2.35, 0];
+    const cands = [2.35, lim, -0.6, 0, -lim + 0.5, -lim];
     return cands.find(x => Math.abs(x) <= lim && Math.abs(x - xv) > 1.05) ?? Math.max(-lim, Math.min(lim, xv - 1.1));
   }
 
   tocable(rayo) {
-    const asc = this.ctx.sala && this.ctx.sala.ascensor;
-    if (asc && asc.visible && !this.estado.visita && this.ctx.abrirAscensor && rayo.intersectObject(asc, true).some(h => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return true; })) return () => this.ctx.abrirAscensor();
     if (this.visitante && this.estado.visita) {
       const caja = new THREE.Box3().setFromObject(this.visitante).expandByScalar(0.18);
       if (rayo.ray.intersectsBox(caja) || rayo.intersectObject(this.visitante, true).length) return () => this.atenderVisita();
     }
+    const asc = this.ctx.sala && this.ctx.sala.ascensor;
+    if (asc && asc.visible && this.ctx.abrirAscensor && rayo.intersectObject(asc, true).some(h => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return true; })) return () => this.ctx.abrirAscensor();
     const a = this.estado.averia;
     if (a) {
       for (const o of [this.gotera, this.cuadroLuz]) {
