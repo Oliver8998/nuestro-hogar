@@ -121,7 +121,7 @@ export class Controles {
         this.seleccionar(c.preview);
         return { ok: true, encima: tmp.base > 0.01 };
       }
-      const motivo = !cancelar && c.preview.visible ? 'Ahí no cabe' : null;
+      const motivo = !cancelar && c.preview.visible ? (tmp && tmp.vetado ? '🛗 Delante del ascensor no se puede poner nada' : 'Ahí no cabe') : null;
       this.gestor.quitar(c.preview);
       return { ok: false, motivo };
     }
@@ -385,7 +385,9 @@ export class Controles {
       this.modo = 'nada';
     } else if (this.modo === 'arrastrar') {
       this.gestor.mostrarRejilla(false);
+      const vetado = !!(this.seleccionado.userData.tmp && this.seleccionado.userData.tmp.vetado);
       const movido = this.gestor.soltar(this.seleccionado);
+      if (!movido && vetado) this.eventos.alAviso('🛗 Delante del ascensor no se puede poner nada', true);
       if (movido) this.eventos.alCambiar(this.seleccionado);
       else if (esToque && this.tocarAlSoltar === this.seleccionado) this.eventos.alInteractuar(this.seleccionado);
       this.tocarAlSoltar = null;

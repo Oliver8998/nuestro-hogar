@@ -123,7 +123,7 @@ export class Zarpazo {
       <canvas class="zp-lienzo"></canvas>
       <div class="zp-cab"><b>🐾 El zarpazo de ${this.nombreGato}</b><span class="zp-tickets"></span><button class="zp-cerrar" aria-label="Cerrar">✕</button></div>
       <div class="zp-pie">
-        <p class="zp-ayuda">Arrastra el dedo hacia abajo para cargar el zarpazo y a los lados para apuntar. ¡Suelta!</p>
+        <p class="zp-ayuda">Arrastra hacia abajo para cargar el zarpazo y a los lados para apuntar. ¡Cada caja ? esconde un premio!</p>
         <div class="zp-fila"><span class="zp-coste"></span><button class="zp-premios">🎁 Premios</button></div>
       </div>
       <div class="zp-fuerza"><i></i></div>`;
@@ -439,6 +439,11 @@ export class Zarpazo {
       const s = SEGMENTOS[idx];
       const x = col * tw;
       const y = fila * th;
+      if (!(this.reveladas && (this.reveladas === 'todas' || this.reveladas.includes(k)))) {
+        this.pintarSorpresa(g, x, y, tw, th, k);
+        return;
+      }
+      if (this.reveladas === 'todas' && this.ganadora !== k) g.globalAlpha = 0.55;
       g.fillStyle = s.color;
       g.fillRect(x + 4, y + 4, tw - 8, th - 8);
       g.strokeStyle = 'rgba(255,255,255,0.65)';
@@ -464,6 +469,12 @@ export class Zarpazo {
       const t = textoSegmento(s);
       g.strokeText(t, x + tw / 2, y + th - 18);
       g.fillText(t, x + tw / 2, y + th - 18);
+      g.globalAlpha = 1;
+      if (this.ganadora === k) {
+        g.strokeStyle = '#fff';
+        g.lineWidth = 8;
+        g.strokeRect(x + 6, y + 6, tw - 12, th - 12);
+      }
     });
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -471,6 +482,35 @@ export class Zarpazo {
     if (this.alfombra.material.map) this.alfombra.material.map.dispose();
     this.alfombra.material.map = tex;
     this.alfombra.material.needsUpdate = true;
+  }
+
+  pintarSorpresa(g, x, y, tw, th, k) {
+    const m = 8;
+    const grad = g.createLinearGradient(x, y, x, y + th);
+    grad.addColorStop(0, '#ffd451');
+    grad.addColorStop(1, '#f2a91e');
+    g.fillStyle = '#b36b0c';
+    g.fillRect(x + m - 2, y + m + 2, tw - 2 * m + 4, th - 2 * m + 4);
+    g.fillStyle = grad;
+    g.fillRect(x + m, y + m, tw - 2 * m, th - 2 * m);
+    g.fillStyle = 'rgba(255,255,255,0.35)';
+    g.fillRect(x + m, y + m, tw - 2 * m, 8);
+    g.fillStyle = '#c47a12';
+    for (const [px, py] of [[x + m + 9, y + m + 9], [x + tw - m - 9, y + m + 9], [x + m + 9, y + th - m - 9], [x + tw - m - 9, y + th - m - 9]]) {
+      g.beginPath();
+      g.arc(px, py, 4.5, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '900 78px Nunito, system-ui, sans-serif';
+    g.lineJoin = 'round';
+    g.lineWidth = 10;
+    g.strokeStyle = '#8a4f06';
+    g.strokeText('?', x + tw / 2, y + th / 2 + 4);
+    g.fillStyle = '#fffaf0';
+    g.fillText('?', x + tw / 2, y + th / 2 + 4);
+    g.textBaseline = 'alphabetic';
   }
 
   refrescarCoste() {
@@ -693,6 +733,7 @@ export class Zarpazo {
     v.multiplyScalar(0.96 + Math.random() * 0.08);
     v.applyAxisAngle(new THREE.Vector3(0, 1, 0), (Math.random() - 0.5) * 0.08);
     const sim = this.simular(v);
+    this.reparto = barajar(REPARTO);
     const res = this.ev.alGirar(this.reparto[sim.casilla]);
     if (!res) return;
     this.sim = sim;
@@ -716,6 +757,14 @@ export class Zarpazo {
     this.brillo.position.z = RUG.z0 + th * (fila + 0.5);
     this.tBrillo = 0;
     const s = SEGMENTOS[this.reparto[k]];
+    this.ganadora = k;
+    this.reveladas = [k];
+    this.pintarAlfombra();
+    setTimeout(() => {
+      if (this.estado !== 'premio') return;
+      this.reveladas = 'todas';
+      this.pintarAlfombra();
+    }, 650);
     if (this.ev.alSonido) this.ev.alSonido(s.tipo === 'nada' || s.tipo === 'perder' ? 'error' : 'premio');
     if (this.gato && this.gato.mixer) ponerClip(this.gato, s.tipo === 'nada' || s.tipo === 'perder' ? 'sit' : 'jump', 0.2);
     setTimeout(() => {
@@ -728,6 +777,8 @@ export class Zarpazo {
   async reponer() {
     this.brillo.material.opacity = 0;
     this.reparto = barajar(REPARTO);
+    this.reveladas = null;
+    this.ganadora = null;
     await this.pintarAlfombra();
     this.ponerOvillo();
     if (this.gato && this.gato.mixer) ponerClip(this.gato, 'sit', 0.2);
@@ -747,7 +798,7 @@ export class Zarpazo {
     }).join('')}</div>`).join('');
     ui.dialogo({
       titulo: '🎁 Lo que puede tocar',
-      html: `<p class="gen-intro">Cada casilla de la alfombra es un premio y se barajan en cada zarpazo. Los raros, épicos y legendarios solo se consiguen aquí.</p><div class="zp-premios-lista">${filas}</div>`,
+      html: `<p class="gen-intro">Las 16 cajas sorpresa de la alfombra esconden: 3 de monedas (×2 cada una), objetos comunes y raros (×2), un épico, un legendario, un ticket… y también «nada» y -100. Se barajan en cada zarpazo, así que es pura suerte. Los raros, épicos y legendarios solo se consiguen aquí.</p><div class="zp-premios-lista">${filas}</div>`,
       botones: [{ texto: '¡A por ello!', tipo: 'primario' }]
     });
   }

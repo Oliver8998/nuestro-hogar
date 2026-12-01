@@ -180,6 +180,8 @@ export class ObjetosPared {
     const k = this.ctx.claveHab();
     const r = [];
     if (pared === 1) r.push({ x: -1, y: 1.05, w: 1.15, h: 2.15 });
+    const zp = this.ctx.sala && this.ctx.sala.zonaPuerta && this.ctx.sala.zonaPuerta();
+    if (zp && zp.pared === pared) r.push({ x: zp.x, y: zp.y, w: zp.w, h: zp.h });
     for (const o of this.deHab(k)) {
       if (o.pared !== pared || o.id === excluir) continue;
       const usado = this.colocando && this.colocando.o.id === o.id ? this.colocando.o : o;

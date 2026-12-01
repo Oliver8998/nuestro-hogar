@@ -19,6 +19,30 @@ import { CATALOGO } from './catalogo.js';
 import { construirPiezas, liberar } from './modelos.js';
 
 export const CELDA = 0.5;
+
+let TEX_VETO = null;
+export function texturaVeto() {
+  if (TEX_VETO) return TEX_VETO;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(230, 60, 60, 0.35)';
+  g.fillRect(0, 0, 64, 64);
+  g.strokeStyle = 'rgba(255, 80, 80, 0.85)';
+  g.lineWidth = 7;
+  for (let k = -64; k < 128; k += 20) {
+    g.beginPath();
+    g.moveTo(k, 0);
+    g.lineTo(k + 64, 64);
+    g.stroke();
+  }
+  g.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  g.lineWidth = 3;
+  g.strokeRect(1.5, 1.5, 61, 61);
+  TEX_VETO = new THREE.CanvasTexture(c);
+  TEX_VETO.wrapS = TEX_VETO.wrapT = THREE.RepeatWrapping;
+  return TEX_VETO;
+}
 const LIMITE = 6;
 const ALTURA_MAXIMA = 2.45;
 
@@ -88,7 +112,38 @@ export class GestorMuebles {
     this.ex = 0;
     this.ez = 0;
     this.rejilla = null;
+    this.vetadas = new Set();
+    this.zonaVeto = new THREE.Group();
+    this.zonaVeto.visible = false;
+    this.zonaVeto.layers.set(1);
+    escena.add(this.zonaVeto);
     this.crearRejilla();
+  }
+
+  ponerVetadas(celdas) {
+    const clave = celdas.map(([i, j]) => `${i},${j}`).sort().join('|');
+    if (clave === this.claveVeto) return;
+    this.claveVeto = clave;
+    this.vetadas = new Set(celdas.map(([i, j]) => `${i},${j}`));
+    for (const m of [...this.zonaVeto.children]) {
+      this.zonaVeto.remove(m);
+      m.geometry.dispose();
+      m.material.dispose();
+    }
+    for (const [i, j] of celdas) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(CELDA, CELDA), new THREE.MeshBasicMaterial({ map: texturaVeto(), transparent: true, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set((i + 0.5) * CELDA, 0.016, (j + 0.5) * CELDA);
+      m.layers.set(1);
+      m.raycast = () => {};
+      this.zonaVeto.add(m);
+    }
+  }
+
+  vetado(x0, z0, w, d) {
+    if (!this.vetadas.size) return false;
+    for (let i = x0; i < x0 + w; i++) for (let j = z0; j < z0 + d; j++) if (this.vetadas.has(`${i},${j}`)) return true;
+    return false;
   }
 
   crearRejilla() {
@@ -158,6 +213,7 @@ export class GestorMuebles {
     if (x0 < -this.lx || z0 < -this.lz || x0 + w > this.lx + this.ex || z0 + d > this.lz) return { valido: false, base: 0 };
     if (this.ex && x0 < this.lx && x0 + w > this.lx) return { valido: false, base: 0 };
     if (this.ex && x0 + w > this.lx && (z0 < -this.ez || z0 + d > this.ez)) return { valido: false, base: 0 };
+    if (this.vetado(x0, z0, w, d)) return { valido: false, base: 0, vetado: true };
     if (def.suelo) return { valido: true, base: 0 };
 
     let altura = null;
@@ -321,7 +377,7 @@ export class GestorMuebles {
     const destino = new THREE.Vector3((x0 + w / 2) * CELDA, a.base + 0.08, (z0 + d / 2) * CELDA);
     if (!mueble.visible || !datos.tmp) mueble.position.copy(destino);
     else mueble.position.lerp(destino, 0.45);
-    datos.tmp = { x0, z0, valido: a.valido, base: a.base };
+    datos.tmp = { x0, z0, valido: a.valido, base: a.base, vetado: !!a.vetado };
     this.resaltar(mueble, a.valido ? 'sel' : 'mal');
   }
 
@@ -374,6 +430,7 @@ export class GestorMuebles {
 
   mostrarRejilla(visible) {
     this.rejilla.visible = visible;
+    this.zonaVeto.visible = visible && this.vetadas.size > 0;
   }
 
   actualizar(dt) {

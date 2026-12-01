@@ -705,6 +705,14 @@ export function crearSala(escena) {
       ascAlto.add(hoja);
       ascPuertas.push(hoja);
     }
+    const vetoPuerta = new THREE.Mesh(new THREE.PlaneGeometry(MEDIO_HUECO * 2 + 0.12, ALTO_HUECO + 0.06), new THREE.MeshBasicMaterial({ map: null, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    vetoPuerta.rotation.y = Math.PI / 2;
+    vetoPuerta.position.set(0.02, (ALTO_HUECO + 0.06) / 2, 0);
+    vetoPuerta.visible = false;
+    vetoPuerta.raycast = () => {};
+    vetoPuerta.renderOrder = 5;
+    ascAlto.add(vetoPuerta);
+    ascensor.userData.veto = vetoPuerta;
     ascensor.traverse(o => { o.userData.ascensor = true; });
     ascensor.visible = false;
     sala.add(ascensor);
@@ -734,6 +742,24 @@ export function crearSala(escena) {
   function ponerAscensor(si) {
     ascActivo = !!si;
     colocarAscensor();
+  }
+
+  function zonaPuerta() {
+    if (!ascensor.visible) return null;
+    return { pared: 2, x: paredes[2].userData.huecoX || 0, y: (ALTO_HUECO + 0.06) / 2, w: MEDIO_HUECO * 2 + 0.16, h: ALTO_HUECO + 0.1 };
+  }
+
+  function marcarPuerta(si, textura) {
+    const v = ascensor.userData.veto;
+    if (!v) return;
+    if (textura && !v.material.map) {
+      const t = textura.clone();
+      t.needsUpdate = true;
+      t.repeat.set(2, 4);
+      v.material.map = t;
+      v.material.needsUpdate = true;
+    }
+    v.visible = !!si && ascensor.visible;
   }
 
   function puertaAscensor(abrir) {
@@ -1079,5 +1105,5 @@ export function crearSala(escena) {
     });
   }
 
-  return { paredes, cara, ponerAscensor, puertaAscensor, posAscensor, ascensor, redimensionar, ponerPatio, enHueco, ponerPolvoVentana, ponerClimaPatio, patio: () => (patioTipo ? { tipo: patioTipo, ancho: patioAncho } : null), largoPared, ancho: () => anchoActual, fondo: () => fondoActual, modoVisita, ponerPapel, decorSuelo, tablas, modoExterior, esExterior: () => exterior, pintarSuelo, mostrarDesperfectos, completarTodo, pintarParedes, conDesperfectos: () => conDesperfectos, ventana, ventanaRota: () => carton.parent === ventana, matCristal, hemi, sol, visibles: () => paredes.map(p => p.visible), actualizarParedes, actualizar, buscar, tocar, puedeAplicar, aplicar, resaltar, estado, restaurar, progreso };
+  return { paredes, cara, ponerAscensor, puertaAscensor, posAscensor, ascensor, zonaPuerta, marcarPuerta, redimensionar, ponerPatio, enHueco, ponerPolvoVentana, ponerClimaPatio, patio: () => (patioTipo ? { tipo: patioTipo, ancho: patioAncho } : null), largoPared, ancho: () => anchoActual, fondo: () => fondoActual, modoVisita, ponerPapel, decorSuelo, tablas, modoExterior, esExterior: () => exterior, pintarSuelo, mostrarDesperfectos, completarTodo, pintarParedes, conDesperfectos: () => conDesperfectos, ventana, ventanaRota: () => carton.parent === ventana, matCristal, hemi, sol, visibles: () => paredes.map(p => p.visible), actualizarParedes, actualizar, buscar, tocar, puedeAplicar, aplicar, resaltar, estado, restaurar, progreso };
 }

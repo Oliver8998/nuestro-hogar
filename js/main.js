@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ponerMedidas } from './medidas.js';
 import { CamaraIso } from './camara.js';
 import { crearSala } from './sala.js';
-import { GestorMuebles } from './muebles.js';
+import { GestorMuebles, CELDA, texturaVeto } from './muebles.js';
 import { Controles } from './controles.js';
 import { Inventario } from './inventario.js';
 import { UI } from './ui.js';
@@ -419,6 +419,7 @@ function aplicarTam() {
   sala.redimensionar(ancho, fondo);
   sala.ponerPatio(patio ? patio.tipo : null, E, patio ? patio.fondo : 0);
   sala.ponerAscensor(!enPiso());
+  vetarAscensor();
   gestor.ajustarTam(ancho, fondo, E, patio ? patio.fondo : 0);
   camaraIso.ajustar(ancho, fondo, E, patio ? patio.fondo : 0);
   edificio.ponerPlanta(visitando ? PLANTA_SALON : plantaDe(estado.habActual || 0), visitando ? {} : infoPlantas(), animarPlanta, visitando || enPiso() ? {} : mueblesPlantas());
@@ -428,6 +429,20 @@ function aplicarTam() {
   suciedad.jardin = !!estado.jardin || !!estado.patio;
   entregas.desplazarZ(fondo / 2 - 3);
   if (casa2) casa2.tiras.forEach((t, i) => { t.scale.x = (sala.largoPared(i) + 0.2) / 6.2; });
+}
+
+function vetarAscensor() {
+  if (!sala.ascensor || !sala.ascensor.visible) {
+    gestor.ponerVetadas([]);
+    return;
+  }
+  const zp = sala.posAscensor(true).z;
+  const i0 = Math.round(-sala.ancho() / 2 / CELDA);
+  const j0 = Math.floor((zp - 0.47) / CELDA);
+  const j1 = Math.floor((zp + 0.469) / CELDA);
+  const celdas = [];
+  for (let i = i0; i < i0 + 2; i++) for (let j = j0; j <= j1; j++) celdas.push([i, j]);
+  gestor.ponerVetadas(celdas);
 }
 
 function nivelXp() {
@@ -4504,6 +4519,7 @@ renderer.setAnimationLoop(() => {
   if (enMenu() || juegoTapando()) { sync.actualizar(dt); return; }
   camaraIso.actualizar(dt);
   sala.actualizarParedes(camaraIso.direccionHorizontal());
+  sala.marcarPuerta(gestor.rejilla.visible || !!(paredObjs && paredObjs.arrastrando) || !!(paredObjs && paredObjs.ctx.cuadros && paredObjs.ctx.cuadros() && paredObjs.ctx.cuadros().colocando), texturaVeto());
   sala.actualizar(dt);
   telefono.activo = !visitando;
   telefono.actualizar(dt);
