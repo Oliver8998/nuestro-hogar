@@ -4328,3 +4328,22 @@ body:has(> #inicio:not(.fuera)) #dialogo { z-index: 100; }
   box-shadow: 0 4px 0 rgba(0, 0, 0, .15), 0 10px 22px rgba(30, 20, 14, .3);
 }
 #salir-plantas.oculto { display: none; }
+
+/* v183: interfaz de arriba sin fondos blancos */
+#hud .pastilla, body.noche #hud .pastilla {
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  text-shadow: 0 0 3px rgba(40, 26, 16, .95), 0 1px 3px rgba(40, 26, 16, .8), 0 0 8px rgba(40, 26, 16, .35);
+}
+#hud .pastilla b, #hud .pastilla small, #hud .pastilla span { color: #fff; }
+#hud .pastilla.moneda { font-size: 19px; padding: 4px 6px; }
+#hud .pastilla.nivel .xp-barra { background: rgba(30, 20, 14, .45); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .7); height: 7px; }
+#hud #pill-pareja > i { box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), 0 1px 3px rgba(0, 0, 0, .4); }
+#hud #pill-pareja small { opacity: .92; }
+#hud #pill-pareja .pp-chat { filter: drop-shadow(0 1px 2px rgba(40, 26, 16, .7)); text-shadow: none; }
+#hud .pastilla.reparto, #hud #pill-hab { background: transparent; }
+#hud .pastilla:active { transform: scale(.95); }
+#flechas-planta button { background: transparent !important; box-shadow: none !important; color: #fff !important; text-shadow: 0 0 3px rgba(40, 26, 16, .95), 0 1px 3px rgba(40, 26, 16, .8); }
+#flechas-planta button b { color: #ffc35a !important; font-size: 26px; }
+#flechas-planta button small { color: #fff !important; }

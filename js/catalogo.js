@@ -1191,11 +1191,16 @@ function pintura(id, nombre, color) {
 
 export const MATERIALES = [
   { id: 'regadera-mano', categoria: 'limpieza', nombre: 'Regadera', precio: 30, herramienta: true, pista: 'Llenadla en un grifo (fregadero, lavabo, váter, bañera…) y tocad una planta para regarla', piezas: [
-    [0.26, 0.24, 0.2, 0, 0.12, 0, 0x6cc08a, 'redonda', { radio: 0.04 }],
-    [0.2, 0.02, 0.16, 0, 0.245, 0, 0x4f9a6a],
-    [0.035, 0.035, 0.24, -0.2, 0.2, 0, 0x6cc08a, 'cil', { rz: 1.0 }],
-    [0.07, 0.03, 0.07, -0.29, 0.26, 0, 0xd8d8d8, 'cil', { rz: 1.0 }],
-    [0.22, 0.2, 0.05, 0.06, 0.25, 0, 0x4f9a6a, 'toro', { tubo: 0.12, arco: Math.PI }]
+    [0.25, 0.03, 0.25, 0, 0.022, 0, 0x3f8f65, 'cil', { metal: 0.4, rugosidad: 0.35 }],
+    [0.24, 0.2, 0.24, 0, 0.13, 0, 0x5cb88a, 'cil', { arriba: 0.86, metal: 0.35, rugosidad: 0.32 }],
+    [0.236, 0.024, 0.236, 0, 0.15, 0, 0xf2d06b, 'cil', { arriba: 0.97, metal: 0.5, rugosidad: 0.3 }],
+    [0.21, 0.21, 0.3, 0, 0.232, 0, 0x3f8f65, 'toro', { rx: PI / 2, tubo: 0.07, metal: 0.4, rugosidad: 0.3 }],
+    [0.19, 0.006, 0.19, 0, 0.231, 0, 0x234a35, 'cil'],
+    [0.04, 0.3, 0.04, -0.2, 0.17, 0, 0x5cb88a, 'cil', { rz: 0.85, arriba: 0.7, metal: 0.35, rugosidad: 0.32 }],
+    [0.085, 0.035, 0.085, -0.322, 0.277, 0, 0xc9ccd1, 'cil', { rz: 0.85, arriba: 1.3, metal: 0.7, rugosidad: 0.25 }],
+    [0.105, 0.006, 0.105, -0.336, 0.29, 0, 0x8f969d, 'cil', { rz: 0.85, metal: 0.7, rugosidad: 0.3 }],
+    [0.2, 0.17, 0.06, 0.02, 0.232, 0, 0x3f8f65, 'toro', { arco: PI, tubo: 0.12, metal: 0.4, rugosidad: 0.3 }],
+    [0.1, 0.14, 0.06, 0.1, 0.13, 0, 0x3f8f65, 'toro', { arco: PI, tubo: 0.14, rz: -PI / 2, metal: 0.4, rugosidad: 0.3 }]
   ]},
   { id: 'insecticida', categoria: 'limpieza', nombre: 'Insecticida', precio: 35, usos: 4, limpia: 'bichos', pista: 'Arrástralo hasta los bichos (o a la habitación si hay cucarachas)', piezas: [
     [0.12, 0.3, 0.12, 0, 0.15, 0, 0x5ac8a8, 'cil'],

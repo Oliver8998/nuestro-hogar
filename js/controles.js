@@ -3,6 +3,14 @@ import * as THREE from 'three';
 export class Controles {
   constructor(canvas, camaraIso, gestor, sala, mascotas, entregas, eventos) {
     this.canvas = canvas;
+    this.tragarClick = 0;
+    document.addEventListener('click', ev => {
+      if (performance.now() < this.tragarClick && ev.target !== canvas) {
+        ev.stopPropagation();
+        ev.preventDefault();
+      }
+      this.tragarClick = 0;
+    }, true);
     this.cam = camaraIso;
     this.gestor = gestor;
     this.sala = sala;
@@ -364,6 +372,7 @@ export class Controles {
     if (!p) return;
     this.punteros.delete(e.pointerId);
     const esToque = Math.hypot(e.clientX - p.xIni, e.clientY - p.yIni) < 8;
+    if (['espera', 'mundo', 'paquete', 'mascota', 'bloqueado', 'arrastrar', 'pared'].includes(this.modo)) this.tragarClick = performance.now() + 450;
 
     this.cancelarEspera();
     if (this.modo === 'espera') {

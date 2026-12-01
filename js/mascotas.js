@@ -848,6 +848,7 @@ export class GestorMascotas {
     m.alAcabar = null;
     m.ruta = [];
     m.alLlegar = null;
+    if (estado === 'estirarse' && m.partes && m.partes.propio) dur = Math.max(dur, 3.7);
     m.estado = estado;
     m.tEstado = dur;
     m.dur = dur;

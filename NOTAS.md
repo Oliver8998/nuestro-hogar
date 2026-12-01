@@ -1062,6 +1062,15 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v183
+- **Toques que no hacían nada (ascensor, plantas, etc.) en el móvil:** la acción se lanzaba en `pointerup` y abría una hoja; justo después el navegador táctil mandaba el `click` sintético, que caía sobre el fondo de la hoja (`ui.elFondo`) y la cerraba al momento. Ahora `controles` se traga el siguiente `click` (450 ms) que no vaya al canvas tras un toque en modo espera/mundo/paquete/mascota/etc. Comprobado con un toque táctil emulado: antes fallaba siempre, ahora abre siempre.
+- Gotas de sed de las plantas: el sprite cuelga de la escena, no del mueble, así que `tocarIcono` no encontraba la planta. Ahora usa `sprite.userData.mueble`.
+- Gato: `cat_stretch` dura 3,79 s y «estirarse» duraba 1,8–2 s, así que se cortaba a mitad y pegaba un salto al volver al idle. En `accion()`, para el modelo propio, estirarse dura al menos 3,7 s.
+- Interfaz de arriba (pastillas de monedas, nivel, pareja, habitación, flechas de planta) sin fondo blanco: texto blanco con contorno oscuro.
+- Regadera:
+  - Modelo 3D nuevo: cuerpo cónico metálico, base, banda dorada, borde, asa arriba y atrás, pitorro afinado y alcachofa plateada.
+  - En el minijuego de regar se dibuja una regadera nueva: degradado de volumen, alcachofa con agujeritos, asas, banda, agua por arriba y ventanita con el nivel. Las gotas salen de la alcachofa.
+
 ## v182
 - Ascensor: el menú de plantas solo se abre al tocar las puertas, no la cabina, el techo ni la torre de abajo.
   - `vida.tocable` mira el primer objeto visible que toca el rayo y exige `userData.puertaAsc`.

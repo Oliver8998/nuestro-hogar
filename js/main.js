@@ -4058,7 +4058,7 @@ function tocarIcono(rayo) {
   const paq = dueno(p => p.userData && p.userData.pedido);
   if (paq && paq.userData.pedido.estado === 'puerta') return () => abrirPaquete(paq.userData.pedido);
   if (paq) return null;
-  const mueble = dueno(p => p.userData && p.userData.def && gestor.muebles.includes(p));
+  const mueble = (mejor.userData.mueble && gestor.muebles.includes(mejor.userData.mueble) ? mejor.userData.mueble : null) || dueno(p => p.userData && p.userData.def && gestor.muebles.includes(p));
   if (mueble && mejor.userData.sed) return () => { usos.regarDirecto(mueble).then(ok => { if (ok) refrescarHud(); }); };
   if (mueble) return () => interacciones.tocar(mueble);
   return null;
