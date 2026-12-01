@@ -13,6 +13,74 @@ const RUG = { x0: -1, x1: 1, z0: -0.62, z1: 1.2, cols: 4, rows: 4 };
 const REPARTO = [0, 0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 7, 8, 8, 9];
 const SALIDA = new THREE.Vector3(-0.22, 1.9 + R, -0.74);
 const ESTANTE = { c: new THREE.Vector3(-0.45, 0.95, -0.83), h: new THREE.Vector3(0.55, 0.95, 0.17) };
+const GATO_ARRIBA = new THREE.Vector3(-0.55, 1.9, -0.78);
+const HUECOS_BLOQUE = [
+  [-0.62, 0.62, 0.38], [-0.12, 0.52, 0.5], [0.32, 0.78, 0.08], [0.52, 0.5, 0.78], [-0.34, 0.86, 0.12],
+  [0.06, 0.95, -0.12], [-0.02, 0.42, 0.98], [0.62, 0.92, 0.52], [-0.78, 0.48, 0.66], [0.22, 0.62, 0.62]
+];
+const MEDIO_BLOQUE = 0.1;
+const BONOS = [[0.55, { monedas: 5 }], [0.3, { monedas: 10 }], [0.12, { monedas: 20 }], [0.03, { tickets: 1 }]];
+
+function sortearBono() {
+  let r = Math.random();
+  for (const [p, b] of BONOS) {
+    if (r < p) return b;
+    r -= p;
+  }
+  return BONOS[0][1];
+}
+
+function texturaLucky() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, '#ffdc5e');
+  grad.addColorStop(1, '#f0a21c');
+  g.fillStyle = '#9a5a08';
+  g.fillRect(0, 0, 128, 128);
+  g.fillStyle = grad;
+  g.fillRect(6, 6, 116, 116);
+  g.fillStyle = 'rgba(255,255,255,.4)';
+  g.fillRect(6, 6, 116, 9);
+  g.fillStyle = '#b8700e';
+  for (const [x, y] of [[18, 18], [110, 18], [18, 110], [110, 110]]) {
+    g.beginPath();
+    g.arc(x, y, 6, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.font = '900 84px Nunito, system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = 12;
+  g.strokeStyle = '#8a4f06';
+  g.strokeText('?', 64, 70);
+  g.fillStyle = '#fffaf0';
+  g.fillText('?', 64, 70);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function texturaTexto(texto, color = '#fff', borde = '#7a4a10') {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 96;
+  const g = c.getContext('2d');
+  g.font = '900 60px Nunito, system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = 12;
+  g.strokeStyle = borde;
+  g.strokeText(texto, 128, 50, 240);
+  g.fillStyle = color;
+  g.fillText(texto, 128, 50, 240);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 function mat(color, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...extra });
@@ -123,7 +191,7 @@ export class Zarpazo {
       <canvas class="zp-lienzo"></canvas>
       <div class="zp-cab"><b>🐾 El zarpazo de ${this.nombreGato}</b><span class="zp-tickets"></span><button class="zp-cerrar" aria-label="Cerrar">✕</button></div>
       <div class="zp-pie">
-        <p class="zp-ayuda">Arrastra hacia abajo para cargar el zarpazo y a los lados para apuntar. ¡Cada caja ? esconde un premio!</p>
+        <p class="zp-ayuda">Arrastra hacia abajo para cargar y a los lados para apuntar. Rompe los bloques ? del aire para ganar extras y mira en qué caja cae el ovillo.</p>
         <div class="zp-fila"><span class="zp-coste"></span><button class="zp-premios">🎁 Premios</button></div>
       </div>
       <div class="zp-fuerza"><i></i></div>`;
@@ -224,6 +292,11 @@ export class Zarpazo {
     this.montarEstanteria();
     this.montarObstaculos();
     this.montarGato();
+    this.montarBloques();
+    this.particulas = [];
+    this.flotantes = [];
+    this.geoConfeti = new THREE.PlaneGeometry(0.035, 0.022);
+    this.matsConfeti = [0xf2c75c, 0xe0604f, 0x7fb2ec, 0x8fcfa6, 0xb07ee0, 0xf08aa4, 0xffffff].map(c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
 
     const ovillo = malla(new THREE.SphereGeometry(R, 28, 20), mat(0xffffff, { map: texturaOvillo(), roughness: 0.95 }));
     const hilo = malla(new THREE.TorusGeometry(R * 0.75, 0.008, 6, 20, Math.PI), mat(0xe56b8a), false);
@@ -255,6 +328,7 @@ export class Zarpazo {
     this.camara.position.copy(centro).addScaledVector(dir, dist);
     this.camara.lookAt(centro.x, centro.y - 0.05, centro.z + 0.05);
     this.camara.updateProjectionMatrix();
+    this.camBase = null;
   }
 
   montarEstanteria() {
@@ -400,6 +474,92 @@ export class Zarpazo {
     } catch (e) {
       this.gato = null;
     }
+  }
+
+  montarBloques() {
+    const tex = texturaLucky();
+    this.matLucky = mat(0xffffff, { map: tex, roughness: 0.45, metalness: 0.1, emissive: 0xffb020, emissiveIntensity: 0.18 });
+    const geo = new RoundedBoxGeometry(MEDIO_BLOQUE * 2, MEDIO_BLOQUE * 2, MEDIO_BLOQUE * 2, 3, 0.018);
+    this.geoLucky = geo;
+    this.bloques = HUECOS_BLOQUE.map(([x, y, z], i) => {
+      const m = malla(geo, this.matLucky);
+      m.position.set(x, y, z);
+      m.visible = false;
+      this.escena.add(m);
+      return { m, c: new THREE.Vector3(x, y, z), activo: false, fase: i * 1.7 };
+    });
+    this.elegirBloques();
+  }
+
+  elegirBloques() {
+    const orden = barajar(this.bloques.map((_, i) => i)).slice(0, 5);
+    this.bloques.forEach((b, i) => {
+      b.activo = orden.includes(i);
+      b.m.visible = b.activo;
+      b.m.scale.setScalar(b.activo ? 0.01 : 1);
+      b.aparece = b.activo ? 0 : null;
+      b.roto = false;
+    });
+  }
+
+  confeti(pos, n = 26, fuerza = 1.6) {
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(this.geoConfeti, this.matsConfeti[i % this.matsConfeti.length]);
+      m.position.copy(pos);
+      m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+      this.escena.add(m);
+      const a = Math.random() * Math.PI * 2;
+      const v = new THREE.Vector3(Math.cos(a), 0.6 + Math.random() * 1.1, Math.sin(a)).multiplyScalar(fuerza * (0.5 + Math.random() * 0.6));
+      this.particulas.push({ m, v, giro: new THREE.Vector3(Math.random() * 12, Math.random() * 12, Math.random() * 12), vida: 1.2 + Math.random() * 0.6 });
+    }
+  }
+
+  flotar(pos, tex, ancho = 0.42, vida = 1.2) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    sp.scale.set(ancho, ancho * (tex.image.height / tex.image.width), 1);
+    sp.position.copy(pos);
+    sp.renderOrder = 30;
+    this.escena.add(sp);
+    this.flotantes.push({ sp, t: 0, vida, y0: pos.y });
+    return sp;
+  }
+
+  romperBloque(i, bono) {
+    const b = this.bloques[i];
+    if (!b || b.roto) return;
+    b.roto = true;
+    b.m.visible = false;
+    this.confeti(b.m.position, 22, 1.3);
+    const txt = bono.tickets ? '+1 🎟️' : `+${bono.monedas} 🪙`;
+    this.flotar(b.m.position.clone().add(new THREE.Vector3(0, 0.12, 0)), texturaTexto(txt, '#fff6d8'), 0.46);
+    this.combo = (this.combo || 0) + 1;
+    this.mostrarCombo();
+    this.temblor = 0.12;
+    if (this.ev.alSonido) this.ev.alSonido(this.combo > 1 ? 'premio' : 'pop');
+  }
+
+  mostrarCombo() {
+    let el = this.capa.querySelector('.zp-combo');
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'zp-combo';
+      this.capa.appendChild(el);
+    }
+    const textos = ['', '¡Bloque!', '¡Combo x2!', '¡Combo x3! 🔥', '¡Combo x4! 🔥🔥', '¡¡COMBO x5!! 🤯'];
+    el.textContent = textos[Math.min(this.combo, 5)];
+    el.classList.remove('pop');
+    void el.offsetWidth;
+    el.classList.add('pop');
+  }
+
+  saltoGato(destino, dur, clip, alAcabar) {
+    if (!this.gato) { if (alAcabar) alAcabar(); return; }
+    const r = this.gato.raiz;
+    this.saltoG = { desde: r.position.clone(), hasta: destino.clone(), t: 0, dur, alAcabar };
+    const dx = destino.x - r.position.x;
+    const dz = destino.z - r.position.z;
+    if (Math.hypot(dx, dz) > 0.05) r.rotation.y = Math.atan2(dx, dz) + 0.68;
+    if (this.gato.mixer && clip) ponerClip(this.gato, clip, 0.12);
   }
 
   ponerOvillo() {
@@ -584,7 +744,7 @@ export class Zarpazo {
   }
 
   simular(v0) {
-    const b = { p: SALIDA.clone(), v: v0.clone(), w: new THREE.Vector3() };
+    const b = { p: SALIDA.clone(), v: v0.clone(), w: new THREE.Vector3(), vivos: this.bloques.map(x => x.activo) };
     const q = new THREE.Quaternion();
     const marcos = [];
     const eventos = [];
@@ -714,6 +874,24 @@ export class Zarpazo {
         }
       }
     }
+    if (b.vivos) {
+      for (let i = 0; i < this.bloques.length; i++) {
+        if (!b.vivos[i]) continue;
+        const c = this.bloques[i].c;
+        const h = MEDIO_BLOQUE + 0.01;
+        const cx = THREE.MathUtils.clamp(b.p.x, c.x - h, c.x + h);
+        const cy = THREE.MathUtils.clamp(b.p.y, c.y - h, c.y + h);
+        const cz = THREE.MathUtils.clamp(b.p.z, c.z - h, c.z + h);
+        const e = new THREE.Vector3(b.p.x - cx, b.p.y - cy, b.p.z - cz);
+        const d = e.length();
+        if (d >= R) continue;
+        const n = d > 1e-6 ? e.divideScalar(d) : new THREE.Vector3(0, 1, 0);
+        choque(n, R - d, 0.7, 0.1, null);
+        b.v.y = Math.max(b.v.y, 0) + 0.9;
+        b.vivos[i] = false;
+        eventos.push({ t, tipo: 'bloque', i });
+      }
+    }
     if (suelo) {
       const k = 1 - (b.p.y <= R + 0.002 ? 2.2 : 1.2) * DT;
       b.v.x *= k;
@@ -736,6 +914,19 @@ export class Zarpazo {
     this.reparto = barajar(REPARTO);
     const res = this.ev.alGirar(this.reparto[sim.casilla]);
     if (!res) return;
+    const bonos = {};
+    const total = { monedas: 0, tickets: 0 };
+    for (const e of sim.eventos) {
+      if (e.tipo !== 'bloque') continue;
+      const bono = sortearBono();
+      bonos[e.i] = bono;
+      total.monedas += bono.monedas || 0;
+      total.tickets += bono.tickets || 0;
+    }
+    if ((total.monedas || total.tickets) && this.ev.alBonusZarpazo) this.ev.alBonusZarpazo(total);
+    this.bonos = bonos;
+    this.totalBono = total;
+    this.combo = 0;
     this.sim = sim;
     this.res = res;
     this.estado = 'volando';
@@ -765,13 +956,32 @@ export class Zarpazo {
       this.reveladas = 'todas';
       this.pintarAlfombra();
     }, 650);
-    if (this.ev.alSonido) this.ev.alSonido(s.tipo === 'nada' || s.tipo === 'perder' ? 'error' : 'premio');
-    if (this.gato && this.gato.mixer) ponerClip(this.gato, s.tipo === 'nada' || s.tipo === 'perder' ? 'sit' : 'jump', 0.2);
+    const malo = s.tipo === 'nada' || s.tipo === 'perder';
+    const centro = new THREE.Vector3(this.brillo.position.x, 0, this.brillo.position.z);
+    const caja = malla(this.geoLucky, this.matLucky);
+    caja.position.set(centro.x, 0.05, centro.z);
+    caja.scale.setScalar(0.01);
+    this.escena.add(caja);
+    this.cajaPremio = { m: caja, t: 0, centro, malo, idx: this.reparto[k], hecho: false };
+    if (this.ev.alSonido) this.ev.alSonido('tic');
+    const bola = this.ovillo.position.clone();
+    const hacia = new THREE.Vector3(GATO_ARRIBA.x - bola.x, 0, GATO_ARRIBA.z - bola.z).normalize();
+    const junto = bola.clone().addScaledVector(hacia, 0.3).setY(0);
+    junto.x = THREE.MathUtils.clamp(junto.x, -0.85, 0.85);
+    junto.z = THREE.MathUtils.clamp(junto.z, -0.6, 1.1);
+    setTimeout(() => this.saltoGato(junto, 0.75, 'jump', () => {
+      if (this.gato) {
+        const dx = bola.x - this.gato.raiz.position.x;
+        const dz = bola.z - this.gato.raiz.position.z;
+        this.gato.raiz.rotation.y = Math.atan2(dx, dz) + 0.68;
+        if (this.gato.mixer) ponerClip(this.gato, malo ? 'sit' : 'jump', 0.2);
+      }
+    }), 250);
     setTimeout(() => {
       this.ev.alFinGiro(this.res.premio);
       this.estado = 'reponer';
       setTimeout(() => this.reponer(), 500);
-    }, 1100);
+    }, 2300);
   }
 
   async reponer() {
@@ -780,8 +990,21 @@ export class Zarpazo {
     this.reveladas = null;
     this.ganadora = null;
     await this.pintarAlfombra();
+    if (this.cajaPremio) {
+      this.escena.remove(this.cajaPremio.m);
+      if (this.cajaPremio.sp) this.escena.remove(this.cajaPremio.sp);
+      this.cajaPremio = null;
+    }
+    const el = this.capa.querySelector('.zp-combo');
+    if (el) el.classList.remove('pop');
     this.ponerOvillo();
-    if (this.gato && this.gato.mixer) ponerClip(this.gato, 'sit', 0.2);
+    this.elegirBloques();
+    this.saltoGato(GATO_ARRIBA, 0.7, 'jump', () => {
+      if (this.gato) {
+        this.gato.raiz.rotation.y = 1.1;
+        if (this.gato.mixer) ponerClip(this.gato, 'sit', 0.2);
+      }
+    });
     this.estado = 'apuntar';
     this.refrescarCoste();
     if (this.cierrePendiente) {
@@ -798,7 +1021,7 @@ export class Zarpazo {
     }).join('')}</div>`).join('');
     ui.dialogo({
       titulo: '🎁 Lo que puede tocar',
-      html: `<p class="gen-intro">Las 16 cajas sorpresa de la alfombra esconden: 3 de monedas (×2 cada una), objetos comunes y raros (×2), un épico, un legendario, un ticket… y también «nada» y -100. Se barajan en cada zarpazo, así que es pura suerte. Los raros, épicos y legendarios solo se consiguen aquí.</p><div class="zp-premios-lista">${filas}</div>`,
+      html: `<p class="gen-intro">Las 16 cajas sorpresa de la alfombra esconden: 3 de monedas (×2 cada una), objetos comunes y raros (×2), un épico, un legendario, un ticket… y también «nada» y -100. Se barajan en cada zarpazo, así que es pura suerte. Además, cada bloque ? flotante que rompa el ovillo suelta un extra (+5, +10 o +20 monedas, y a veces un ticket) y si rompe varios hacéis combo. Los raros, épicos y legendarios solo se consiguen aquí.</p><div class="zp-premios-lista">${filas}</div>`,
       botones: [{ texto: '¡A por ello!', tipo: 'primario' }]
     });
   }
@@ -808,8 +1031,13 @@ export class Zarpazo {
     const dt = Math.min(0.05, (ahora - (this.ultimoT || ahora)) / 1000);
     this.ultimoT = ahora;
     if (this.gato && this.gato.mixer) this.gato.mixer.update(dt);
+    let lento = 0;
     if (this.estado === 'volando') {
-      this.tVuelo += dt;
+      const quedan = this.sim.marcos.length - 1 - this.tVuelo * 60;
+      const bajo = this.ovillo.position.y < 0.35;
+      lento = this.tVuelo > 0.6 && quedan < 55 && bajo ? 1 : 0;
+      this.lentoV = (this.lentoV || 0) + (lento - (this.lentoV || 0)) * Math.min(1, dt * 5);
+      this.tVuelo += dt * (1 - this.lentoV * 0.5);
       if (this.tVuelo >= 0) {
         const i = Math.min(this.sim.marcos.length - 1, Math.floor(this.tVuelo * 60));
         const m = this.sim.marcos[i];
@@ -817,10 +1045,81 @@ export class Zarpazo {
         this.ovillo.quaternion.copy(m.q);
         while (this.evento < this.sim.eventos.length && this.sim.eventos[this.evento].t <= this.tVuelo) {
           const e = this.sim.eventos[this.evento++];
-          if (this.ev.alSonido) this.ev.alSonido(e.tipo === 'muelle' ? 'pop' : 'tic');
+          if (e.tipo === 'bloque') this.romperBloque(e.i, (this.bonos && this.bonos[e.i]) || { monedas: 5 });
+          else if (this.ev.alSonido) this.ev.alSonido(e.tipo === 'muelle' ? 'pop' : 'tic');
           if (e.obj) e.obj.userData.golpe = 1;
         }
         if (i >= this.sim.marcos.length - 1) this.aterrizar();
+      }
+    } else this.lentoV = Math.max(0, (this.lentoV || 0) - dt * 2);
+    const tt = ahora / 1000;
+    for (const b of this.bloques || []) {
+      if (!b.activo || b.roto) continue;
+      if (b.aparece !== null && b.aparece < 1) {
+        b.aparece = Math.min(1, b.aparece + dt * 2.5);
+        const k = b.aparece;
+        b.m.scale.setScalar(Math.max(0.01, 1 + Math.sin(k * Math.PI) * 0.25 * (1 - k) - (1 - k) * (1 - k)));
+      }
+      b.m.position.y = b.c.y + Math.sin(tt * 2.2 + b.fase) * 0.025;
+      b.m.rotation.y = tt * 0.9 + b.fase;
+    }
+    for (let i = this.particulas.length - 1; i >= 0; i--) {
+      const q = this.particulas[i];
+      q.vida -= dt;
+      q.v.y -= 4.5 * dt;
+      q.v.multiplyScalar(1 - dt * 1.2);
+      q.m.position.addScaledVector(q.v, dt);
+      if (q.m.position.y < 0.012) { q.m.position.y = 0.012; q.v.set(0, 0, 0); }
+      q.m.rotation.x += q.giro.x * dt;
+      q.m.rotation.y += q.giro.y * dt;
+      if (q.vida <= 0) { this.escena.remove(q.m); this.particulas.splice(i, 1); }
+    }
+    for (let i = this.flotantes.length - 1; i >= 0; i--) {
+      const f = this.flotantes[i];
+      f.t += dt;
+      f.sp.position.y = f.y0 + Math.min(1, f.t / f.vida) * 0.35;
+      f.sp.material.opacity = Math.min(1, (f.vida - f.t) * 3);
+      if (f.t >= f.vida) {
+        this.escena.remove(f.sp);
+        f.sp.material.map.dispose();
+        f.sp.material.dispose();
+        this.flotantes.splice(i, 1);
+      }
+    }
+    const cp = this.cajaPremio;
+    if (cp) {
+      cp.t += dt;
+      if (!cp.hecho) {
+        const k = Math.min(1, cp.t / 0.55);
+        cp.m.scale.setScalar(Math.max(0.01, k * (1 + Math.sin(k * Math.PI) * 0.4)));
+        cp.m.position.y = 0.05 + k * 0.3 + Math.sin(cp.t * 9) * 0.02 * k;
+        cp.m.rotation.y += dt * (4 + cp.t * 14);
+        cp.m.rotation.x = Math.sin(cp.t * 20) * 0.08 * k;
+        if (cp.t >= 0.95) {
+          cp.hecho = true;
+          cp.m.visible = false;
+          const p = cp.m.position.clone();
+          this.confeti(p, cp.malo ? 10 : 46, cp.malo ? 1 : 2.2);
+          this.temblor = cp.malo ? 0.05 : 0.2;
+          const im = this.imagenes && this.imagenes[cp.idx];
+          let tex;
+          if (im) { tex = new THREE.Texture(im); tex.needsUpdate = true; tex.colorSpace = THREE.SRGBColorSpace; }
+          else tex = texturaTexto(textoSegmento(SEGMENTOS[cp.idx]), cp.malo ? '#ffe1dc' : '#fff6d8', cp.malo ? '#8a2d22' : '#7a4a10');
+          cp.sp = this.flotar(p, tex, im ? 0.5 : 0.6, 1.25);
+          if (this.ev.alSonido) this.ev.alSonido(cp.malo ? 'error' : 'premio');
+        }
+      }
+    }
+    const sg = this.saltoG;
+    if (sg && this.gato) {
+      sg.t += dt;
+      const k = Math.min(1, sg.t / sg.dur);
+      const e = k * k * (3 - 2 * k);
+      this.gato.raiz.position.lerpVectors(sg.desde, sg.hasta, e);
+      this.gato.raiz.position.y += Math.sin(k * Math.PI) * (0.35 + Math.abs(sg.desde.y - sg.hasta.y) * 0.25);
+      if (k >= 1) {
+        this.saltoG = null;
+        if (sg.alAcabar) sg.alAcabar();
       }
     }
     for (const o of [this.pouf, this.muelle, this.lampara]) {
@@ -838,6 +1137,23 @@ export class Zarpazo {
       this.ovillo.position.y = R + Math.abs(Math.sin(this.tBrillo * 7)) * 0.05 * Math.max(0, 1 - this.tBrillo);
     }
     if (this.estado === 'apuntar') this.ovillo.rotation.y += dt * 0.6;
+    this.camBase = this.camBase || { p: this.camara.position.clone(), q: this.camara.quaternion.clone() };
+    const zoom = this.lentoV || 0;
+    this.camara.position.copy(this.camBase.p);
+    this.camara.quaternion.copy(this.camBase.q);
+    if (zoom > 0.001) {
+      const hacia = this.ovillo.position.clone().sub(this.camBase.p);
+      this.camara.position.addScaledVector(hacia, zoom * 0.18);
+      const mira = new THREE.Matrix4().lookAt(this.camara.position, this.ovillo.position, new THREE.Vector3(0, 1, 0));
+      const qm = new THREE.Quaternion().setFromRotationMatrix(mira);
+      this.camara.quaternion.slerp(qm, zoom * 0.3);
+    }
+    if (this.temblor > 0) {
+      this.temblor = Math.max(0, this.temblor - dt);
+      const a = this.temblor * 0.12;
+      this.camara.position.x += (Math.random() - 0.5) * a;
+      this.camara.position.y += (Math.random() - 0.5) * a;
+    }
     this.renderer.render(this.escena, this.camara);
   }
 }

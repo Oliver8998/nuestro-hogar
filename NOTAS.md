@@ -1062,6 +1062,17 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v186
+- Zarpazo más espectacular (se mantiene la mecánica de lanzar el ovillo; sigue siendo puro azar):
+  - **Bloques ? flotantes:** cada tirada salen 5 de 10 huecos (`HUECOS_BLOQUE`), lucky blocks dorados en 3D que flotan y giran.
+    - El ovillo choca con ellos en la simulación (`paso`, `b.vivos`): rebota hacia arriba y el bloque revienta con confeti y un texto flotante.
+    - Cada bloque da un extra con `sortearBono`: 55 % +5, 30 % +10, 12 % +20 monedas, 3 % un ticket. Se suma al lanzar con `ev.alBonusZarpazo`.
+    - Si rompe varios sale el cartel de combo (`.zp-combo`: «¡Combo x2!»…).
+  - **Cámara lenta:** en el último tramo, cuando el ovillo va bajo, el tiempo va a la mitad y la cámara se acerca un poco y lo sigue. Hay temblor de cámara al romper bloques y al revelar el premio.
+  - **Revelado:** de la casilla premiada sale un lucky block que crece girando, explota en confeti y suelta la miniatura del premio. Después se destapa la alfombra y sale el diálogo, que ahora tarda unos 2,3 s.
+  - **El gato baja:** salta de la estantería hasta el ovillo, se queda mirándolo (saltando de alegría o sentado si es «nada» o -100) y vuelve a subir de un salto al reponer.
+  - Textos de ayuda y de «Premios» actualizados.
+
 ## v185
 - Mover cosas ya no da experiencia, para que no se pueda farmear:
   - Arrastrar una ventana, el teléfono o el cartel por la pared (`paredObjs.soltar`) ya no registra `reformar`, que daba 25 de XP sin tope. Moverlos con el modo «colocar» tampoco; solo cuenta al poner una ventana nueva.

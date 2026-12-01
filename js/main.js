@@ -1719,6 +1719,14 @@ const ui = new UI(miniaturas, {
     ui.tiradaGratis(estado.gratis);
     return { indice, premio };
   },
+  alBonusZarpazo(b) {
+    const antes = estado.monedas;
+    estado.monedas += b.monedas || 0;
+    estado.tickets += b.tickets || 0;
+    guardar();
+    ui.monedas(antes);
+    ui.tickets(estado.tickets);
+  },
   alFinGiro(premio) {
     mostrarPremio(premio);
     ui.pintarInventario(inventario);
