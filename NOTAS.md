@@ -1062,6 +1062,12 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v185
+- Mover cosas ya no da experiencia, para que no se pueda farmear:
+  - Arrastrar una ventana, el teléfono o el cartel por la pared (`paredObjs.soltar`) ya no registra `reformar`, que daba 25 de XP sin tope. Moverlos con el modo «colocar» tampoco; solo cuenta al poner una ventana nueva.
+  - Volver a colgar un cuadro que ya estaba puesto no registra `colgar-cuadro`; solo cuenta el primero.
+  - `colocar` (poner algo del inventario) da 0 de XP, porque se podía guardar y volver a poner sin fin. Sigue contando para la misión diaria «Coloca 2 objetos»; la XP de comprar ya llega por `gastar`.
+
 ## v184
 - La «Cocina con horno» (`cocina`) tiene fregadero, así que ahora cuenta como fuente de agua para llenar la regadera (`FUENTES_AGUA`).
 

@@ -389,7 +389,7 @@ export class Cuadros {
       this.lista().push(col.c);
       this.ctx.sonido.arreglo();
       this.ctx.ui.aviso(`🖼️ ¡Colgado en la pared de ${PARED_NOMBRE[col.c.pared]}!`);
-      this.ctx.registrar && this.ctx.registrar('colgar-cuadro');
+      if (!col.anterior) this.ctx.registrar && this.ctx.registrar('colgar-cuadro');
       this.ctx.alColgarFoto && this.ctx.alColgarFoto();
     } else if (col.anterior) {
       this.lista().push(col.anterior);

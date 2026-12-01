@@ -541,7 +541,6 @@ export class ObjetosPared {
     if (!s.movido) return;
     s.movido = false;
     this.ctx.sonido.colocar();
-    if (s.tipo === 'obj' && this.ctx.registrar) this.ctx.registrar('reformar');
     this.ctx.guardar();
     if (this.ctx.marcarEdicion) this.ctx.marcarEdicion();
   }
@@ -713,7 +712,7 @@ export class ObjetosPared {
       else Object.assign(col.original, col.o);
       this.ctx.sonido.arreglo();
       this.ctx.ui.aviso(`${col.o.tipo === 'ventana' ? '🪟' : '☎️'} ¡Puesto en la pared ${NOMBRE_PARED[col.o.pared]}!`);
-      this.ctx.registrar && this.ctx.registrar('reformar');
+      if (col.nueva) this.ctx.registrar && this.ctx.registrar('reformar');
     } else if (col.nueva) {
       this.estado.monedas += PRECIO_VENTANA;
       this.ctx.refrescarHud();
