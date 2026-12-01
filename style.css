@@ -4261,3 +4261,70 @@ body:has(> #inicio:not(.fuera)) #dialogo { z-index: 100; }
 #zarpazo .zp-fuerza i { display: block; width: 100%; background: linear-gradient(0deg, #8fcfa6, #f2c75c, #e0604f); border-radius: 8px; }
 .zp-premios-lista .zp-lista { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
 .zp-premios-lista { max-height: 52vh; overflow-y: auto; }
+
+/* v181: menú inferior flotante, sin fondo blanco */
+#lateral, body.noche #lateral {
+  background: transparent;
+  box-shadow: none;
+  padding: 0 4px;
+  gap: 6px;
+  align-items: flex-end;
+}
+#lateral::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -6px;
+  height: 46px;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 50% 100%, rgba(40, 28, 20, .32), rgba(40, 28, 20, 0) 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+.lateral-btn { height: 66px; gap: 4px; }
+.lateral-btn span {
+  width: 48px;
+  height: 44px;
+  font-size: 25px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, var(--c1), var(--c2));
+  border: 2px solid rgba(255, 255, 255, .55);
+  box-shadow: 0 4px 0 var(--c3), 0 8px 14px rgba(30, 20, 14, .28), inset 0 2px 0 rgba(255, 255, 255, .45);
+  filter: none;
+  transition: transform .15s;
+}
+.lateral-btn.t-tienda { --c1: #ffb3bf; --c2: #f07b8e; --c3: #c95468; }
+.lateral-btn.t-inv { --c1: #ffe08a; --c2: #f5b43e; --c3: #c98a1f; }
+.lateral-btn.t-mis { --c1: #a9d4f5; --c2: #5e9fd8; --c3: #3f78ad; }
+.lateral-btn.t-mas { --c1: #d6c1f5; --c2: #9b7ad8; --c3: #7655b0; }
+.lateral-btn small {
+  color: #fff;
+  font-size: 11px;
+  text-shadow: 0 0 3px rgba(40, 26, 16, .9), 0 1px 2px rgba(40, 26, 16, .8);
+}
+.lateral-btn:active span { transform: translateY(3px); box-shadow: 0 1px 0 var(--c3), 0 4px 8px rgba(30, 20, 14, .25), inset 0 2px 0 rgba(255, 255, 255, .45); }
+.lateral-btn:active { transform: none; }
+.lateral-btn.principal {
+  margin-top: -26px;
+  border: 3px solid rgba(255, 255, 255, .6);
+  box-shadow: 0 5px 0 #3f8f57, 0 12px 24px rgba(30, 60, 36, .45), inset 0 3px 0 rgba(255, 255, 255, .35);
+}
+.lateral-btn.principal span { border: none; box-shadow: none; background: none; width: auto; height: auto; }
+.lateral-btn.principal:active { transform: scale(.95); }
+@media (max-width: 370px) {
+  .lateral-btn span { width: 42px; height: 38px; font-size: 22px; }
+  .lateral-btn small { font-size: 10px; }
+}
+#salir-plantas {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 96px);
+  transform: translateX(-50%);
+  z-index: 6;
+  width: auto;
+  padding: 12px 24px;
+  font-size: 15px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .15), 0 10px 22px rgba(30, 20, 14, .3);
+}
+#salir-plantas.oculto { display: none; }

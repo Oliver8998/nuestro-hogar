@@ -16,6 +16,70 @@ const TEXEL = 12;
 const ANCHO_CALLE = 7;
 const ACERA = 2.6;
 
+const TECHO = 3;
+
+function cartelPlanta(k, info) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 128;
+  const g = c.getContext('2d');
+  const nombre = k === 0 ? 'Bajo' : `${k}ª planta`;
+  g.shadowColor = 'rgba(0,0,0,.28)';
+  g.shadowBlur = 14;
+  g.shadowOffsetY = 5;
+  g.fillStyle = info ? '#fffaf1' : '#3b3346';
+  g.beginPath();
+  g.roundRect(14, 14, 484, 96, 48);
+  g.fill();
+  g.shadowColor = 'transparent';
+  g.lineWidth = 5;
+  g.strokeStyle = info ? '#f2c36b' : '#7a6f8a';
+  g.stroke();
+  g.fillStyle = info ? '#ffe3a3' : '#5a4f69';
+  g.beginPath();
+  g.arc(62, 62, 34, 0, Math.PI * 2);
+  g.fill();
+  if (info) {
+    g.font = '40px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(info.split(' ')[0], 62, 64);
+  } else {
+    g.strokeStyle = '#ffd36b';
+    g.lineWidth = 7;
+    g.beginPath();
+    g.arc(62, 54, 12, Math.PI, 0);
+    g.lineTo(74, 62);
+    g.moveTo(50, 62);
+    g.lineTo(50, 54);
+    g.stroke();
+    g.fillStyle = '#ffd36b';
+    g.beginPath();
+    g.roundRect(43, 59, 38, 28, 6);
+    g.fill();
+    g.fillStyle = '#5a4f69';
+    g.beginPath();
+    g.arc(62, 71, 4.5, 0, Math.PI * 2);
+    g.fill();
+    g.fillRect(60.5, 72, 3, 8);
+  }
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  const resto = info ? info.split(' · ').slice(1).join(' · ') : 'Bloqueada · se vende';
+  g.fillStyle = info ? '#4b3426' : '#ffffff';
+  g.font = '900 36px "Nunito", system-ui, sans-serif';
+  g.fillText(nombre, 112, resto ? 46 : 62, 370);
+  if (resto) {
+    g.fillStyle = info ? '#a0714b' : '#cfc4dc';
+    g.font = '800 26px "Nunito", system-ui, sans-serif';
+    g.fillText(resto, 112, 82, 370);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 function semilla(n) {
   let s = n % 2147483647;
   if (s <= 0) s += 2147483646;
@@ -349,7 +413,8 @@ export class Edificio {
   }
 
   construir(ancho, fondo, extraX = 0) {
-    const clave = `${ancho}x${fondo}+${extraX}@${this.planta}:${JSON.stringify(this.infoPlantas)}:${this.firmaMuebles || ''}`;
+    this.args = [ancho, fondo, extraX];
+    const clave = `${ancho}x${fondo}+${extraX}@${this.planta}:${this.verTodas ? 'T' : ''}:${JSON.stringify(this.infoPlantas)}:${this.firmaMuebles || ''}`;
     if (this.medidas === clave) return;
     this.medidas = clave;
     this.extraX = extraX;
@@ -369,7 +434,7 @@ export class Edificio {
     const p = this.planta;
     this.bloque.visible = p >= 1;
     const niveles = [];
-    const desde = Math.max(1, p - 2);
+    const desde = this.verTodas ? 1 : Math.max(1, p - 2);
     for (let j = p - 1; j >= desde; j--) {
       const propios = this.mueblesPlantas && this.mueblesPlantas[j];
       niveles.push(propios ? { y: CALLE_Y + j * PISO + 0.5, propios } : CALLE_Y + j * PISO + 0.5);
@@ -405,6 +470,7 @@ export class Edificio {
     this.halo.renderOrder = 50;
     R.add(this.halo);
     this.marcarCapa();
+    this.construirMarcas(W, D);
     this.aplicarTipo();
   }
 
@@ -707,7 +773,7 @@ export class Edificio {
       let y0 = 1;
       let x1 = 0;
       let y1 = 0;
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const yy of [-0.5, ALTO_SALA]) {
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const yy of [this.verTodas ? CALLE_Y + this.raiz.position.y : -0.5, ALTO_SALA]) {
         v.set(sx * this.W / 2 + this.raiz.position.x, yy, sz * this.D / 2).project(camara);
         const u = v.x * 0.5 + 0.5;
         const w2 = v.y * 0.5 + 0.5;
@@ -726,6 +792,18 @@ export class Edificio {
     camara.far = lejos;
     camara.updateProjectionMatrix();
     renderer.render(escena, camara);
+    if (this.marcas && this.marcas.visible) {
+      renderer.clearDepth();
+      camara.layers.set(5);
+      camara.near = -100;
+      camara.far = 300;
+      camara.updateProjectionMatrix();
+      renderer.render(escena, camara);
+      camara.layers.mask = mascara;
+      camara.near = cerca;
+      camara.far = lejos;
+      camara.updateProjectionMatrix();
+    }
     if (this.calle && this.calle.pajaros.some(b => b.visible)) {
       luces.forEach(l => l.layers.enable(4));
       renderer.clearDepth();
@@ -919,47 +997,52 @@ export class Edificio {
   construirTorre(W, D) {
     const p = this.planta;
     this.torre = new THREE.Group();
-    const techo = 7;
+    const techo = Math.max(TECHO, ...Object.keys(this.infoPlantas).map(Number).filter(n => n <= 7));
+    const y1 = CALLE_Y + (techo + 1) * PISO;
     if (p < techo) {
       const y0 = CALLE_Y + (p + 1) * PISO;
-      const y1 = CALLE_Y + (techo + 1) * PISO;
       const cuerpo = new THREE.Mesh(caja(-W / 2, W / 2, y0, y1, -D / 2, D / 2), [this.estilos[1], this.estilos[1], this.matTecho, this.matTecho, this.estilos[1], this.estilos[1]]);
       this.torre.add(cuerpo);
       for (let k = p + 1; k <= techo + 1; k++) {
         const y = CALLE_Y + k * PISO;
         this.torre.add(new THREE.Mesh(caja(-W / 2 - 0.1, W / 2 + 0.1, y - 0.12, y, -D / 2 - 0.1, D / 2 + 0.1), this.matCornisa));
       }
+    }
+    if (p <= techo) {
       const pret = 0.5;
       for (const [x0, x1, z0, z1] of [[-W / 2, W / 2, -D / 2, -D / 2 + 0.15], [-W / 2, W / 2, D / 2 - 0.15, D / 2], [-W / 2, -W / 2 + 0.15, -D / 2, D / 2], [W / 2 - 0.15, W / 2, -D / 2, D / 2]]) {
         this.torre.add(new THREE.Mesh(caja(x0, x1, y1, y1 + pret, z0, z1), this.matCornisa));
       }
     }
-    for (let k = 0; k <= techo; k++) {
-      if (k === p) continue;
-      const info = this.infoPlantas[k];
-      const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 64;
-      const g = c.getContext('2d');
-      g.fillStyle = info ? 'rgba(255,248,236,.95)' : 'rgba(224,80,95,.95)';
-      g.beginPath();
-      g.roundRect(4, 6, 248, 52, 26);
-      g.fill();
-      g.fillStyle = info ? '#4b3426' : '#ffffff';
-      g.font = '800 26px "Nunito", system-ui, sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(info ? info : (k === 0 ? '🔑 BAJO · SE VENDE' : `🔑 ${k}ª · SE VENDE`), 128, 33, 236);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-      sp.scale.set(5.2, 1.3, 1);
-      sp.position.set(0, CALLE_Y + k * PISO + PISO * 0.55, 0);
-      sp.renderOrder = 60;
-      this.torre.add(sp);
-    }
     this.torre.visible = this.torreVisible;
     this.raiz.add(this.torre);
+  }
+
+  construirMarcas(W, D) {
+    const p = this.planta;
+    this.marcas = new THREE.Group();
+    this.marcas.renderOrder = 70;
+    for (let k = Math.min(p, 8) - 1; k >= 0; k--) {
+      const info = this.infoPlantas[k];
+      const yBase = CALLE_Y + k * PISO;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cartelPlanta(k, info), transparent: true, depthTest: false, depthWrite: false }));
+      const ancho = Math.min(5.4, W * 0.85);
+      sp.scale.set(ancho, ancho / 4, 1);
+      sp.position.set(0, yBase + PISO * 0.5, 0);
+      sp.renderOrder = 72;
+      this.marcas.add(sp);
+    }
+    this.marcas.visible = !!this.verTodas;
+    this.raiz.add(this.marcas);
+    this.marcas.traverse(o => o.layers.set(5));
+  }
+
+  verPlantas(si) {
+    si = !!si;
+    if (si === !!this.verTodas) return;
+    this.verTodas = si;
+    if (si) this.verTorre(false);
+    if (this.args) this.construir(...this.args);
   }
 
   ponerPlanta(p, info, animar = false, muebles = null) {
@@ -967,7 +1050,7 @@ export class Edificio {
     this.planta = p;
     this.infoPlantas = info || {};
     this.mueblesPlantas = muebles || {};
-    this.firmaMuebles = JSON.stringify(Object.entries(this.mueblesPlantas).filter(([k]) => Number(k) < p && Number(k) >= p - 2).map(([k, l]) => [k, l.length, l.map(m => m.id + m.x0 + m.z0 + (m.rot || 0) + (m.color ?? '')).join()]));
+    this.firmaMuebles = JSON.stringify(Object.entries(this.mueblesPlantas).filter(([k]) => Number(k) < p).map(([k, l]) => [k, l.length, l.map(m => m.id + m.x0 + m.z0 + (m.rot || 0) + (m.color ?? '')).join()]));
   }
 
   verTorre(si) {

@@ -1062,6 +1062,19 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v181
+- Edificio: máximo 4 plantas (Bajo, 1ª, 2ª y 3ª, que es la del salón y la más alta) + azotea. `TECHO_EDIFICIO = 3`, `ORDEN_PLANTAS = [2, 1, 0]`, `PLANTA_AZOTEA = 4`. `asegurarPlantas` recoloca las plantas antiguas por encima de la 3ª en huecos libres (si no hay, se quedan donde estaban y el edificio crece para ellas). La torre de `edificio.construirTorre` llega hasta la 3ª con el pretil de la azotea encima.
+- Vista «Ver vuestras plantas» rehecha:
+  - `edificio.verPlantas(true)` reconstruye el edificio con todas las plantas de abajo con interior (`verTodas`, desde la 1ª).
+  - No se ve nada por encima de la planta en la que estáis.
+  - El enfoque del efecto maqueta cubre todo el edificio.
+  - Cada planta lleva un cartel nítido (`cartelPlanta`): las vuestras con icono y nombre, y las que no tenéis en oscuro con un candado y «Bloqueada · se vende». Los carteles van en la capa 5, con su propio pase de render.
+  - Sale un botón «🏠 Volver al piso» (`#salir-plantas`).
+  - En cuanto la cámara deja de estar lejos (Centrar, cambiar de planta…), `salirVistaEdificio()` lo quita todo. Antes la torre y los carteles se quedaban puestos.
+  - Al pasar a «Ver desde la calle» ya no salen carteles, solo la torre.
+- Ascensor: el tramo de la torre de cristal por debajo del suelo (`ascBajo` y las bandas) va en la capa 2, la del edificio, así que se tapa con las plantas de abajo en vez de traspasarlas. `sala.fondoAscensor(planta)` lo estira o encoge hasta la calle según la planta (en el bajo no hay tramo).
+- Menú inferior (`#lateral`) sin el fondo blanco: botones flotantes con iconos en losetas de color con relieve y textos blancos con sombra. El botón de Trabajar lleva un borde translúcido.
+
 ## v180
 - Arrastre de cosas de pared (teléfono, ventanas, cartel, cuadros): antes se quedaban en la última posición válida («se ponía al lado»). Ahora `arrastrar()` apunta `sel.malo` (y `sel.enPuerta` si choca con `sala.zonaPuerta()`), y si sueltas en un sitio no válido `soltar()` lo devuelve a `sel.orig` con aviso («🛗 En la puerta del ascensor…» o «Ahí no cabe, vuelve a su sitio»).
 - Revisado: los muebles del suelo ya volvían a su sitio (`gestor.soltar` recoloca en `x0/z0` si `tmp` no es válido) y lo nuevo del inventario vuelve al inventario.

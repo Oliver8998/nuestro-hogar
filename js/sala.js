@@ -609,6 +609,8 @@ export function crearSala(escena) {
   ascensor.name = 'ascensor';
   const ascAlto = new THREE.Group();
   ascensor.add(ascAlto);
+  const ascBajo = new THREE.Group();
+  const ascBandas = [];
   const ascPuertas = [];
   let ascAbierto = 0;
   let ascObjetivo = 0;
@@ -652,18 +654,32 @@ export function crearSala(escena) {
       b.position.set(0, 0.12 - k * 0.08, 0.012);
       panel.add(b);
     }
-    for (const sx of [0, 1]) for (const sz of [-1, 1]) pieza(0.08, arriba - abajo, 0.08, marcoOsc, (sx ? xf - 0.04 : xi - 0.04), (arriba + abajo) / 2, sz * ext);
-    for (const sz of [-1, 1]) {
-      const v = pieza(ASC_D + 0.04, arriba - abajo - 0.1, 0.012, vidrioTorre, xm - 0.02, (arriba + abajo) / 2, sz * (ext + 0.01));
-      v.receiveShadow = false;
-    }
-    const vb = pieza(0.012, arriba - abajo - 0.1, ASC_W + 0.2, vidrioTorre, xf - 0.08, (arriba + abajo) / 2, 0);
-    vb.receiveShadow = false;
-    for (const y of [-9, -6, -3, -0.46, arriba - 0.04]) {
+    const corte = -0.46;
+    const tramo = (y0, y1, destino) => {
+      for (const sx of [0, 1]) for (const sz of [-1, 1]) pieza(0.08, y1 - y0, 0.08, marcoOsc, (sx ? xf - 0.04 : xi - 0.04), (y0 + y1) / 2, sz * ext, destino);
+      for (const sz of [-1, 1]) {
+        const v = pieza(ASC_D + 0.04, y1 - y0, 0.012, vidrioTorre, xm - 0.02, (y0 + y1) / 2, sz * (ext + 0.01), destino);
+        v.receiveShadow = false;
+      }
+      const vb = pieza(0.012, y1 - y0, ASC_W + 0.2, vidrioTorre, xf - 0.08, (y0 + y1) / 2, 0, destino);
+      vb.receiveShadow = false;
+      for (const sz of [-0.3, 0.3]) pieza(0.04, y1 - y0, 0.05, metal, xf + 0.08, (y0 + y1) / 2, sz, destino);
+    };
+    tramo(corte, arriba - 0.05, ascAlto);
+    tramo(abajo, corte, ascBajo);
+    for (const y of [corte, arriba - 0.04]) {
       for (const sz of [-1, 1]) pieza(ASC_D + 0.12, 0.08, 0.06, marcoOsc, xm - 0.02, y, sz * ext);
       pieza(0.06, 0.08, ASC_W + 0.26, marcoOsc, xf - 0.08, y, 0);
     }
-    for (const sz of [-0.3, 0.3]) pieza(0.04, arriba - abajo - 0.4, 0.05, metal, xf + 0.08, (arriba + abajo) / 2 - 0.1, sz);
+    for (const y of [-9, -6, -3]) {
+      const banda = new THREE.Group();
+      banda.userData.y = y;
+      for (const sz of [-1, 1]) pieza(ASC_D + 0.12, 0.08, 0.06, marcoOsc, xm - 0.02, y, sz * ext, banda);
+      pieza(0.06, 0.08, ASC_W + 0.26, marcoOsc, xf - 0.08, y, 0, banda);
+      ascBandas.push(banda);
+      ascAlto.add(banda);
+    }
+    ascAlto.add(ascBajo);
     for (const sz of [-0.12, 0.12]) {
       const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 6), marcoOsc);
       cable.position.set(xm, ALTO + 0.15, sz);
@@ -714,6 +730,8 @@ export function crearSala(escena) {
     ascAlto.add(vetoPuerta);
     ascensor.userData.veto = vetoPuerta;
     ascensor.traverse(o => { o.userData.ascensor = true; });
+    ascBajo.traverse(o => o.layers.set(2));
+    for (const b of ascBandas) b.traverse(o => o.layers.set(2));
     ascensor.visible = false;
     sala.add(ascensor);
   }
@@ -737,6 +755,15 @@ export function crearSala(escena) {
     }
     ascensor.visible = !!quiere;
     ascensor.position.set(-anchoActual / 2, 0, zPuerta());
+  }
+
+  function fondoAscensor(planta) {
+    const calle = -0.5 - 3 * Math.max(0, planta);
+    const k = (-0.46 - calle) / (-0.46 + 9.3);
+    ascBajo.visible = k > 0.02;
+    ascBajo.scale.y = Math.max(0.001, k);
+    ascBajo.position.y = -0.46 * (1 - ascBajo.scale.y);
+    for (const b of ascBandas) b.visible = b.userData.y > calle + 0.1;
   }
 
   function ponerAscensor(si) {
@@ -1105,5 +1132,5 @@ export function crearSala(escena) {
     });
   }
 
-  return { paredes, cara, ponerAscensor, puertaAscensor, posAscensor, ascensor, zonaPuerta, marcarPuerta, redimensionar, ponerPatio, enHueco, ponerPolvoVentana, ponerClimaPatio, patio: () => (patioTipo ? { tipo: patioTipo, ancho: patioAncho } : null), largoPared, ancho: () => anchoActual, fondo: () => fondoActual, modoVisita, ponerPapel, decorSuelo, tablas, modoExterior, esExterior: () => exterior, pintarSuelo, mostrarDesperfectos, completarTodo, pintarParedes, conDesperfectos: () => conDesperfectos, ventana, ventanaRota: () => carton.parent === ventana, matCristal, hemi, sol, visibles: () => paredes.map(p => p.visible), actualizarParedes, actualizar, buscar, tocar, puedeAplicar, aplicar, resaltar, estado, restaurar, progreso };
+  return { paredes, cara, ponerAscensor, fondoAscensor, puertaAscensor, posAscensor, ascensor, zonaPuerta, marcarPuerta, redimensionar, ponerPatio, enHueco, ponerPolvoVentana, ponerClimaPatio, patio: () => (patioTipo ? { tipo: patioTipo, ancho: patioAncho } : null), largoPared, ancho: () => anchoActual, fondo: () => fondoActual, modoVisita, ponerPapel, decorSuelo, tablas, modoExterior, esExterior: () => exterior, pintarSuelo, mostrarDesperfectos, completarTodo, pintarParedes, conDesperfectos: () => conDesperfectos, ventana, ventanaRota: () => carton.parent === ventana, matCristal, hemi, sol, visibles: () => paredes.map(p => p.visible), actualizarParedes, actualizar, buscar, tocar, puedeAplicar, aplicar, resaltar, estado, restaurar, progreso };
 }

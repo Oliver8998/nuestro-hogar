@@ -316,7 +316,7 @@ function tamHab(i = estado.habActual || 0, e = estado) {
 }
 
 const PLANTA_SALON = 3;
-const TECHO_EDIFICIO = 7;
+const TECHO_EDIFICIO = 3;
 const TAM_PLANTA = [[5, 5], [6, 6], [7, 7], [8, 8]];
 const PRECIO_AMPLIAR_PLANTA = [2500, 4500, 7000];
 const precioAmpliar = paso => Math.round(PRECIO_AMPLIAR_PLANTA[paso] * multOferta('ampliar') / 50) * 50;
@@ -325,8 +325,8 @@ const USOS_PLANTA = [
   ['Dormitorio', '🛏️'], ['Cocina', '🍳'], ['Baño', '🛁'], ['Estudio', '💻'], ['Sala de juegos', '🎮'], ['Gimnasio', '🏋️'],
   ['Biblioteca', '📚'], ['Cuarto de invitados', '🛋️'], ['Vestidor', '👗'], ['Taller', '🛠️'], ['Sala de cine', '🎬'], ['Invernadero', '🪴']
 ];
-const ORDEN_PLANTAS = [4, 5, 2, 6, 1, 7, 0];
-const PLANTA_AZOTEA = 8;
+const ORDEN_PLANTAS = [2, 1, 0];
+const PLANTA_AZOTEA = 4;
 const PRECIO_AZOTEA = 9000;
 const USOS_BAJO = [['Garaje', '🚗'], ['Tienda propia', '🏪']];
 
@@ -339,6 +339,14 @@ function asegurarPlantas(e = estado) {
   if (!e.plantas) e.plantas = {};
   const habs = habsCasa(e);
   const usadas = new Set([PLANTA_SALON, ...Object.values(e.plantas)]);
+  for (const [nombre, n] of Object.entries(e.plantas)) {
+    if (n <= TECHO_EDIFICIO) continue;
+    const libre = ORDEN_PLANTAS.find(k => !usadas.has(k));
+    if (libre === undefined) continue;
+    usadas.delete(n);
+    e.plantas[nombre] = libre;
+    usadas.add(libre);
+  }
   for (const nombre of habs.slice(1)) {
     if (EXTERIORES[nombre] || e.plantas[nombre] !== undefined) continue;
     const libre = ORDEN_PLANTAS.find(n => !usadas.has(n));
@@ -419,6 +427,7 @@ function aplicarTam() {
   sala.redimensionar(ancho, fondo);
   sala.ponerPatio(patio ? patio.tipo : null, E, patio ? patio.fondo : 0);
   sala.ponerAscensor(!enPiso());
+  sala.fondoAscensor(visitando ? PLANTA_SALON : plantaDe(estado.habActual || 0));
   vetarAscensor();
   gestor.ajustarTam(ancho, fondo, E, patio ? patio.fondo : 0);
   camaraIso.ajustar(ancho, fondo, E, patio ? patio.fondo : 0);
@@ -2200,7 +2209,8 @@ function abrirHabitaciones() {
   const iAzotea = habs.indexOf('Azotea');
   if (iAzotea >= 0) filas.push(`<button class="asc-planta mia${iAzotea === actual ? ' aqui' : ''}" data-i="${iAzotea}"><em>🌇</em><span>🌇 Azotea</span><small>${iAzotea === actual ? '📍 Estáis aquí' : 'Al aire libre'}</small></button>`);
   else filas.push(`<button class="asc-planta libre" data-n="${PLANTA_AZOTEA}"><em>🌇</em><span>🔑 Azotea</span><small>🪙 ${PRECIO_AZOTEA}</small></button>`);
-  for (let n = TECHO_EDIFICIO; n >= 0; n--) {
+  const techo = Math.max(TECHO_EDIFICIO, ...Object.keys(porPlanta).map(Number));
+  for (let n = techo; n >= 0; n--) {
     const i = porPlanta[n];
     if (i !== undefined) {
       const aqui = i === actual;
@@ -3585,7 +3595,7 @@ menuCamara.querySelectorAll('button').forEach(b => b.addEventListener('click', e
   menuCamara.classList.add('oculto');
   const c = b.dataset.c;
   if (c === 'centrar') camaraIso.reiniciar();
-  else if (c === 'calle') { camaraIso.vistaCalle(!camaraIso.lejos); edificio.verTorre(camaraIso.lejos); }
+  else if (c === 'calle') { const ir = !camaraIso.lejos; salirVistaEdificio(); camaraIso.vistaCalle(ir); edificio.verTorre(ir); }
   else if (c === 'plantas') verPlantasEdificio();
   else if (c === 'girar') camaraIso.rotar(Math.PI / 2);
   else if (c === 'foto') mas.modoFoto();
@@ -3594,14 +3604,31 @@ function verPlantasEdificio() {
   if (visitando || enPiso()) { ui.aviso('Solo se puede en vuestro edificio', true); return; }
   asegurarPlantas();
   const actual = plantaDe(estado.habActual || 0);
-  const mias = [PLANTA_SALON, ...Object.values(estado.plantas || {})];
-  if (habsCasa().includes('Azotea')) mias.push(PLANTA_AZOTEA);
-  const min = Math.min(...mias);
-  const max = Math.max(...mias);
-  const y0 = (min - actual) * 3 - 0.3;
-  const y1 = (max - actual) * 3 + 3.2;
+  const y0 = -actual * 3 - 0.6;
+  const y1 = 3.1;
+  edificio.verPlantas(true);
   camaraIso.vistaPlantas((y0 + y1) / 2, y1 - y0);
-  edificio.verTorre(true);
+  botonSalirPlantas(true);
+  if (actual === 0) ui.aviso('Estáis en el bajo: no hay plantas por debajo');
+}
+
+function botonSalirPlantas(si) {
+  let b = document.getElementById('salir-plantas');
+  if (!b && si) {
+    b = document.createElement('button');
+    b.id = 'salir-plantas';
+    b.className = 'boton-grande verde';
+    b.textContent = '🏠 Volver al piso';
+    b.addEventListener('click', () => { sonido.tocar(); camaraIso.reiniciar(); salirVistaEdificio(); });
+    document.body.appendChild(b);
+  }
+  if (b) b.classList.toggle('oculto', !si);
+}
+
+function salirVistaEdificio() {
+  edificio.verPlantas(false);
+  edificio.verTorre(false);
+  botonSalirPlantas(false);
 }
 
 document.addEventListener('pointerdown', e => { if (!menuCamara.contains(e.target) && e.target.id !== 'btn-camara') menuCamara.classList.add('oculto'); });
@@ -4546,6 +4573,7 @@ renderer.setAnimationLoop(() => {
     medirMargenes();
   }
   actualizarFlecha(dt);
+  if (!camaraIso.lejos && (edificio.torreVisible || edificio.verTodas)) salirVistaEdificio();
   vecinosReaccionan(dt);
   tPolvo -= dt;
   if (tPolvo <= 0) {

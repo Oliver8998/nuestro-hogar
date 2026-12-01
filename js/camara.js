@@ -123,7 +123,7 @@ export class CamaraIso {
     this.lejos = true;
     this.zona = 'todo';
     this.objetivoObj.set(this.centroX, y, 0);
-    this.zoomObj = this.zoomFit * THREE.MathUtils.clamp(6 / (alto + 2), 0.3, 0.8);
+    this.zoomObj = this.zoomFit * THREE.MathUtils.clamp(8 / alto, 0.4, 0.9);
   }
 
   encajar() {
