@@ -167,7 +167,7 @@ export class Experiencia {
     this.ctx.sonido.premio();
     this.ctx.ui.dialogo({
       titulo: `⭐ ¡Nivel ${ahora}!`,
-      texto: `Os lleváis 🪙 ${monedas}${tickets ? ` y ${tickets > 1 ? `${tickets} tickets` : 'un ticket'} para la ruleta` : ''}.`,
+      texto: `Os lleváis 🪙 ${monedas}${tickets ? ` y ${tickets > 1 ? `${tickets} tickets` : 'un ticket'} para el zarpazo` : ''}.`,
       html: `${nuevos.length ? `<div class="xp-nuevos"><b>🔓 Desbloqueado</b>${nuevos.map(d => `<div>${d.icono} ${d.texto}</div>`).join('')}</div>` : ''}${proximo ? `<p class="xp-proximo">Siguiente desbloqueo en el nivel ${proximo.nivel}: <b>${proximo.icono} ${proximo.texto.split(' · ')[0]}</b></p>` : ''}`,
       confeti: true,
       botones: [

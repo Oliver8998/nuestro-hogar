@@ -170,7 +170,7 @@ export class Album {
       const x = items[Number(el.dataset.i)];
       if (!tiene.has(x.clave)) {
         this.ctx.sonido.error();
-        ui.aviso(x.mascota ? '🔒 Adoptad esta mascota para conseguir la pegatina' : x.raro ? '🔒 Es un objeto raro: sale en la ruleta, en premios o en sorpresas' : '🔒 Conseguid este objeto para pegarlo en el álbum');
+        ui.aviso(x.mascota ? '🔒 Adoptad esta mascota para conseguir la pegatina' : x.raro ? '🔒 Es un objeto raro: sale en el zarpazo, en premios o en sorpresas' : '🔒 Conseguid este objeto para pegarlo en el álbum');
         return;
       }
       el.classList.remove('nueva');
@@ -197,7 +197,7 @@ export class Album {
     this.ctx.guardar();
     this.ctx.ui.dialogo({
       titulo: '📒 ¡Premio del álbum!',
-      texto: `Por llegar a ${this.meta(h)} pegatinas: +${monedas} monedas${h.tickets ? ` y ${h.tickets} ticket${h.tickets > 1 ? 's' : ''} para la ruleta` : ''}.`,
+      texto: `Por llegar a ${this.meta(h)} pegatinas: +${monedas} monedas${h.tickets ? ` y ${h.tickets} ticket${h.tickets > 1 ? 's' : ''} para el zarpazo` : ''}.`,
       botones: [{ texto: '¡Genial!', tipo: 'primario', accion: () => this.abrir(volver) }],
       confeti: true
     });

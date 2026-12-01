@@ -1323,7 +1323,7 @@ export function infoItem(id) {
 
 export function precioVenta(info) {
   const base = info.precio ?? PRECIO_RAREZA[info.rareza] ?? 0;
-  return Math.floor(base / 12);
+  return Math.floor(base / 4);
 }
 
 const USOS = {

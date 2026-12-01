@@ -113,7 +113,7 @@ export class Mas {
     ];
     const usados = new Set([...GRUPOS.flatMap(g => g[1]), 'ruleta']);
     const ruleta = tiles.find(t => t.id === 'ruleta');
-    const banner = ruleta ? `<button class="mas-ruleta${ruleta.insignia ? ' lista' : ''}" data-id="ruleta"><span>${ruleta.icono}</span><div><b>Ruleta de la suerte</b><small>${ruleta.sub}</small></div><em>${ruleta.insignia ? '¡Tirad!' : 'Abrir'}</em></button>` : '';
+    const banner = ruleta ? `<button class="mas-ruleta${ruleta.insignia ? ' lista' : ''}" data-id="ruleta"><span>${ruleta.icono}</span><div><b>El zarpazo del gato</b><small>${ruleta.sub}</small></div><em>${ruleta.insignia ? '¡A jugar!' : 'Abrir'}</em></button>` : '';
     const secciones = GRUPOS.map(([titulo, ids]) => {
       const lista = ids.map(id => tiles.find(t => t.id === id)).filter(Boolean);
       return lista.length ? `<h4 class="mas-grupo">${titulo}</h4><div class="mas-rejilla">${lista.map(tile).join('')}</div>` : '';

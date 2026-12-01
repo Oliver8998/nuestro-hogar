@@ -3,7 +3,7 @@ export const DIARIAS = [
   { id: 'limpiar', texto: 'Limpia 3 cosas sucias', evento: 'limpiar', meta: 3, premio: { monedas: 30 } },
   { id: 'colocar', texto: 'Coloca 2 objetos en casa', evento: 'colocar', meta: 2, premio: { monedas: 20 } },
   { id: 'pedido', texto: 'Haz un pedido a Pilar', evento: 'pedido', meta: 1, premio: { monedas: 15 } },
-  { id: 'ruleta', texto: 'Gira la ruleta', evento: 'ruleta', meta: 1, premio: { monedas: 15 } },
+  { id: 'ruleta', texto: 'Juega al zarpazo', evento: 'ruleta', meta: 1, premio: { monedas: 15 } },
   { id: 'paquete', texto: 'Abre 2 paquetes', evento: 'paquete', meta: 2, premio: { monedas: 20 } },
   { id: 'mimos', texto: 'Dale mimos a una mascota 3 veces', evento: 'mimos', meta: 3, premio: { monedas: 25 }, mascota: true },
   { id: 'comer', texto: 'Da de comer a una mascota', evento: 'comer', meta: 1, premio: { monedas: 20 }, mascota: true },

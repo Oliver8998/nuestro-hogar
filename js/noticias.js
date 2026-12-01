@@ -2,7 +2,7 @@ export const OFERTAS = [
   { id: 'planta', pct: 25, icono: '🏢', titulo: 'Oferta de hoy: plantas del edificio al 25 % menos', texto: 'Solo hoy, comprar una planta nueva del edificio os sale un 25 % más barata. Id al ascensor y mirad qué plantas se venden.', ir: 'plantas', boton: '🛗 Ver plantas' },
   { id: 'ampliar', pct: 20, icono: '📐', titulo: 'Oferta de hoy: ampliar plantas un 20 % más barato', texto: 'El constructor está de buenas: hoy ampliar cualquier planta que no sea la principal cuesta un 20 % menos.', ir: 'plantas', boton: '🛗 Ir al ascensor' },
   { id: 'reforma', pct: 20, icono: '🪵', titulo: 'Oferta de hoy: reformas al 20 % menos', texto: 'Suelos, papel pintado, ventanas, cortinas y luces LED con un 20 % de descuento solo hoy.', ir: 'reforma', boton: '🪵 Ver reformas' },
-  { id: 'ruleta', pct: 50, icono: '🎰', titulo: 'Oferta de hoy: tirar en la ruleta a mitad de precio', texto: 'Hoy cada tirada pagada con monedas cuesta la mitad. Los tickets y la tirada gratis siguen igual.', ir: 'ruleta', boton: '🎰 A la ruleta' }
+  { id: 'ruleta', pct: 50, icono: '🎰', titulo: 'Oferta de hoy: el zarpazo del gato a mitad de precio', texto: 'Hoy cada zarpazo pagado con monedas cuesta la mitad. Los tickets y el zarpazo gratis siguen igual.', ir: 'ruleta', boton: '🐾 Al zarpazo' }
 ];
 
 const TRUCOS = [
@@ -15,9 +15,9 @@ const TRUCOS = [
   ['😴', 'Los gatos echan siestas largas. Si os da pena, tocadlos y se despiertan.'],
   ['🥊', 'Con dos gatos en casa, a veces se pelean jugando. No os preocupéis: luego se les pasa.'],
   ['🍖', 'Las mascotas tienen hambre, ganas de jugar y energía. Tocadlas para ver cómo están.'],
-  ['🎰', 'La ruleta da una tirada gratis al día. Además podéis tirar con tickets o con monedas.', 'ruleta'],
-  ['✨', 'Algunos objetos solo salen en la ruleta: son exclusivos y no se pueden comprar en la tienda.', 'ruleta'],
-  ['🎟️', 'Los tickets de la ruleta se ganan con logros, temporadas especiales y algunos regalos.', 'ruleta'],
+  ['🎰', 'El zarpazo del gato es gratis una vez al día. Además podéis jugar con tickets o con monedas.', 'ruleta'],
+  ['✨', 'Algunos objetos solo salen en el zarpazo: son exclusivos y no se pueden comprar en la tienda.', 'ruleta'],
+  ['🎟️', 'Los tickets del zarpazo se ganan con logros, temporadas especiales y algunos regalos.', 'ruleta'],
   ['🏪', 'Pilar cambia lo que hay en el mostrador cada poco. Si veis algo que os gusta, no lo dejéis escapar.', 'tienda'],
   ['🛸', 'Todo lo que pedís en la tienda llega con un dron a la ventana. Tocad el paquete para abrirlo.'],
   ['📦', 'Si pedís varias cosas a la vez, los drones esperan en fila delante de la ventana.'],
@@ -87,7 +87,7 @@ const TRUCOS = [
   ['🧳', 'Si estáis fuera mucho tiempo, al volver veréis «Mientras no estabais» con lo que ha pasado.'],
   ['🌧️', 'El tiempo de fuera cambia: lluvia, nieve, sol… y la luz de casa cambia con la hora del día.'],
   ['🎄', 'En las temporadas especiales la tienda tiene cosas que solo están esos días.'],
-  ['💰', 'Los muebles se pueden vender. Los exclusivos de la ruleta no se pueden volver a comprar en la tienda.'],
+  ['💰', 'Los muebles se pueden vender. Los exclusivos del zarpazo no se pueden volver a comprar en la tienda.'],
   ['🗃️', 'Lo que guardáis va al inventario. Desde ahí lo podéis volver a colocar cuando queráis.'],
   ['🔁', 'Mantened pulsado un mueble para moverlo, girarlo o guardarlo.'],
   ['🎨', 'Muchos muebles tienen varios colores. Elegid el que mejor pegue con vuestra casa.'],
@@ -117,7 +117,7 @@ const TRUCOS = [
   ['👩‍🍳', 'Cocina en equipo es un minijuego para hacer recetas entre los dos.'],
   ['🃏', 'Parejas, puzzle y cocina rápida son minijuegos para cuando os apetezca un rato tranquilo.'],
   ['🏅', 'El ranking de Amigos compara vuestra casa con la de otras parejas.'],
-  ['🪙', 'Las monedas se ganan trabajando, con favores, visitas, logros, la ruleta y alquilando pisos.'],
+  ['🪙', 'Las monedas se ganan trabajando, con favores, visitas, logros, el zarpazo y alquilando pisos.'],
   ['📈', 'Un piso bien reformado y amueblado se vende mucho más caro en la inmobiliaria.'],
   ['🐣', 'Las mascotas tienen personalidad: juguetonas, cariñosas, traviesas…'],
   ['😾', 'Un gato travieso usa el rascador mucho más a menudo que uno tranquilo.'],
@@ -161,7 +161,7 @@ const BARRIO = [
   ['📰', 'Una pareja del barrio ha llenado su piso de lucecitas LED. Desde la calle parece una feria.'],
   ['📰', 'La fontanería del barrio no da abasto: esta semana van 12 goteras.'],
   ['📰', 'Los vecinos votan: la mejor hora para regar las plantas es por la mañana temprano.'],
-  ['📰', 'Encuentran un ticket de la ruleta en el ascensor. Su dueño sigue sin aparecer.'],
+  ['📰', 'Encuentran un ticket del zarpazo en el ascensor. Su dueño sigue sin aparecer.'],
   ['📰', 'Se acerca una ola de frío. Buen momento para una manta en el sofá.'],
   ['📰', 'Un estudio revela que los gatos miran fijamente a sus dueños para pedir comida. Sorpresa: ninguna.'],
   ['📰', 'El barrio estrena farolas nuevas. Por la noche la calle se ve preciosa desde arriba.'],

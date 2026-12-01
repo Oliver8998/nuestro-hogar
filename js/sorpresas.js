@@ -128,15 +128,27 @@ export class Sorpresas {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const c = document.createElement('canvas');
-    c.width = 32;
-    c.height = 32;
+    c.width = 64;
+    c.height = 64;
     const g = c.getContext('2d');
-    const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 30);
+    gr.addColorStop(0, 'rgba(255,255,255,0.9)');
+    gr.addColorStop(0.35, 'rgba(255,255,255,0.35)');
     gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr;
-    g.fillRect(0, 0, 32, 32);
-    const mat = new THREE.PointsMaterial({ size: 0.07, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
+    g.fillRect(0, 0, 64, 64);
+    g.strokeStyle = '#ffffff';
+    g.lineCap = 'round';
+    g.lineWidth = 4;
+    g.translate(32, 32);
+    for (let k = 0; k < 6; k++) {
+      g.rotate(Math.PI / 3);
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -22); g.stroke();
+      g.beginPath(); g.moveTo(0, -13); g.lineTo(-6, -19); g.moveTo(0, -13); g.lineTo(6, -19); g.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.PointsMaterial({ size: 0.16, map: tex, transparent: true, depthWrite: false, fog: false, toneMapped: false, color: 0xffffff });
     this.nieve = new THREE.Points(geo, mat);
     this.ctx.escena.add(this.nieve);
   }

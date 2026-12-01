@@ -94,8 +94,8 @@ canvas.insertAdjacentElement('afterend', vineta);
 function aplicarLuzMaqueta(a) {
   const k = (a && a.nocheK) || 0;
   luzCalida.intensity = edificio.maqueta ? 0.6 + k * 1.4 : 0;
-  luzTecho.intensity = sala.esExterior() ? 0 : k * 3.2;
-  luzTecho.distance = Math.max(sala.ancho(), sala.fondo()) * 1.6;
+  luzTecho.intensity = sala.esExterior() ? 0 : k * 4.2;
+  luzTecho.distance = Math.max(sala.ancho(), sala.fondo()) * 2;
   vineta.classList.toggle('oculta', !edificio.maqueta);
   vineta.style.setProperty('--vk', String(0.12 + k * 0.08));
 }
@@ -528,7 +528,7 @@ function actividadActual() {
   const hoja = ui.hojaAbierta;
   if (hoja === 'tienda') return '🛒 En la tienda';
   if (hoja === 'refugio') return '🐾 En el refugio de animales';
-  if (hoja === 'ruleta') return '🎰 En la ruleta';
+  if (hoja === 'ruleta') return '🐾 En el zarpazo';
   if (hoja === 'misiones') return '📋 Mirando las misiones';
   if (hoja === 'hoja-gen' && ((document.getElementById('gen-titulo') || {}).textContent || '').includes('Ascensor')) return '🛗 En el ascensor';
   if (hoja === 'hoja-gen') return `📱 ${(document.getElementById('gen-titulo') || {}).textContent || 'En los menús'}`;
@@ -804,8 +804,15 @@ function hayTrampa() {
   return gestor.muebles.some(m => m.userData.def.trampa);
 }
 
-function tiempoEntrega(precio, cantidad = 1) {
+function esPequeno(info) {
+  if (!info) return false;
+  if (info.tipo !== 'mueble') return true;
+  return (info.ancho || 1) * (info.fondo || 1) <= 1 && !info.grande;
+}
+
+function tiempoEntrega(precio, cantidad = 1, info = null) {
   if (guia && guia.activa()) return 20;
+  if (esPequeno(info)) return 60;
   let s = 45 + Math.sqrt(Math.max(0, precio)) * 12;
   s *= 1 + 0.1 * (cantidad - 1);
   if (ambiente.clima === 'lluvia' || ambiente.clima === 'nieve') s *= 1.25;
@@ -1125,7 +1132,7 @@ function comprarDirecto(id, color = null, precio = null, cantidad = 1) {
   }
   registrar('pedido');
   pareja.recordar('compra', '🛒', `Nuestra primera compra: ${info.nombre.toLowerCase()}`);
-  const segundos = tiempoEntrega(coste, cantidad);
+  const segundos = tiempoEntrega(coste, cantidad, info);
   entregas.pedir([{ id, color: info.tipo === 'mueble' && info.colores ? (color ?? 0) : null, cantidad }], segundos);
   avisarLlegada(segundos, `${cantidad > 1 ? `${cantidad} × ` : ''}${info.nombre}`);
   sonido.comprar();
@@ -1275,7 +1282,7 @@ function opcionesMueble(m) {
           imagen: miniaturas.item(def.id, datos.color),
           etiqueta: { texto: RAREZAS[def.rareza].nombre, color: RAREZAS[def.rareza].color },
           titulo: `¿Vender ${def.nombre.toLowerCase()}?`,
-          texto: 'Es un objeto exclusivo de la ruleta. Si lo vendéis, no se puede comprar en la tienda.',
+          texto: 'Es un objeto exclusivo del zarpazo. Si lo vendéis, no se puede comprar en la tienda.',
           botones: [{ texto: 'Mejor no', tipo: 'secundario' }, { texto: `Vender · +${venta}`, tipo: 'rosa', accion: vender }]
         });
       } else vender();
@@ -1486,12 +1493,12 @@ async function adoptar(especie, gratis = false) {
 function mostrarPremio(premio) {
   if (premio.tipo === 'nada') {
     sonido.error();
-    ui.dialogo({ titulo: '💨 ¡Nada!', texto: 'Esta vez la ruleta no os ha dado nada. ¡Otra vez será!', botones: [{ texto: 'Vaya…', tipo: 'primario' }] });
+    ui.dialogo({ titulo: '💨 ¡Nada!', texto: 'Esta vez el ovillo no ha caído en nada. ¡Otra vez será!', botones: [{ texto: 'Vaya…', tipo: 'primario' }] });
     return;
   }
   if (premio.tipo === 'perder') {
     sonido.error();
-    ui.dialogo({ titulo: `💸 ¡-${premio.cantidad} monedas!`, texto: premio.cantidad ? 'Uy… la ruleta se ha quedado con unas monedas de vuestra hucha.' : 'Os iba a quitar monedas, pero la hucha estaba vacía. ¡Por los pelos!', botones: [{ texto: 'Qué rabia', tipo: 'primario' }] });
+    ui.dialogo({ titulo: `💸 ¡-${premio.cantidad} monedas!`, texto: premio.cantidad ? 'Uy… el zarpazo ha tirado unas monedas de vuestra hucha debajo del sofá.' : 'Os iba a quitar monedas, pero la hucha estaba vacía. ¡Por los pelos!', botones: [{ texto: 'Qué rabia', tipo: 'primario' }] });
     return;
   }
   if (premio.tipo === 'monedas') {
@@ -1519,7 +1526,7 @@ function mostrarPremio(premio) {
       imagen: miniaturas.item(premio.id),
       etiqueta: { texto: r.nombre, color: r.color },
       titulo: info.nombre,
-      texto: exclusivo ? '¡Exclusivo de la ruleta! Ya está en vuestro inventario.' : 'Ya está en vuestro inventario.',
+      texto: exclusivo ? '¡Exclusivo del zarpazo! Ya está en vuestro inventario.' : 'Ya está en vuestro inventario.',
       confeti: premio.rareza === 'epico' || premio.rareza === 'legendario',
       botones: [{ texto: '¡Qué bien!', tipo: 'primario' }]
     });
@@ -1657,14 +1664,15 @@ const ui = new UI(miniaturas, {
     setTimeout(() => seleccionarMascota(m), 250);
   },
   alEstadoRuleta() {
-    return { gratis: estado.gratis, tickets: estado.tickets, coste: costeTirada() };
+    const gato = mascotas.lista.find(m => m.especie === 'gato');
+    return { gratis: estado.gratis, tickets: estado.tickets, coste: costeTirada(), monedas: estado.monedas, nombreGato: gato ? gato.nombre : null };
   },
-  alGirar() {
+  alGirar(indiceForzado) {
     if (estado.gratis) estado.gratis = false;
     else if (estado.tickets > 0) estado.tickets--;
     else if (estado.monedas >= costeTirada()) {
       estado.monedas -= costeTirada();
-      pista('🎰', 'Ruleta');
+      pista('🐾', 'Zarpazo');
     }
     else {
       sonido.error();
@@ -1672,7 +1680,7 @@ const ui = new UI(miniaturas, {
       return null;
     }
     registrar('ruleta');
-    const indice = elegirSegmento();
+    const indice = Number.isInteger(indiceForzado) ? indiceForzado : elegirSegmento();
     const premio = resolverPremio(indice);
     const antesMonedas = estado.monedas;
     if (premio.tipo === 'monedas') estado.monedas += premio.cantidad;
@@ -3351,7 +3359,7 @@ function abrirHub(titulo, tiles, volver = () => mas.abrir()) {
 function juegoTapando() {
   const j = document.getElementById('juego');
   const m = document.getElementById('minijuego');
-  return !!((j && j.classList.contains('abierto')) || (m && m.classList.contains('abierto') && !m.classList.contains('oculto')));
+  return !!((j && j.classList.contains('abierto')) || (m && m.classList.contains('abierto') && !m.classList.contains('oculto')) || document.querySelector('#zarpazo.abierto'));
 }
 
 function bloqueoSi(cond, texto) {
@@ -3434,7 +3442,7 @@ function abrirObjetivos() {
   abrirHub('Objetivos', [
     { id: 'sueno', icono: '🏡', texto: 'La casa de vuestros sueños', sub: estado.sueno && estado.sueno.final ? '¡Conseguida! Libro de recuerdos' : `${sueno.porcentaje()} % · ${sueno.completas()} de 8 sueños`, accion: () => sueno.abrir(() => abrirObjetivos()) },
     { id: 'logros', icono: '🏆', texto: 'Logros', sub: `${(estado.logros || []).length} de ${LOGROS.length}`, accion: abrirLogros },
-    { id: 'ruleta', icono: ICONO_RULETA, texto: 'Ruleta', sub: ui.ruletaGratis ? '¡Tirada gratis hoy!' : `${estado.tickets || 0} tickets`, insignia: ui.ruletaGratis ? '!' : null, accion: () => { ui.cerrarHojas(); setTimeout(() => ui.abrirRuleta(), 200); } },
+    { id: 'ruleta', icono: ICONO_RULETA, texto: 'Zarpazo', sub: ui.ruletaGratis ? '¡Zarpazo gratis hoy!' : `${estado.tickets || 0} tickets`, insignia: ui.ruletaGratis ? '!' : null, accion: () => { ui.cerrarHojas(); setTimeout(() => ui.abrirRuleta(), 200); } },
     { id: 'album', icono: '📒', texto: 'Álbum y colecciones', sub: `${album.cuantas()} de ${album.total()} pegatinas · ${(estado.colecciones || []).length}/${COLECCIONES.length} colecciones`, insignia: album.pendientes() || ((estado.album && estado.album.nuevas.length) ? '!' : null), accion: () => album.abrir(() => abrirObjetivos()) }
   ]);
 }
@@ -3447,7 +3455,7 @@ window.extrasMenu = () => {
   const h = estado.historia || 0;
   const tieneCocina = gestor.muebles.some(m => m.userData.def.id === 'cocina') || (estado.habs || []).some(x => (x.muebles || []).some(d => d.id === 'cocina'));
   return [
-    { id: 'ruleta', icono: ICONO_RULETA, texto: 'Ruleta', sub: ui.ruletaGratis ? '¡Tenéis una tirada gratis hoy!' : estado.tickets > 0 ? `Tenéis ${estado.tickets} ticket${estado.tickets > 1 ? 's' : ''} para tirar` : `Tirad por 🪙 ${costeTirada()} y probad suerte`, insignia: ui.ruletaGratis || estado.tickets > 0 ? '!' : null, accion: () => { ui.cerrarHojas(); setTimeout(() => ui.abrirRuleta(), 200); } },
+    { id: 'ruleta', icono: ICONO_RULETA, texto: 'Zarpazo', sub: ui.ruletaGratis ? '¡Tenéis un zarpazo gratis hoy!' : estado.tickets > 0 ? `Tenéis ${estado.tickets} ticket${estado.tickets > 1 ? 's' : ''} para jugar` : `Un zarpazo por 🪙 ${costeTirada()}`, insignia: ui.ruletaGratis || estado.tickets > 0 ? '!' : null, accion: () => { ui.cerrarHojas(); setTimeout(() => ui.abrirRuleta(), 200); } },
     { id: 'mascotas', icono: '🐾', texto: 'Vuestras mascotas', sub: mascotas.lista.length ? `${mascotas.lista.length} en casa · cómo están` : 'Adoptad una en el mostrador de Pilar', accion: () => ui.abrirRefugio() },
     { id: 'objetivos', icono: '🏆', texto: 'Objetivos', sub: 'Sueños, logros y colecciones', accion: abrirObjetivos },
     { id: 'casas', icono: '🏗️', texto: 'Obras', sub: subObras(), accion: () => abrirObras(() => mas.abrir()) },
@@ -4126,7 +4134,7 @@ function programarRecordatorios() {
   const racha = new Date(ahora + 86400000);
   racha.setHours(20, 45, 0, 0);
   const rp = estado.rachaPareja && estado.rachaPareja.n > 1 ? estado.rachaPareja.n : 0;
-  P(`r-racha-${sync.yo}`, racha.getTime(), rp ? `🔥 ¡No perdáis la racha de ${rp} días!` : '🏡 Vuestra casa os echa de menos', rp ? 'Entrad hoy los dos para que siga subiendo. Hay premio esperando.' : 'Pasad a ver cómo está todo: hay tirada gratis en la ruleta y noticias en el teléfono.', 'racha', sync.yo);
+  P(`r-racha-${sync.yo}`, racha.getTime(), rp ? `🔥 ¡No perdáis la racha de ${rp} días!` : '🏡 Vuestra casa os echa de menos', rp ? 'Entrad hoy los dos para que siga subiendo. Hay premio esperando.' : 'Pasad a ver cómo está todo: hay zarpazo gratis y noticias en el teléfono.', 'racha', sync.yo);
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -4375,7 +4383,7 @@ setTimeout(function alEntrar() {
     ui.dialogo({
       imagen: miniaturas.personaje('lola'), personaje: true,
       titulo: '¡Bienvenidos a casa!',
-      texto: 'Soy Pilar, la de la tienda. Este piso está hecho un desastre… Tocad lo que esté roto y os diré qué hace falta. Lo que pidáis os lo traerá un dron a la ventana. ¡Os regalo un ticket para la ruleta!',
+      texto: 'Soy Pilar, la de la tienda. Este piso está hecho un desastre… Tocad lo que esté roto y os diré qué hace falta. Lo que pidáis os lo traerá un dron a la ventana. ¡Os regalo un ticket para el zarpazo del gato!',
       botones: [{ texto: '¡Vamos allá!', tipo: 'primario' }]
     });
     return;

@@ -2,7 +2,7 @@ import { CATALOGO, MATERIALES } from './catalogo.js';
 
 export const COSTE_TIRADA = 290;
 
-export const ICONO_RULETA = '<svg class="ico-ruleta" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="27" fill="#d9a23a"/><circle cx="32" cy="34" r="23" fill="#fff3dc"/><path d="M32 34 L32.0 11.0 A23 23 0 0 1 48.3 17.7 Z" fill="#f2c75c"/><path d="M32 34 L48.3 17.7 A23 23 0 0 1 55.0 34.0 Z" fill="#7fb2ec"/><path d="M32 34 L55.0 34.0 A23 23 0 0 1 48.3 50.3 Z" fill="#e0604f"/><path d="M32 34 L48.3 50.3 A23 23 0 0 1 32.0 57.0 Z" fill="#8fcfa6"/><path d="M32 34 L32.0 57.0 A23 23 0 0 1 15.7 50.3 Z" fill="#b07ee0"/><path d="M32 34 L15.7 50.3 A23 23 0 0 1 9.0 34.0 Z" fill="#f0a64a"/><path d="M32 34 L9.0 34.0 A23 23 0 0 1 15.7 17.7 Z" fill="#9c8f86"/><path d="M32 34 L15.7 17.7 A23 23 0 0 1 32.0 11.0 Z" fill="#f08aa4"/><circle cx="32" cy="34" r="6" fill="#d9a23a"/><circle cx="32" cy="34" r="3" fill="#fff3dc"/><path d="M32 13 L26 2 H38 Z" fill="#c9324f" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+export const ICONO_RULETA = '<svg class="ico-ruleta" viewBox="0 0 64 64" aria-hidden="true"><circle cx="38" cy="38" r="20" fill="#e56b8a"/><path d="M20 30 C32 22 46 26 56 34 M19 40 C32 33 47 36 57 45 M24 50 C34 44 46 47 52 54 M30 19 C27 32 30 46 38 57 M42 18 C40 30 44 44 52 52" fill="none" stroke="#fbd0db" stroke-width="2.4" stroke-linecap="round"/><g fill="#f0a64a" stroke="#fff" stroke-width="2"><ellipse cx="18" cy="22" rx="10" ry="9"/><circle cx="8" cy="10" r="4.2"/><circle cx="16" cy="6.5" r="4.2"/><circle cx="25" cy="8" r="4.2"/><circle cx="30" cy="15" r="4"/></g></svg>';
 
 export const SEGMENTOS = [
   { tipo: 'monedas', cantidad: 20, tam: 12, color: '#f2c75c' },

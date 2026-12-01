@@ -1062,6 +1062,15 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v178
+- La ruleta pasa a ser **el zarpazo del gato** (`js/zarpazo.js`, overlay `#zarpazo` con su propio renderer; el bucle principal no pinta mientras está abierto vía `juegoTapando`). Escena 3D: estantería con libros y el gato (modelo GLB real, clips sit/swat/jump) arriba con un ovillo; obstáculos con física propia (pouf botón, muelle con rebote 1.3 y empujón aleatorio, dos tazas, lámpara de pie, balda inclinada con maceta, cojín). Alfombra 4×4 con las 16 casillas `REPARTO` (índices de SEGMENTOS: 2× m20, raro, nada, común, m60, m10; 1× ticket, -100, épico, legendario), barajadas en cada zarpazo y pintadas en canvas con los iconos de premio. Arrastrar hacia abajo = fuerza, a los lados = dirección (tirachinas), con puntitos de trayectoria de los primeros 0,5 s. Al soltar se simula toda la física (dt 1/240, ruido ±4 % y ±2°), se paga y se cobra con `alGirar(casilla)` y luego se reproduce; al parar brilla la casilla y sale el diálogo de siempre (`alFinGiro`). Si el ovillo se queda en la estantería, empujón. Mediana 3,2 s, máximo 9 s.
+- `alEstadoRuleta` devuelve también monedas y nombreGato; `alGirar(indiceForzado)`. Textos de ruleta → zarpazo en menús, misiones, noticias, álbum, experiencia, logros y diálogos; icono nuevo (ovillo + pata). La hoja vieja `#ruleta` queda solo como reserva si falla la carga.
+- Vender: 1/4 del precio (antes 1/12).
+- Envíos: lo pequeño (materiales y muebles de 1×1) tarda 60 s fijos (`esPequeno`).
+- Gatos más grandes: alto 0.74 y crecimiento 0.68 + 0.32·madurez.
+- Luces: lámparas 1,8× más intensas, alcance 6 y halo aditivo (sprite sin raycast, creado después de medir el alto); emisivos ×2,2; luz de techo de noche 4,2·k con alcance 2× la sala. Copos de la nevada: textura de copo de 6 brazos, tamaño 0.16, sin niebla ni tone mapping (blancos de verdad).
+- El catálogo sigue siendo solo informativo (se compra en el mostrador).
+
 ## v177 (tras la partida de prueba completa)
 - Guía paso 5 (arrastrar): el bocadillo va arriba (`arriba: true`) y ya no tapa la tabla. Al empezar a arrastrar algo del inventario, `#barra.arrastrando` lo recoge dejando 58 px: antes solo se podía soltar en la mitad de atrás de la habitación (sobreBarra cancelaba).
 - Ascensor: tocarlo funciona aunque haya una visita pendiente (antes no hacía nada). La visita espera en el ascensor de la planta en la que estéis (`vida.puedeVisitar()` = ascensor visible), no solo en el salón.

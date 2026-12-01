@@ -38,7 +38,7 @@ const FRASES_LOLA = [
   'Hoy tengo una mascota buscando casa en el mostrador…',
   'Si tenéis algo roto, aquí está la solución.',
   'Ese sofá quedaría precioso en vuestra casa.',
-  '¿Ya habéis probado la ruleta? Dicen que da cosas únicas…'
+  '¿Ya habéis probado el zarpazo del gato? Dicen que da cosas únicas…'
 ];
 
 function hex(n) {
@@ -485,7 +485,7 @@ export class UI {
     const { info, color, precio, cantidad } = this.sel;
     if (!this.ev.alComprar(info, color, precio, cantidad)) {
       this.escena3d.reaccionar('no');
-      this.decirLola('Uy… no os llega. ¡Probad suerte en la ruleta!');
+      this.decirLola('Uy… no os llega. ¡Probad suerte con el zarpazo!');
       return;
     }
     if (this.categoria === 'mostrador' && this.ev.alReservaComprada) {
@@ -529,7 +529,7 @@ export class UI {
       html: `<p class="adopta-texto">${e.texto}</p><div class="adopta-rasgos">${rasgos.map(t => `<span>${t}</span>`).join('')}</div>
         <p class="adopta-nota">Cada mascota llega con su propia personalidad: dormilona, traviesa, glotona, cariñosa o juguetona.</p>`,
       botones: exclusivo
-        ? [{ texto: '🎰 Solo sale en la ruleta', tipo: 'secundario' }]
+        ? [{ texto: '🐾 Solo sale en el zarpazo', tipo: 'secundario' }]
         : [{ texto: 'Ahora no', tipo: 'secundario' }, { texto: puede ? `🐾 Adoptar · 🪙 ${e.precio}` : `Faltan 🪙 ${e.precio - this.monedasActual}`, tipo: puede ? 'primario' : 'secundario', accion: () => puede && this.ev.alAdoptar(id) }]
     });
   }
@@ -575,7 +575,7 @@ export class UI {
           <span class="adopta-foto">${this.img(this.mini.mascota(id))}</span>
           <b>${e.nombre}</b>
           <small>${rasgo}</small>
-          <span class="adopta-precio ${e.exclusivo ? 'ruleta' : e.precio > this.monedasActual ? 'caro' : ''}">${e.exclusivo ? '🎰 Ruleta' : `🪙 ${e.precio}`}</span>
+          <span class="adopta-precio ${e.exclusivo ? 'ruleta' : e.precio > this.monedasActual ? 'caro' : ''}">${e.exclusivo ? '🐾 Zarpazo' : `🪙 ${e.precio}`}</span>
         </button>`;
       }).join('');
       rejilla.querySelectorAll('.adopta-filtros button').forEach(b => b.addEventListener('click', () => {
@@ -592,6 +592,19 @@ export class UI {
   }
 
   async abrirRuleta() {
+    if (this.zarpazo || document.getElementById('zarpazo')) return;
+    try {
+      this.cerrarHojas();
+      const { Zarpazo } = await import('./zarpazo.js');
+      const e = this.ev.alEstadoRuleta();
+      this.zarpazo = new Zarpazo({ ev: this.ev, ui: this, nombreGato: e.nombreGato });
+      this.zarpazo.alCerrar = () => { this.zarpazo = null; this.pintarBotonRuleta && this.pintarBotonRuleta(); };
+      await this.zarpazo.abrir();
+      return;
+    } catch (err) {
+      console.warn('zarpazo', err);
+      this.zarpazo = null;
+    }
     this.abrirHoja('ruleta');
     this.refrescarRuleta();
     const tira = this.$('exclusivos');

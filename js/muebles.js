@@ -1,4 +1,20 @@
 import * as THREE from 'three';
+
+let HALO = null;
+function texturaHalo() {
+  if (HALO) return HALO;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,0.9)');
+  gr.addColorStop(0.25, 'rgba(255,255,255,0.45)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  HALO = new THREE.CanvasTexture(c);
+  return HALO;
+}
 import { CATALOGO } from './catalogo.js';
 import { construirPiezas, liberar } from './modelos.js';
 
@@ -26,12 +42,22 @@ function crearMueble(def) {
 
   let luz = null;
   if (def.encendible && def.encendible.luz) {
-    luz = new THREE.PointLight(def.encendible.colorLuz ?? 0xffd9a0, 0, 4, 2);
+    luz = new THREE.PointLight(def.encendible.colorLuz ?? 0xffd9a0, 0, 6, 1.5);
     luz.position.y = def.encendible.luz * esc;
     grupo.add(luz);
   }
 
   const alto = def.soporte !== undefined ? def.soporte * esc : new THREE.Box3().setFromObject(grupo).max.y;
+  if (luz) {
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaHalo(), color: def.encendible.colorLuz ?? 0xffd9a0, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      halo.scale.setScalar(0.85);
+      halo.position.y = luz.position.y;
+      halo.visible = false;
+      halo.raycast = () => {};
+      halo.userData.halo = true;
+      grupo.add(halo);
+      luz.userData.halo = halo;
+  }
   grupo.userData = {
     def, mallas, todas, marcador, luz, alto,
     uid: Math.random().toString(36).slice(2, 10),
@@ -229,13 +255,16 @@ export class GestorMuebles {
         const base = mallas[i].userData.base;
         if (encendido) {
           base.color.setHex(def.encendible.brillo ?? mallas[i].material.color.getHex());
-          base.intensidad = 0.5;
+          base.intensidad = 1.1;
         } else {
           base.color.setHex(0x000000);
           base.intensidad = 0;
         }
       }
-      if (luz) luz.intensity = encendido ? (def.encendible.intensidad ?? 3) : 0;
+      if (luz) {
+        luz.intensity = encendido ? (def.encendible.intensidad ?? 3) * 1.8 : 0;
+        if (luz.userData.halo) luz.userData.halo.visible = !!encendido;
+      }
     }
     this.resaltar(mueble, mueble.userData.resalte);
   }
