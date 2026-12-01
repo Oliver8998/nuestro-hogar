@@ -26,7 +26,7 @@ function texturaExclamacion() {
 
 export function crearExclamacion(tam = 0.34) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaExclamacion(), depthTest: false, transparent: true }));
-  s.scale.setScalar(tam);
+  s.scale.setScalar(tam * 1.35);
   s.renderOrder = 20;
   s.userData.exclamacion = true;
   return s;

@@ -193,8 +193,8 @@ entregas.puntoEspera = k => {
   n.y = 0;
   n.normalize();
   const lado = new THREE.Vector3(-n.z, 0, n.x);
-  const desp = [0, 0.9, -0.9, 1.8, -1.8][k % 5];
-  return centro.addScaledVector(n, rota ? 0.7 : 0.6 + Math.floor(k / 5) * 0.35).addScaledVector(lado, desp).setY((rota ? 3.45 : centro.y - 0.05) + Math.floor(k / 5) * 0.85);
+  const desp = [0, 1.4, -1.4, 2.8, -2.8][k % 5];
+  return centro.addScaledVector(n, rota ? 0.75 : 0.65 + Math.floor(k / 5) * 0.5).addScaledVector(lado, desp).setY((rota ? 3.45 : centro.y - 0.05) + Math.floor(k / 5) * 1.05);
 };
 
 const suciedad = new Suciedad(escena, {
@@ -1209,7 +1209,7 @@ function opcionesMueble(m) {
       guardar();
     }
   });
-  const venta = datos.datos && datos.datos.marca ? Math.floor(precioVenta(def) * 0.5) : precioVenta(def);
+  const venta = precioVenta(def);
   opciones.push({
     icono: venta ? '💰' : '🗑️',
     texto: venta ? `+${venta}` : 'Tirar',
@@ -1729,7 +1729,7 @@ controles = new Controles(canvas, camaraIso, gestor, sala, mascotas, entregas, {
     if (paredObjs && paredObjs.tocar(r)) return true;
     return mas && !visitando ? mas.cuadros.tocar(r) : false;
   },
-  mundo: r => (visitando ? null : (vida.tocable(r) || (sorpresas && sorpresas.tocable(r)))),
+  mundo: r => (visitando ? null : (tocarIcono(r) || vida.tocable(r) || (sorpresas && sorpresas.tocable(r)))),
   paredSeleccionada: r => !!(paredObjs && paredObjs.esSeleccionado(r)),
   agarrarPared: r => !!(paredObjs && paredObjs.agarrar(r)),
   moverPared: r => paredObjs && paredObjs.arrastrar(r),
@@ -3934,6 +3934,39 @@ function abrirTelefono() {
   pintarTelefono();
   try { localStorage.setItem('hogar-tel-vistos', JSON.stringify(mensajesTelefono.map(firmaMensaje))); } catch {}
   telefono.marcar(false);
+}
+
+function tocarIcono(rayo) {
+  const lista = [];
+  escena.traverse(o => {
+    if (!o.isSprite || !(o.userData.exclamacion || o.userData.sed)) return;
+    for (let p = o; p; p = p.parent) if (!p.visible) return;
+    lista.push(o);
+  });
+  let mejor = null;
+  let dMejor = Infinity;
+  const w = new THREE.Vector3();
+  const s = new THREE.Vector3();
+  for (const o of lista) {
+    o.getWorldPosition(w);
+    o.getWorldScale(s);
+    const radio = Math.max(0.16, s.x * 0.65);
+    if (rayo.ray.distanceToPoint(w) > radio) continue;
+    const d = rayo.ray.origin.distanceTo(w);
+    if (d < dMejor) { dMejor = d; mejor = o; }
+  }
+  if (!mejor) return null;
+  const dueno = test => { for (let p = mejor; p; p = p.parent) if (test(p)) return p; return null; };
+  if (vida.visitante && dueno(p => p === vida.visitante)) return () => vida.atenderVisita();
+  if (dueno(p => p === vida.cuadroLuz || p === vida.gotera)) return () => vida.arreglarAveria();
+  if (telefono.excl === mejor) return () => { telefono.descolgado = 1.4; abrirTelefono(); };
+  const paq = dueno(p => p.userData && p.userData.pedido);
+  if (paq && paq.userData.pedido.estado === 'puerta') return () => abrirPaquete(paq.userData.pedido);
+  if (paq) return null;
+  const mueble = dueno(p => p.userData && p.userData.def && gestor.muebles.includes(p));
+  if (mueble && mejor.userData.sed) return () => { usos.regarDirecto(mueble).then(ok => { if (ok) refrescarHud(); }); };
+  if (mueble) return () => interacciones.tocar(mueble);
+  return null;
 }
 
 function noticiasVistas() {

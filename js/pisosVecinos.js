@@ -137,7 +137,7 @@ export class PisosVecinos {
         { n: new THREE.Vector3(-1, 0, 0), largo: fondo, c: -(ancho / 2 + GROSOR / 2) },
         { n: new THREE.Vector3(1, 0, 0), largo: fondo, c: ancho / 2 + GROSOR / 2 }
       ];
-      const specs = caras.map(cara => {
+      const specs = caras.map((cara, ic) => {
         const L = cara.largo;
         const n = L >= 6.5 ? 3 : L >= 4.2 ? 2 : 1;
         const hueco = L / n;
@@ -146,6 +146,11 @@ export class PisosVecinos {
           const t = TIPOS_VENTANA[Math.floor(azar() * TIPOS_VENTANA.length)];
           const w = Math.min(t.w, hueco - 0.6);
           lista.push({ ...t, w, cx: -L / 2 + hueco * (j2 + 0.5) + (azar() - 0.5) * Math.max(0, hueco - w - 0.8) * 0.6 });
+        }
+        if (ic === 2) {
+          const z0 = -(fondo / 2 - 1.0) - 0.85;
+          const z1 = -(fondo / 2 - 1.0) + 0.85;
+          return lista.filter(v => v.cx + v.w / 2 + 0.3 < z0 || v.cx - v.w / 2 - 0.3 > z1);
         }
         return lista;
       });

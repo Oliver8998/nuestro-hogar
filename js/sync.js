@@ -228,13 +228,19 @@ export class Sync {
   async reclamar(clave, soloYo = false) {
     if (!this.activo || !this.codigo) return true;
     const desde = new Date(Date.now() - 10 * 60000).toISOString();
+    const envio = pedir('mensajes', {
+      method: 'POST',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ hogar: this.codigo, tipo: 'reclamo', de: this.dispositivo, datos: { c: clave } })
+    }).catch(() => {});
+    if (soloYo) return true;
+    const limite = new Promise(res => setTimeout(() => res(true), 1500));
+    return Promise.race([limite, this.comprobarReclamo(envio, clave, desde)]);
+  }
+
+  async comprobarReclamo(envio, clave, desde) {
     try {
-      await pedir('mensajes', {
-        method: 'POST',
-        headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({ hogar: this.codigo, tipo: 'reclamo', de: this.dispositivo, datos: { c: clave } })
-      });
-      if (soloYo) return true;
+      await envio;
       const filas = (await pedir(`mensajes?hogar=eq.${this.codigo}&tipo=in.(reclamo,libera)&datos->>c=eq.${encodeURIComponent(clave)}&creado=gte.${encodeURIComponent(desde)}&order=creado.asc,id.asc&select=de,tipo,creado`)) || [];
       for (const f of filas) {
         if (f.tipo !== 'reclamo') continue;

@@ -603,6 +603,8 @@ export function crearSala(escena) {
 
   const ASC_W = 1.15;
   const ASC_D = 1.25;
+  const MEDIO_HUECO = 0.47;
+  const HOJA = 0.44;
   const ascensor = new THREE.Group();
   ascensor.name = 'ascensor';
   const ascAlto = new THREE.Group();
@@ -612,78 +614,109 @@ export function crearSala(escena) {
   let ascObjetivo = 0;
   let ascActivo = false;
   {
-    const metal = new THREE.MeshStandardMaterial({ color: 0xb8bec6, metalness: 0.55, roughness: 0.35 });
-    const oscuro = new THREE.MeshStandardMaterial({ color: 0x5c6168, metalness: 0.4, roughness: 0.5 });
+    const metal = new THREE.MeshStandardMaterial({ color: 0xc3c8cf, metalness: 0.6, roughness: 0.3 });
+    const marcoOsc = new THREE.MeshStandardMaterial({ color: 0x4f5660, metalness: 0.5, roughness: 0.4 });
+    const dorado = new THREE.MeshStandardMaterial({ color: 0xd9b46a, metalness: 0.7, roughness: 0.3 });
     const madera = new THREE.MeshStandardMaterial({ color: 0xd8c3a0, roughness: 0.7, emissive: 0x4a3a26, emissiveIntensity: 0.35 });
     const vidrio = new THREE.MeshStandardMaterial({ color: 0xbfe0ee, transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.2, depthWrite: false });
-    const pieza = (w, h, d, mat, x, y, z, destino = ascensor) => {
+    const vidrioTorre = new THREE.MeshStandardMaterial({ color: 0x9fc7d8, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.3, depthWrite: false, side: THREE.DoubleSide });
+    const pieza = (w, h, d, mat, x, y, z, destino = ascAlto, sombra = false) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
       m.position.set(x, y, z);
-      m.castShadow = true;
+      m.castShadow = sombra;
       m.receiveShadow = true;
       destino.add(m);
       return m;
     };
     const xi = -GROSOR;
     const xf = -GROSOR - ASC_D;
-    pieza(ASC_D, 0.06, ASC_W, oscuro, (xi + xf) / 2, -0.03, 0);
-    const alfombra = pieza(ASC_D - 0.2, 0.01, ASC_W - 0.2, new THREE.MeshStandardMaterial({ color: 0x8c3b3b, roughness: 1 }), (xi + xf) / 2, 0.005, 0);
-    alfombra.castShadow = false;
-    pieza(ASC_D + 0.1, 9.2, ASC_W + 0.16, new THREE.MeshStandardMaterial({ color: 0xc9bcaa, roughness: 0.85 }), (xi + xf) / 2, -0.06 - 4.6, 0);
-    pieza(0.06, ALTO, ASC_W + 0.12, madera, xf - 0.03, ALTO / 2, 0, ascAlto);
-    for (const sz of [-1, 1]) {
-      pieza(ASC_D, ALTO, 0.06, madera, (xi + xf) / 2, ALTO / 2, sz * (ASC_W / 2 + 0.03), ascAlto);
-      pieza(ASC_D + 0.04, ALTO + 0.1, 0.03, metal, (xi + xf) / 2, (ALTO + 0.1) / 2, sz * (ASC_W / 2 + 0.075), ascAlto);
-    }
-    pieza(ASC_D + 0.12, 0.12, ASC_W + 0.2, metal, (xi + xf) / 2, ALTO + 0.06, 0, ascAlto);
-    pieza(0.5, 0.35, 0.6, metal, (xi + xf) / 2 - 0.2, ALTO + 0.3, 0, ascAlto);
-    const luz = pieza(ASC_D * 0.6, 0.02, ASC_W * 0.6, new THREE.MeshStandardMaterial({ color: 0xfff6da, emissive: 0xfff0c0, emissiveIntensity: 0.9 }), (xi + xf) / 2, ALTO - 0.02, 0, ascAlto);
-    luz.castShadow = false;
-    const panel = pieza(0.02, 0.32, 0.14, metal, xf + 0.02, 1.15, ASC_W / 2 - 0.18, ascAlto);
-    for (let k = 0; k < 3; k++) {
-      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 10), new THREE.MeshStandardMaterial({ color: k === 1 ? 0xf2c84b : 0xeeeeee, emissive: k === 1 ? 0xf2a83b : 0x000000, emissiveIntensity: 0.6 }));
-      b.rotation.z = Math.PI / 2;
-      b.position.set(0.012, 0.09 - k * 0.09, 0);
+    const xm = (xi + xf) / 2;
+    const ext = ASC_W / 2 + 0.1;
+    const abajo = -9.3;
+    const arriba = ALTO + 0.3;
+    pieza(ASC_D + 0.14, 0.44, ASC_W + 0.28, new THREE.MeshStandardMaterial({ color: 0xb9a48c, roughness: 0.9 }), xm - 0.02, -0.22, 0, ascensor, true);
+    const alfombra = pieza(ASC_D - 0.24, 0.012, ASC_W - 0.24, new THREE.MeshStandardMaterial({ color: 0x9c3f45, roughness: 1 }), xm, 0.006, 0, ascensor);
+    alfombra.receiveShadow = true;
+    pieza(0.04, ALTO, ASC_W, madera, xf + 0.02, ALTO / 2, 0);
+    for (const sz of [-1, 1]) pieza(ASC_D, ALTO, 0.04, madera, xm, ALTO / 2, sz * (ASC_W / 2 - 0.02));
+    pieza(ASC_D, 0.03, ASC_W, madera, xm, ALTO - 0.015, 0);
+    const luz = pieza(ASC_D * 0.55, 0.015, ASC_W * 0.55, new THREE.MeshStandardMaterial({ color: 0xfff6da, emissive: 0xfff0c0, emissiveIntensity: 1 }), xm, ALTO - 0.035, 0);
+    luz.receiveShadow = false;
+    pieza(0.012, ALTO * 0.45, ASC_W * 0.7, new THREE.MeshStandardMaterial({ color: 0xdfe9ee, metalness: 0.8, roughness: 0.08 }), xf + 0.046, 1.35, 0);
+    pieza(0.03, 0.04, ASC_W - 0.1, dorado, xf + 0.06, 0.95, 0);
+    const panel = pieza(0.02, 0.36, 0.13, metal, xi - 0.06, 1.2, ASC_W / 2 - 0.045);
+    panel.rotation.y = Math.PI / 2;
+    for (let k = 0; k < 4; k++) {
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.012, 12), new THREE.MeshStandardMaterial({ color: k === 1 ? 0xf2c84b : 0xf4f4f4, emissive: k === 1 ? 0xf2a83b : 0x000000, emissiveIntensity: 0.7 }));
+      b.rotation.x = Math.PI / 2;
+      b.position.set(0, 0.12 - k * 0.08, 0.012);
       panel.add(b);
     }
-    const indicador = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, 0.34), new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xff7a3c, emissiveIntensity: 0.25 }));
-    indicador.position.set(GROSOR / 2 + 0.03, ALTO_HUECO + 0.14, 0);
+    for (const sx of [0, 1]) for (const sz of [-1, 1]) pieza(0.08, arriba - abajo, 0.08, marcoOsc, (sx ? xf - 0.04 : xi - 0.04), (arriba + abajo) / 2, sz * ext);
+    for (const sz of [-1, 1]) {
+      const v = pieza(ASC_D + 0.04, arriba - abajo - 0.1, 0.012, vidrioTorre, xm - 0.02, (arriba + abajo) / 2, sz * (ext + 0.01));
+      v.receiveShadow = false;
+    }
+    const vb = pieza(0.012, arriba - abajo - 0.1, ASC_W + 0.2, vidrioTorre, xf - 0.08, (arriba + abajo) / 2, 0);
+    vb.receiveShadow = false;
+    for (const y of [-9, -6, -3, -0.46, arriba - 0.04]) {
+      for (const sz of [-1, 1]) pieza(ASC_D + 0.12, 0.08, 0.06, marcoOsc, xm - 0.02, y, sz * ext);
+      pieza(0.06, 0.08, ASC_W + 0.26, marcoOsc, xf - 0.08, y, 0);
+    }
+    for (const sz of [-0.3, 0.3]) pieza(0.04, arriba - abajo - 0.4, 0.05, metal, xf + 0.08, (arriba + abajo) / 2 - 0.1, sz);
+    for (const sz of [-0.12, 0.12]) {
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 6), marcoOsc);
+      cable.position.set(xm, ALTO + 0.15, sz);
+      ascAlto.add(cable);
+    }
+    pieza(ASC_D + 0.3, 0.12, ASC_W + 0.42, metal, xm - 0.02, arriba + 0.06, 0, ascAlto, true);
+    pieza(ASC_D * 0.6, 0.32, ASC_W * 0.7, new THREE.MeshStandardMaterial({ color: 0xe8e2d6, roughness: 0.6 }), xm - 0.05, arriba + 0.28, 0, ascAlto, true);
+    for (let k = 0; k < 4; k++) pieza(0.012, 0.04, ASC_W * 0.5, marcoOsc, xm - 0.05 - ASC_D * 0.3 - 0.006, arriba + 0.2 + k * 0.06, 0);
+    const baliza = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), new THREE.MeshStandardMaterial({ color: 0xff8a4c, emissive: 0xff6a2c, emissiveIntensity: 0.8 }));
+    baliza.position.set(xm - 0.05, arriba + 0.48, 0);
+    ascAlto.add(baliza);
+    const indicador = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.1, 0.34), new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xff7a3c, emissiveIntensity: 0.3 }));
+    indicador.position.set(0.012, ALTO_HUECO + 0.16, 0);
     ascAlto.add(indicador);
+    const flecha = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.05, 3), new THREE.MeshStandardMaterial({ color: 0xffb37a, emissive: 0xff8a3c, emissiveIntensity: 0.9 }));
+    flecha.position.set(0.024, ALTO_HUECO + 0.16, -0.1);
+    flecha.rotation.z = -Math.PI / 2;
+    flecha.rotation.x = Math.PI / 2;
+    ascAlto.add(flecha);
     const marco = new THREE.MeshStandardMaterial({ color: 0x9aa1aa, metalness: 0.6, roughness: 0.3 });
-    for (const sz of [-1, 1]) pieza(GROSOR + 0.06, ALTO_HUECO, 0.06, marco, -GROSOR / 2, ALTO_HUECO / 2, sz * 0.48, ascAlto);
-    pieza(GROSOR + 0.06, 0.06, 1.02, marco, -GROSOR / 2, ALTO_HUECO, 0, ascAlto);
+    for (const sz of [-1, 1]) pieza(GROSOR + 0.05, ALTO_HUECO - 0.03, 0.06, marco, -GROSOR / 2, (ALTO_HUECO - 0.03) / 2, sz * (MEDIO_HUECO + 0.0));
+    pieza(GROSOR + 0.05, 0.07, MEDIO_HUECO * 2 + 0.12, marco, -GROSOR / 2, ALTO_HUECO - 0.005, 0);
     for (const sz of [-1, 1]) {
       const hoja = new THREE.Group();
-      const w = 0.45;
-      const m1 = new THREE.Mesh(new THREE.BoxGeometry(0.03, ALTO_HUECO - 0.04, 0.05), metal);
-      m1.position.set(0, (ALTO_HUECO - 0.04) / 2, -sz * w / 2 + sz * 0.025);
+      const alto = ALTO_HUECO - 0.06;
+      const m1 = new THREE.Mesh(new THREE.BoxGeometry(0.03, alto, 0.05), metal);
+      m1.position.set(0, alto / 2, -HOJA / 2 + 0.025);
       const m2 = m1.clone();
-      m2.position.z = sz * w / 2 - sz * 0.025;
-      const m3 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, w), metal);
+      m2.position.z = HOJA / 2 - 0.025;
+      const m3 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, HOJA), metal);
       m3.position.set(0, 0.04, 0);
       const m4 = m3.clone();
-      m4.position.y = ALTO_HUECO - 0.08;
-      const v = new THREE.Mesh(new THREE.BoxGeometry(0.012, ALTO_HUECO - 0.2, w - 0.08), vidrio);
-      v.position.set(0, ALTO_HUECO / 2 - 0.02, 0);
+      m4.position.y = alto - 0.04;
+      const v = new THREE.Mesh(new THREE.BoxGeometry(0.01, alto - 0.16, HOJA - 0.1), vidrio);
+      v.position.set(0, alto / 2, 0);
       hoja.add(m1, m2, m3, m4, v);
       hoja.userData.sz = sz;
-      hoja.position.set(-GROSOR / 2 - 0.02, 0, sz * w / 2);
+      hoja.position.set(-GROSOR / 2 - 0.015, 0.012, sz * HOJA / 2);
       ascAlto.add(hoja);
       ascPuertas.push(hoja);
     }
     ascensor.traverse(o => { o.userData.ascensor = true; });
-    ascAlto.traverse(o => { if (o.isMesh) o.castShadow = false; });
     ascensor.visible = false;
     sala.add(ascensor);
   }
 
   function zPuerta() {
-    return -(fondoActual / 2 - 0.85);
+    return -(fondoActual / 2 - 1.0);
   }
 
   function colocarAscensor() {
     const p = paredes[2];
-    const quiere = ascActivo && !exterior ? 0.45 : 0;
+    const quiere = ascActivo && !exterior ? MEDIO_HUECO : 0;
     const c = quiere ? -zPuerta() : 0;
     if ((p.userData.hueco || 0) !== quiere || (p.userData.huecoX || 0) !== c) {
       p.userData.hueco = quiere;
@@ -715,7 +748,7 @@ export function crearSala(escena) {
     if (ascensor.visible) {
       ascAbierto += Math.sign(ascObjetivo - ascAbierto) * Math.min(Math.abs(ascObjetivo - ascAbierto), dt * 1.6);
       const e = ascAbierto * ascAbierto * (3 - 2 * ascAbierto);
-      for (const h of ascPuertas) h.position.z = h.userData.sz * (0.225 + e * 0.42);
+      for (const h of ascPuertas) h.position.z = h.userData.sz * (HOJA / 2 + e * HOJA);
     }
     for (let i = animaciones.length - 1; i >= 0; i--) {
       const a = animaciones[i];

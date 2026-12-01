@@ -26,8 +26,9 @@ function spriteSed() {
     texturaSed.colorSpace = THREE.SRGBColorSpace;
   }
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaSed, depthTest: false, transparent: true }));
-  sp.scale.setScalar(0.3);
+  sp.scale.setScalar(0.42);
   sp.renderOrder = 20;
+  sp.userData.sed = true;
   return sp;
 }
 let MAT_GARRA = null;
@@ -250,6 +251,15 @@ export class Usos {
     return { t, trabajando };
   }
 
+  async regarDirecto(m) {
+    const d = this.planta(m);
+    if (d.ultimoDia === diaDe(ahora())) return false;
+    if (this.ctx.regadera && !(await this.ctx.regadera.regar())) return false;
+    if (!this.regarPlanta(m)) return false;
+    this.ctx.guardar();
+    return true;
+  }
+
   opciones(m) {
     const def = m.userData.def;
     const { ui, sonido, guardar } = this.ctx;
@@ -272,22 +282,6 @@ export class Usos {
     const rg = this.ctx.regadera;
     if (rg && rg.fuentes.includes(def.id) && rg.tiene() && rg.agua() < 0.95) {
       ops.push({ icono: '🚰', texto: 'Llenar regadera', accion: () => rg.llenar() });
-    }
-    if (m.userData.datos && m.userData.datos.marca) {
-      const coste = Math.max(40, Math.round((def.precio || 200) * 0.2 / 10) * 10);
-      ops.push({ icono: '🪚', texto: `Reparar arañazos · ${coste}`, accion: () => {
-        if (this.estado.monedas < coste) { sonido.error(); ui.aviso(`Necesitáis ${coste} monedas`, true); return; }
-        this.estado.monedas -= coste;
-        delete m.userData.datos.marca;
-        m.userData.datos.aranazos = 0;
-        this.marcaGarras(m);
-        m.userData.rebote = 0.8;
-        sonido.arreglo();
-        ui.aviso('🪚 ¡Arañazos reparados!');
-        this.ctx.refrescarHud();
-        guardar();
-        this.ctx.refrescarMenu();
-      } });
     }
     if (BLANDOS.includes(def.id)) {
       const d = this.desgaste(m);
@@ -793,7 +787,11 @@ export class Usos {
           m.position.y = m.userData.base;
         }
       }
-      if (lento && !!(m.userData.datos && m.userData.datos.marca) !== !!m.userData.marcaMesh) this.marcaGarras(m);
+      if (lento && m.userData.datos && (m.userData.datos.marca || m.userData.datos.aranazos)) {
+        delete m.userData.datos.marca;
+        delete m.userData.datos.aranazos;
+      }
+      if (lento && m.userData.marcaMesh) this.marcaGarras(m);
       if (lento && BLANDOS.includes(def.id)) {
         const nivel = this.desgaste(m).desgaste;
         if (m.userData.desgasteVisto !== nivel) {

@@ -55,6 +55,13 @@ export class Sorpresas {
   revisar() {
     if (this.ctx.visitando()) return;
     const s = this.activa();
+    if (s && s.tipo === 'gato') {
+      this.estado.sorpresa = null;
+      this.limpiar();
+      this.ctx.guardar();
+      this.ctx.chip();
+      return;
+    }
     if (s) {
       this.mostrar(s);
       return;
@@ -67,10 +74,10 @@ export class Sorpresas {
       if (h < 9 || h > 23) return;
       if (Math.random() > 0.05) return;
     } else if (this.estado.sorpresaForzada === forz) return;
-    const tipos = ['gato', 'tesoro', 'tesoro'];
+    const tipos = ['tesoro'];
     if (this.invierno()) tipos.push('nieve', 'nieve');
     else if (Math.random() < 0.3) tipos.push('nieve');
-    const tipo = forz || tipos[Math.floor(Math.random() * tipos.length)];
+    const tipo = (forz === 'gato' ? null : forz) || tipos[Math.floor(Math.random() * tipos.length)];
     const nueva = { tipo, hasta: Date.now() + 40 * MIN };
     if (tipo === 'tesoro') {
       const candidatos = this.ctx.gestor.muebles.filter(m => !['colchon', 'caja'].includes(m.userData.def.id));

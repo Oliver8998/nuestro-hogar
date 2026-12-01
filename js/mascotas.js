@@ -1169,15 +1169,8 @@ export class GestorMascotas {
 
   aranar(m) {
     const rascador = this.buscarMueble(d => d.id === 'rascador' || d.id === 'torre-gato');
-    let mueble = rascador;
-    if (!mueble) {
-      if (!m.partes.propio) return false;
-      const cands = this.muebles.muebles.filter(x => x.userData.base < 0.01 && ARANABLES.includes(x.userData.def.id));
-      if (!cands.length) return false;
-      const favoritos = cands.filter(x => x.userData.datos && x.userData.datos.aranazos && !x.userData.datos.marca);
-      const lista = favoritos.length && Math.random() < 0.6 ? favoritos : cands;
-      mueble = lista[Math.floor(Math.random() * lista.length)];
-    }
+    const mueble = rascador;
+    if (!mueble) return false;
     const celda = this.celdaFrente(mueble);
     if (!celda) return false;
     return this.ir(m, celda, () => {
@@ -1192,16 +1185,6 @@ export class GestorMascotas {
       if (this.eventos.sonido) this.eventos.sonido('aranar', m);
       this.accion(m, 'aranar', 3.2 + Math.random() * 1.5, {
         objetivoMirar: mira,
-        alAcabar: () => {
-          if (rascador || !this.muebles.muebles.includes(mueble)) return;
-          if (!d.datos) d.datos = {};
-          d.datos.aranazos = (d.datos.aranazos || 0) + 1;
-          if (!d.datos.marca && d.datos.aranazos >= 3) {
-            const cara = Math.abs(dx) / w > Math.abs(dz) / f ? (dx > 0 ? 'x+' : 'x-') : (dz > 0 ? 'z+' : 'z-');
-            d.datos.marca = { cara, x: c.x, z: c.z };
-            if (this.eventos.aranazo) this.eventos.aranazo(m, mueble);
-          } else if (this.eventos.guardar) this.eventos.guardar();
-        }
       });
     });
   }

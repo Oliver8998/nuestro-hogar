@@ -155,9 +155,11 @@ export class Entregas {
     grupo.userData.excl = excl;
     dron.add(grupo);
     p.paquete = grupo;
-    const k = this.drones.length;
+    const usados = new Set(this.drones.filter(x => x.fase !== 'irse' && x.fase !== 'salir' && x.slot !== undefined && (x.fase === 'llegar' || x.fase === 'esperar')).map(x => x.slot));
+    let k = 0;
+    while (usados.has(k)) k++;
     const destino = this.espera(k);
-    const d = { p, dron, fase: volando ? 'llegar' : 'esperar', t: 0, fasePulso: Math.random() * 6, vel: new THREE.Vector3() };
+    const d = { p, dron, slot: k, fase: volando ? 'llegar' : 'esperar', t: 0, fasePulso: Math.random() * 6, vel: new THREE.Vector3() };
     if (volando) {
       const fuera = destino.clone().sub(new THREE.Vector3(0, destino.y, 0)).setY(0);
       if (fuera.lengthSq() < 0.01) fuera.set(0, 0, 1);
@@ -246,7 +248,7 @@ export class Entregas {
       dron.userData.helices.forEach((h, i) => { h.rotation.y += dt * (i % 2 ? -38 : 38); });
       const antes = dron.position.clone();
       if (d.fase === 'llegar') {
-        const destino = this.espera(k);
+        const destino = this.espera(d.slot ?? k);
         const u = Math.min(1, d.t / 3.2);
         const e = 1 - Math.pow(1 - u, 3);
         dron.position.lerpVectors(d.desde, destino, e);
@@ -259,7 +261,7 @@ export class Entregas {
         }
         k++;
       } else if (d.fase === 'esperar') {
-        const destino = this.espera(k);
+        const destino = this.espera(d.slot ?? k);
         destino.y += Math.sin(this.t * 2.2 + d.fasePulso) * 0.06;
         dron.position.lerp(destino, Math.min(1, dt * 2.5));
         if (d.p.paquete) {
