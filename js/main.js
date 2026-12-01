@@ -693,8 +693,7 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
 
 async function turnoUnico(clave) {
   if (!sync || !sync.activo) return true;
-  const conectada = presencia.act && presencia.act !== 'fuera' && Date.now() - presencia.t < 25000;
-  const ok = await sync.reclamar(clave, !conectada);
+  const ok = await sync.reclamar(clave);
   if (!ok) {
     sonido.error();
     ui.aviso(`💗 ${pareja ? pareja.otro() : 'Tu pareja'} ya se está encargando de eso`, true);

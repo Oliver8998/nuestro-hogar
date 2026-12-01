@@ -1062,6 +1062,9 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v175
+- Turnos instantáneos: `sync.reclamar(clave)` ya no consulta la red. Si por el canal en directo ha llegado un 'reclamo' de la pareja para esa clave (últimos 10 min, sin 'libera') devuelve false al momento; si no, emite el reclamo por broadcast (y lo guarda en mensajes sin esperar) y devuelve true. El primero que toca lo hace. `liberar` también emite 'libera' por broadcast.
+
 ## v174
 - Ascensor rehecho: torre de cristal con columnas, bandas por planta, guías, techo, maquinaria con rejilla y baliza; cabina de madera con espejo, pasamanos y botonera; losa con alfombra (siempre visible). Hueco 0.94 (MEDIO_HUECO 0.47), hojas de 0.44 que se esconden enteras dentro del muro, marcos sin caras coplanarias con la pared (antes parpadeaba el lado que toca la pared) y puerta a 1 m de la esquina. TODO lo alto, incluido el hueco hasta la calle, va en `ascAlto` y se oculta cuando la pared 2 se baja al girar. pisosVecinos no pone ventanas en la cara x− donde está la torre.
 - Gatos: ya no arañan muebles ni dejan marcas; solo usan el rascador o la torre si la hay. Las marcas y contadores viejos se borran solos (bucle lento de usos). Quitado reparar y la venta a mitad. Trucos de noticias actualizados.

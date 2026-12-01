@@ -24,6 +24,7 @@ function leerLocal(clave, defecto) {
 export class Sync {
   constructor(eventos) {
     this.ev = eventos;
+    this.reclamados = new Map();
     this.conf = leerLocal('hogar-sync', null);
     this.dispositivo = localStorage.getItem('hogar-dispositivo');
     if (!this.dispositivo) {
@@ -106,6 +107,14 @@ export class Sync {
       this.canal.on('broadcast', { event: '*' }, m => {
         if (m.event === 'cambio') {
           if (!this.enviando) this.traer();
+          return;
+        }
+        if (m.event === 'reclamo' && m.payload && m.payload.c) {
+          this.reclamados.set(m.payload.c, Date.now());
+          return;
+        }
+        if (m.event === 'libera' && m.payload && m.payload.c) {
+          this.reclamados.delete(m.payload.c);
           return;
         }
         if (this.ev.directo) this.ev.directo(m.event, m.payload);
@@ -225,36 +234,23 @@ export class Sync {
     }
   }
 
-  async reclamar(clave, soloYo = false) {
+  async reclamar(clave) {
     if (!this.activo || !this.codigo) return true;
-    const desde = new Date(Date.now() - 10 * 60000).toISOString();
-    const envio = pedir('mensajes', {
+    if (!this.reclamados) this.reclamados = new Map();
+    const t = this.reclamados.get(clave);
+    if (t && Date.now() - t < 10 * 60000) return false;
+    this.emitir('reclamo', { c: clave });
+    pedir('mensajes', {
       method: 'POST',
       headers: { Prefer: 'return=minimal' },
       body: JSON.stringify({ hogar: this.codigo, tipo: 'reclamo', de: this.dispositivo, datos: { c: clave } })
     }).catch(() => {});
-    if (soloYo) return true;
-    const limite = new Promise(res => setTimeout(() => res(true), 1500));
-    return Promise.race([limite, this.comprobarReclamo(envio, clave, desde)]);
-  }
-
-  async comprobarReclamo(envio, clave, desde) {
-    try {
-      await envio;
-      const filas = (await pedir(`mensajes?hogar=eq.${this.codigo}&tipo=in.(reclamo,libera)&datos->>c=eq.${encodeURIComponent(clave)}&creado=gte.${encodeURIComponent(desde)}&order=creado.asc,id.asc&select=de,tipo,creado`)) || [];
-      for (const f of filas) {
-        if (f.tipo !== 'reclamo') continue;
-        const soltado = filas.some(g => g.tipo === 'libera' && g.de === f.de && g.creado > f.creado);
-        if (!soltado) return f.de === this.dispositivo;
-      }
-      return true;
-    } catch (e) {
-      return true;
-    }
+    return true;
   }
 
   liberar(clave) {
     if (!this.activo || !this.codigo) return;
+    this.emitir('libera', { c: clave });
     this.mandar('libera', { c: clave });
   }
 
