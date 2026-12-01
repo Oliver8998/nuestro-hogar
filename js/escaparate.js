@@ -1,7 +1,7 @@
 import { separar } from './choques.js';
 import * as THREE from 'three';
 import { GestorMuebles } from './muebles.js';
-import { GestorMascotas } from './mascotas.js';
+import { GestorMascotas, activa } from './mascotas.js';
 import { SUELOS, PAPELES } from './casa2.js';
 import { periodoSolar } from './sol.js';
 import { crearPersonaje, animarPersonaje, actualizarPersonajes } from './personajes.js';
@@ -488,7 +488,7 @@ export class Escaparate {
     sala.mas = mas;
     const personalidades = ['juguetona', 'carinosa', 'traviesa', 'juguetona'];
     sala.mascotas = [];
-    for (const [i, [esp, x, z]] of s.mascotas.entries()) {
+    for (const [i, [esp, x, z]] of s.mascotas.filter(([esp]) => activa(esp)).entries()) {
       const m = mas.crear({ id: `esc${i}`, especie: esp, nombre: '', x, z, hambre: 90, felicidad: 95, energia: 90, nacida: Date.now() - 10 * 86400000, personalidad: personalidades[i % 4] });
       m.angulo = Math.atan2(4 - x, 4 - z) + (Math.random() - 0.5) * 0.8;
       m.objetivoAngulo = m.angulo;

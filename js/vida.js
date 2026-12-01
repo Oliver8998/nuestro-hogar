@@ -185,7 +185,7 @@ export class Vida {
     p.rotation.y = Math.PI;
     p.scale.setScalar(1.25);
     const exc = crearExclamacion(0.3);
-    exc.position.y = 1.3;
+    exc.position.y = 1.05;
     p.add(exc);
     p.userData.exclamacion = exc;
     this.ctx.escena.add(p);

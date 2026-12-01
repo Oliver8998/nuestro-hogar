@@ -109,7 +109,7 @@ function personajeKenney(id) {
   if (!g) return null;
   const grupo = new THREE.Group();
   const modelo = clonar(g.scene);
-  modelo.scale.setScalar(1.45);
+  modelo.scale.setScalar(1.15);
   modelo.traverse(o => {
     if (o.isMesh) {
       o.castShadow = true;

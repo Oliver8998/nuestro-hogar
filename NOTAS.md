@@ -1062,6 +1062,11 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v172
+- Giro de cabeza 360° (causa real): el PropertyMixer de Three solo vuelve a escribir un hueso si su valor cambia; en poses fijas (sit, lie…) no reescribía neck2 y la rotación de mirar a los lados/mirar a la cámara se acumulaba cada fotograma (medido: −22 rad en 25 s). Ahora se guarda p.cuelloBase tras mixer.update y se restaura antes del siguiente update. Test r136.
+- Personas (Kenney) más pequeñas: escala 1.45 → 1.15 (signo ❗ del visitante a 1.05).
+- Escaparate del menú principal: solo salen las mascotas activas (ahora solo el gato).
+
 ## v171
 - Giro de cabeza raro: el clip de Meshy cat_idle1 hacía girar la cabeza en círculo (yaw ±0,8 y pitch ±0,9 con saltos) y cat_idle2 la movía a tirones. Ya no se usan: idle1→cat_idle 0.8, idle2→cat_sit 0.8, dance→cat_jump, gesture-negative→cat_swat 0.8 (desfases quitados). Medido con r132 (eje frontal de la cabeza por clip).
 - Mirarte: al tocarlo, durante 4 s (6,5 si estaba dormido) gira neck2 para que la cabeza apunte a la cámara real (sube la mirada). p.ejeCab = eje local de la cabeza que apunta al frente, calculado la primera vez con walk/sit/idle0 al 100 %. Peso m.pesoCam suavizado, máximo 1,1 rad.

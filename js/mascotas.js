@@ -1989,7 +1989,10 @@ export class GestorMascotas {
       ponerClip(p, clip);
       const n = p.nodos || {};
       for (const k in n) n[k].obj.quaternion.copy(n[k].q0);
+      const cuelloMix = p.propio && (p.huesos.neck2 || p.huesos.head);
+      if (cuelloMix && p.cuelloBase) cuelloMix.quaternion.copy(p.cuelloBase);
       p.mixer.update(dt);
+      if (cuelloMix) (p.cuelloBase || (p.cuelloBase = new THREE.Quaternion())).copy(cuelloMix.quaternion);
       if (p.propio && p.huesos.head) {
         const bebe = 1 - m.madurez();
         p.huesos.head.scale.copy(p.huesos.head.userData.s0 || (p.huesos.head.userData.s0 = p.huesos.head.scale.clone())).multiplyScalar(1 + bebe * 0.22);
