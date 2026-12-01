@@ -691,9 +691,15 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
 }
 
 
+const turnos = new Map();
+
 async function turnoUnico(clave) {
   if (!sync || !sync.activo) return true;
   const ok = await sync.reclamar(clave);
+  if (ok) {
+    for (const [k, v] of turnos) if (Date.now() - v.t > 60000) turnos.delete(k);
+    turnos.set(clave, { t: Date.now(), perdido: false, deshacer: [] });
+  }
   if (!ok) {
     sonido.error();
     ui.aviso(`💗 ${pareja ? pareja.otro() : 'Tu pareja'} ya se está encargando de eso`, true);
@@ -703,8 +709,39 @@ async function turnoUnico(clave) {
 function soltarTurno(clave) {
   if (sync && sync.activo) sync.liberar(clave);
 }
+function turnoPerdido(clave) {
+  const t = turnos.get(clave);
+  return !!(t && t.perdido);
+}
+
+function alPerderTurno(clave, fn) {
+  const t = turnos.get(clave);
+  if (t) t.deshacer.push(fn);
+}
+
+function perderTurno(clave) {
+  const t = turnos.get(clave);
+  if (!t || t.perdido) return;
+  t.perdido = true;
+  if (minijuegos && minijuegos.resolver) minijuegos.terminar(false);
+  if (juegos && juegos.resolver) juegos.terminar(null);
+  const intro = document.querySelector('#intro-juego .cerrar');
+  if (intro) intro.click();
+  if (ui.tDialogo && ui.tDialogo >= t.t - 200) ui.cerrarDialogoActual();
+  for (const fn of t.deshacer) {
+    try { fn(); } catch (e) {}
+  }
+  t.deshacer = [];
+  refrescarHud();
+  guardar();
+  sonido.error();
+  ui.aviso(`💗 ${pareja ? pareja.otro() : 'Tu pareja'} se te ha adelantado por un pelo`, true);
+}
+
 window.turnoUnico = turnoUnico;
 window.soltarTurno = soltarTurno;
+window.turnoPerdido = turnoPerdido;
+window.alPerderTurno = alPerderTurno;
 
 async function jugarMinijuego(d) {
   const producto = TIPOS_SUCIEDAD[d.tipo].producto;
@@ -717,6 +754,7 @@ async function jugarMinijuego(d) {
   if (!mio) return;
   ui.cerrarInventario();
   const ok = await minijuegos.jugar(d.tipo === 'pis' ? 'barro' : d.tipo);
+  if (turnoPerdido(clave)) return;
   if (!ok) {
     soltarTurno(clave);
     ui.aviso('Lo dejáis para luego');
@@ -739,6 +777,7 @@ async function jugarReparacion(a, obj) {
   ui.cerrarInventario();
   if (tipo) {
     const ok = await minijuegos.jugar(tipo);
+    if (turnoPerdido(clave)) return;
     if (!ok) {
       soltarTurno(clave);
       ui.aviso('Lo dejáis para luego');
@@ -835,6 +874,10 @@ async function abrirPaquete(p) {
   const reformas = todos.filter(it => String(it.id).startsWith('reforma:'));
   const items = todos.filter(it => !reformas.includes(it));
   for (const it of items) inventario.anadir(it.id, it.color ?? null, it.cantidad);
+  alPerderTurno(`paq:${p.id}`, () => {
+    for (const it of items) for (let n = 0; n < (it.cantidad || 1); n++) inventario.quitar(it.id, it.color ?? null);
+    ui.pintarInventario(inventario);
+  });
   for (const it of reformas) {
     const [, cat, id, clave] = it.id.split(':');
     casa2.recibirReforma(cat, id, clave);
@@ -2595,6 +2638,7 @@ function polvoVentana() {
 async function limpiarVentana() {
   if (!(await turnoUnico(`ventanal:${estado.habActual || 0}`))) return;
   const ok = await minijuegos.jugar('ventanal');
+  if (turnoPerdido(`ventanal:${estado.habActual || 0}`)) return;
   if (!ok) {
     soltarTurno(`ventanal:${estado.habActual || 0}`);
     return;
@@ -3066,6 +3110,7 @@ function animarToques(dt) {
 
 sync = new Sync({
   instantanea,
+  turnoPerdido: c => perderTurno(c),
   enviado: d => { baseSync = basePara(d); entregas.marcarVistos(d.pedidos); },
   aplicar: (datos, conflicto) => aplicarRemoto(datos, conflicto),
   mensaje: m => {

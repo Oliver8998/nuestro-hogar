@@ -319,6 +319,7 @@ export class Encargos {
         juegos.modoEncargo = false;
       }
     }
+    if (window.turnoPerdido && window.turnoPerdido(clave)) return;
     if (puntos === null || puntos === undefined) {
       if (window.soltarTurno) window.soltarTurno(clave);
       return;

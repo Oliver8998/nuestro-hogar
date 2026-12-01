@@ -1062,6 +1062,10 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v176
+- Desempate de turnos: `reclamar` emite {c, t, d} y apunta `mios`. Si llega un reclamo de la pareja para una clave que reclamé hace < 6 s, `recibirReclamo` decide: si las horas difieren más de 1,5 s gana la más antigua; si no, gana el dispositivo con id menor. El que pierde recibe `ev.turnoPerdido(c)` → main `perderTurno`: cierra minijuego/juego/intro y el diálogo abierto desde el reclamo, ejecuta los `alPerderTurno` (paquete: quita del inventario lo que añadió; tesoro: quita objeto y 50 monedas) y avisa «se te ha adelantado por un pelo».
+- Cobro único: tras cada minijuego/diálogo con turno se mira `turnoPerdido(clave)` antes de dar nada (limpieza, reparación, ventanal, avería, encargos, visita). Test lógico /tmp/tsync.mjs.
+
 ## v175
 - Turnos instantáneos: `sync.reclamar(clave)` ya no consulta la red. Si por el canal en directo ha llegado un 'reclamo' de la pareja para esa clave (últimos 10 min, sin 'libera') devuelve false al momento; si no, emite el reclamo por broadcast (y lo guarda en mensajes sin esperar) y devuelve true. El primero que toca lo hace. `liberar` también emite 'libera' por broadcast.
 

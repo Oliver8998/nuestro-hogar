@@ -274,8 +274,11 @@ export class Vida {
     this.reclamando = false;
     if (!mio || !this.estado.visita || (this.estado.ultimaVisita || 0) !== claveVisita) return;
     v = this.estado.visita;
+    const claveT = `vis:${claveVisita}`;
+    const perdido = () => window.turnoPerdido && window.turnoPerdido(claveT);
     if (!v.dentro) {
       await this.entrarVisitante();
+      if (perdido()) return;
       if (!this.estado.visita || (this.estado.ultimaVisita || 0) !== claveVisita) return;
       v = this.estado.visita;
       v.dentro = true;
@@ -300,6 +303,7 @@ export class Vida {
       texto: `${info.saludo} ${opinion} ${regalo ? `Os he traído ${regalo.nombre.toLowerCase()}.` : `Tomad, ${monedas} monedas para la casa.`}`,
       botones: [{
         texto: '¡Gracias por venir! 💕', tipo: 'primario', accion: () => {
+          if (perdido()) return;
           if (regalo) {
             this.ctx.inventario.anadir(regalo.id, regalo.colores ? 0 : null);
             this.ctx.ui.pintarInventario(this.ctx.inventario);
@@ -417,6 +421,7 @@ export class Vida {
     const clave = `ave:${a.tipo}:${a.desde || 0}`;
     if (window.turnoUnico && !(await window.turnoUnico(clave))) return;
     const ok = await this.ctx.juegos.jugar(a.tipo === 'gotera' ? 'gotera' : 'luz');
+    if (window.turnoPerdido && window.turnoPerdido(clave)) return;
     if (!ok) { if (window.soltarTurno) window.soltarTurno(clave); return; }
     if (!this.estado.averia) return;
     this.estado.averia = null;

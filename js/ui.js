@@ -1221,6 +1221,7 @@ export class UI {
     }
     const mostrar = () => {
       pendiente.mostrado = true;
+      this.tDialogo = Date.now();
       const actual = this.elDialogo.querySelector('.dialogo-caja');
       if (actual !== caja) actual.replaceWith(caja);
       this.elDialogo.classList.remove('oculto');
@@ -1235,6 +1236,14 @@ export class UI {
       this.esperarLibre();
     } else mostrar();
     return { cerrar, caja };
+  }
+
+  cerrarDialogoActual() {
+    if (!this.elDialogo.classList.contains('abierto')) return;
+    this.elDialogo.classList.remove('abierto');
+    setTimeout(() => {
+      if (!this.elDialogo.classList.contains('abierto')) this.elDialogo.classList.add('oculto');
+    }, 220);
   }
 
   pedirNombre({ imagen, titulo, texto, sugerencias }) {

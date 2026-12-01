@@ -305,6 +305,11 @@ export class Sorpresas {
       inventario.anadir(it.id, it.colores ? 0 : null);
       ui.pintarInventario(inventario);
       this.estado.monedas += 50;
+      if (window.alPerderTurno) window.alPerderTurno(`tes:${m.userData.uid}`, () => {
+        inventario.quitar(it.id, it.colores ? 0 : null);
+        this.estado.monedas = Math.max(0, this.estado.monedas - 50);
+        ui.pintarInventario(inventario);
+      });
       this.ctx.registrar('tesoro');
       this.ctx.recordar('tesoro', '🗺️', `Encontramos un tesoro escondido en ${m.userData.def.nombre.toLowerCase()}`);
       this.ctx.refrescarHud();

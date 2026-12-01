@@ -25,6 +25,7 @@ export class Sync {
   constructor(eventos) {
     this.ev = eventos;
     this.reclamados = new Map();
+    this.mios = new Map();
     this.conf = leerLocal('hogar-sync', null);
     this.dispositivo = localStorage.getItem('hogar-dispositivo');
     if (!this.dispositivo) {
@@ -110,7 +111,7 @@ export class Sync {
           return;
         }
         if (m.event === 'reclamo' && m.payload && m.payload.c) {
-          this.reclamados.set(m.payload.c, Date.now());
+          this.recibirReclamo(m.payload);
           return;
         }
         if (m.event === 'libera' && m.payload && m.payload.c) {
@@ -234,12 +235,28 @@ export class Sync {
     }
   }
 
+  recibirReclamo(p) {
+    const c = p.c;
+    const mio = this.mios.get(c);
+    if (mio && Date.now() - mio.recibido < 6000) {
+      const dif = (p.t || 0) - mio.t;
+      const ganaOtro = Math.abs(dif) > 1500 ? dif < 0 : String(p.d || '') < String(this.dispositivo || '');
+      if (!ganaOtro) return;
+      this.mios.delete(c);
+      this.reclamados.set(c, Date.now());
+      if (this.ev.turnoPerdido) this.ev.turnoPerdido(c);
+      return;
+    }
+    this.reclamados.set(c, Date.now());
+  }
+
   async reclamar(clave) {
     if (!this.activo || !this.codigo) return true;
-    if (!this.reclamados) this.reclamados = new Map();
     const t = this.reclamados.get(clave);
     if (t && Date.now() - t < 10 * 60000) return false;
-    this.emitir('reclamo', { c: clave });
+    const ahora = Date.now();
+    this.mios.set(clave, { t: ahora, recibido: ahora });
+    this.emitir('reclamo', { c: clave, t: ahora, d: this.dispositivo });
     pedir('mensajes', {
       method: 'POST',
       headers: { Prefer: 'return=minimal' },
@@ -250,6 +267,7 @@ export class Sync {
 
   liberar(clave) {
     if (!this.activo || !this.codigo) return;
+    this.mios.delete(clave);
     this.emitir('libera', { c: clave });
     this.mandar('libera', { c: clave });
   }
