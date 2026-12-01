@@ -1062,6 +1062,14 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v182
+- Ascensor: el menú de plantas solo se abre al tocar las puertas, no la cabina, el techo ni la torre de abajo.
+  - `vida.tocable` mira el primer objeto visible que toca el rayo y exige `userData.puertaAsc`.
+  - Las hojas de la puerta lo llevan, y además hay un `toquePuerta` invisible (colorWrite false) que tapa todo el hueco.
+  - `toquePuerta` cuelga de `ascensor` y no de `ascAlto`, así que también funciona con la pared del ascensor oculta al girar la cámara.
+- Toques que «no salían»: en modo `mundo` (ascensor, avisos, visitas…) el dedo puede moverse hasta 16 px sin que se convierta en girar la cámara (antes eran 8 px), y al soltar ya no se exige otra vez el umbral de 8 px.
+- Drones: al abrir un paquete o al llegar uno nuevo, `entregas.recolocar()` reparte los que esperan entre los huecos más centrados, sin cruzarse (se ordenan por lado). El que se queda solo se va a la ventana, al centro. Los que ya se están yendo no vuelven.
+
 ## v181
 - Edificio: máximo 4 plantas (Bajo, 1ª, 2ª y 3ª, que es la del salón y la más alta) + azotea. `TECHO_EDIFICIO = 3`, `ORDEN_PLANTAS = [2, 1, 0]`, `PLANTA_AZOTEA = 4`. `asegurarPlantas` recoloca las plantas antiguas por encima de la 3ª en huecos libres (si no hay, se quedan donde estaban y el edificio crece para ellas). La torre de `edificio.construirTorre` llega hasta la 3ª con el pretil de la azotea encima.
 - Vista «Ver vuestras plantas» rehecha:

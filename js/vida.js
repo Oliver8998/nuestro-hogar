@@ -412,7 +412,7 @@ export class Vida {
       if (rayo.ray.intersectsBox(caja) || rayo.intersectObject(this.visitante, true).length) return () => this.atenderVisita();
     }
     const asc = this.ctx.sala && this.ctx.sala.ascensor;
-    if (asc && asc.visible && this.ctx.abrirAscensor && rayo.intersectObject(asc, true).some(h => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return true; })) return () => this.ctx.abrirAscensor();
+    if (asc && asc.visible && this.ctx.abrirAscensor && (rayo.intersectObject(asc, true).find(h => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return true; }) || { object: { userData: {} } }).object.userData.puertaAsc) return () => this.ctx.abrirAscensor();
     const a = this.estado.averia;
     if (a) {
       for (const o of [this.gotera, this.cuadroLuz]) {

@@ -729,6 +729,12 @@ export function crearSala(escena) {
     vetoPuerta.renderOrder = 5;
     ascAlto.add(vetoPuerta);
     ascensor.userData.veto = vetoPuerta;
+    const toquePuerta = new THREE.Mesh(new THREE.BoxGeometry(0.1, ALTO_HUECO, MEDIO_HUECO * 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+    toquePuerta.position.set(-GROSOR / 2, ALTO_HUECO / 2, 0);
+    toquePuerta.userData.puertaAsc = true;
+    ascensor.add(toquePuerta);
+    for (const h of ascPuertas) h.traverse(o => { o.userData.puertaAsc = true; });
+    ascensor.userData.toquePuerta = toquePuerta;
     ascensor.traverse(o => { o.userData.ascensor = true; });
     ascBajo.traverse(o => o.layers.set(2));
     for (const b of ascBandas) b.traverse(o => o.layers.set(2));

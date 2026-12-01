@@ -334,7 +334,7 @@ export class Controles {
         this.eventos.alAviso('Quita primero lo que tiene encima', true);
       }
     } else if (this.modo === 'mascota' || this.modo === 'paquete' || this.modo === 'espera' || this.modo === 'mundo') {
-      if (lejos) {
+      if (this.modo === 'mundo' ? Math.hypot(e.clientX - p.xIni, e.clientY - p.yIni) > 16 : lejos) {
         this.cancelarEspera();
         this.muebleTocado = null;
         this.modo = 'rotar';
@@ -400,7 +400,7 @@ export class Controles {
       const f = this.mundoTocado;
       this.mundoTocado = null;
       this.modo = 'nada';
-      if (esToque && f) f();
+      if (f) f();
     } else if (this.modo === 'paquete') {
       this.eventos.alAbrirPaquete(this.paqueteTocado);
       this.paqueteTocado = null;

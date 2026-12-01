@@ -210,7 +210,19 @@ export class Entregas {
       d.t = 0;
       d.desde = d.dron.position.clone();
     }
+    this.recolocar();
     return p.items;
+  }
+
+  recolocar() {
+    const ocupados = new Set(this.drones.filter(x => x.fase === 'llegar').map(x => x.slot));
+    const lado = k => [0, 1.4, -1.4, 2.8, -2.8][k % 5] + Math.floor(k / 5) * 0.01;
+    const quietos = this.drones.filter(x => x.fase === 'esperar');
+    const libres = [];
+    for (let k = 0; libres.length < quietos.length; k++) if (!ocupados.has(k)) libres.push(k);
+    quietos.sort((a, b) => lado(a.slot) - lado(b.slot));
+    libres.sort((a, b) => lado(a) - lado(b));
+    quietos.forEach((d, i) => { d.slot = libres[i]; });
   }
 
   empezarReparto(p) {
@@ -257,6 +269,7 @@ export class Entregas {
           d.fase = 'esperar';
           d.t = 0;
           d.p.estado = 'puerta';
+          this.recolocar();
           this.eventos.alLlegar(d.p);
         }
         k++;
