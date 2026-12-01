@@ -1607,14 +1607,15 @@ export class GestorMascotas {
         const vMax = m.e.velocidad * (m.estado === 'correr' ? 1.7 : 1) * (m.paseo !== undefined && m.paseo > 0 && m.estado === 'andar' ? 0.8 : 1) * (m.partes.propio ? (m.ritmo || 1) : 1);
         m.vel = Math.min(vMax, (m.vel || 0) + dt * vMax * 3);
         let tapado = false;
-        if (dist >= 0.03 && m.partes.propio) {
+        if (dist >= 0.03) {
           const rm = this.radioChoque(m);
-          for (const o of this.lista) {
-            if (o === m || o.encima || o.salto || (o.alturaBase || 0) > 0.05) continue;
-            const ox = o.grupo.position.x - pos.x;
-            const oz = o.grupo.position.z - pos.z;
+          const otros = m.partes.propio ? this.lista.filter(o => o !== m && !o.encima && !o.salto && (o.alturaBase || 0) <= 0.05).map(o => ({ p: o.grupo.position, r: this.radioChoque(o) })) : [];
+          for (const ob of this.obstaculos || []) otros.push(ob);
+          for (const o of otros) {
+            const ox = o.p.x - pos.x;
+            const oz = o.p.z - pos.z;
             const d = Math.hypot(ox, oz);
-            if (d < (rm + this.radioChoque(o)) * 1.1 && (ox * dx + oz * dz) / (d * dist + 1e-6) > 0.45) { tapado = o; break; }
+            if (d < (rm + o.r) * 1.1 && (ox * dx + oz * dz) / (d * dist + 1e-6) > 0.45) { tapado = o; break; }
           }
         }
         if (tapado) {
@@ -1626,7 +1627,7 @@ export class GestorMascotas {
           if (m.tTapado > 0.35 && cf && m.rodeo !== claveFin) {
             m.rodeo = claveFin;
             const bloq = this.bloqueadas();
-            const co = celdaDe(tapado.grupo.position.x, tapado.grupo.position.z);
+            const co = celdaDe(tapado.p.x, tapado.p.z);
             const yo = celdaDe(pos.x, pos.z);
             if (!(co[0] === cf[0] && co[1] === cf[1]) && !(co[0] === yo[0] && co[1] === yo[1])) {
               bloq.add(co[0] * NZ + co[1]);

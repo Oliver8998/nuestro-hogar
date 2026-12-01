@@ -4226,3 +4226,14 @@ body:has(> #inicio:not(.fuera)) #dialogo { z-index: 100; }
 .racha-toca { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); white-space: nowrap; font-size: 10px; font-weight: 900; color: #fff; background: #f2803c; border-radius: 8px; padding: 2px 6px; }
 .bv-racha-premio { margin-top: 12px; text-align: center; font-weight: 900; color: #3f8a33; font-size: 16px; animation: asc-entrar .3s; }
 .chat-cab .chat-animo { margin-left: auto; margin-right: 8px; width: 38px; height: 38px; border-radius: 50%; border: none; background: #fff3e3; font-size: 19px; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+
+.noticias { display: flex; flex-direction: column; gap: 8px; }
+.noticias .not-dia { margin: 10px 2px 0; font-size: 0.8rem; text-transform: capitalize; color: #9a7f6a; letter-spacing: 0.02em; }
+.noticia { display: flex; gap: 10px; align-items: flex-start; background: #fffaf2; border-radius: 14px; padding: 10px 12px; box-shadow: 0 1px 0 rgba(120, 80, 50, 0.08); }
+.noticia .not-ico { font-size: 1.5rem; line-height: 1; margin-top: 2px; }
+.noticia small { color: #a08470; font-size: 0.72rem; }
+.noticia p { margin: 3px 0 0; font-size: 0.9rem; line-height: 1.35; color: #4a3428; }
+.noticia.not-oferta { background: linear-gradient(135deg, #fff1d6, #ffe4e1); }
+.noticia.not-nueva { box-shadow: 0 0 0 2px #f2a03c inset; }
+.noticia.not-nueva small::after { content: ' · NUEVA'; color: #e0701c; font-weight: 700; }
+.noticia .not-ir { margin-top: 6px; padding: 5px 12px; font-size: 0.8rem; }

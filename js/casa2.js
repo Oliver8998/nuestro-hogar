@@ -533,6 +533,11 @@ export class Casa2 {
     return (this.actual()[cat] || null) === id;
   }
 
+  precio(it) {
+    const m = this.ctx.multReforma ? this.ctx.multReforma() : 1;
+    return m < 1 ? Math.round(it.precio * m / 5) * 5 : it.precio;
+  }
+
   abrirReformas(cat = 'suelo') {
     const { ui } = this.ctx;
     const fuera = this.ctx.sala.esExterior();
@@ -549,7 +554,7 @@ export class Casa2 {
           const tiene = compras.includes(`${cat}:${it.id}`);
           const puesto = this.enUso(cat, it.id);
           const camino = !tiene && this.ctx.reformaEnCamino && this.ctx.reformaEnCamino(`${cat}:${it.id}`);
-          return `<button class="reforma-item ${puesto ? 'puesto' : ''}" data-id="${it.id}"${camino ? ' data-camino="1"' : ''}>${this.muestra(cat, it)}<b>${it.nombre}</b><small>${puesto ? '✓ Puesto' : tiene ? 'Poner' : camino ? '🛸 En camino' : `🪙 ${it.precio}`}</small></button>`;
+          return `<button class="reforma-item ${puesto ? 'puesto' : ''}" data-id="${it.id}"${camino ? ' data-camino="1"' : ''}>${this.muestra(cat, it)}<b>${it.nombre}</b><small>${puesto ? '✓ Puesto' : tiene ? 'Poner' : camino ? '🛸 En camino' : `🪙 ${this.precio(it)}${this.precio(it) < it.precio ? ' 🏷️' : ''}`}</small></button>`;
         }).join('')}
       </div>`, () => this.ctx.abrirMas());
     const otra = cuerpo.querySelector('.reforma-otra-ventana');
@@ -588,22 +593,23 @@ export class Casa2 {
       return;
     }
     const it = CATS.find(c => c.id === cat).lista.find(x => x.id === id);
-    if (this.estado.monedas < it.precio) {
+    const precio = this.precio(it);
+    if (this.estado.monedas < precio) {
       sonido.error();
-      ui.aviso(`Os faltan ${it.precio - this.estado.monedas} monedas`, true);
+      ui.aviso(`Os faltan ${precio - this.estado.monedas} monedas`, true);
       return;
     }
     ui.dialogo({
       titulo: it.nombre,
       html: `<div class="reforma-previa">${this.muestra(cat, it)}</div>`,
-      texto: `Cuesta 🪙 ${it.precio}. Una vez comprado, podéis ponerlo en todas las habitaciones.`,
+      texto: `Cuesta 🪙 ${precio}. Una vez comprado, podéis ponerlo en todas las habitaciones.`,
       botones: [
         { texto: 'Mejor no', tipo: 'secundario' },
         {
-          texto: `Comprar · 🪙 ${it.precio}`, tipo: 'primario', accion: () => {
-            this.estado.monedas -= it.precio;
+          texto: `Comprar · 🪙 ${precio}`, tipo: 'primario', accion: () => {
+            this.estado.monedas -= precio;
             if (this.ctx.pedirReforma) {
-              this.ctx.pedirReforma(cat, id, it.nombre, it.precio, k);
+              this.ctx.pedirReforma(cat, id, it.nombre, precio, k);
               this.abrirReformas(cat);
               return;
             }

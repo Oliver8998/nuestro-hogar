@@ -697,7 +697,7 @@ export class UI {
     b.disabled = this.girando;
     if (estado.gratis) b.innerHTML = '🎁 ¡Tirada gratis!';
     else if (estado.tickets > 0) b.innerHTML = `Tirar · 🎟️ 1 <small>(tienes ${estado.tickets})</small>`;
-    else b.innerHTML = `Tirar · 🪙 ${COSTE_TIRADA}`;
+    else b.innerHTML = `Tirar · 🪙 ${estado.coste || COSTE_TIRADA}${estado.coste && estado.coste < COSTE_TIRADA ? ' <small>🏷️ oferta</small>' : ''}`;
   }
 
   async tirar() {

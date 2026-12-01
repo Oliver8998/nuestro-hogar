@@ -78,9 +78,14 @@ export async function renovar(hogar, yo) {
   } catch (e) {}
 }
 
-export function programar(hogar, yo, cuando, titulo, texto, tipo, clave) {
+export function programar(hogar, yo, cuando, titulo, texto, tipo, clave, para = null) {
   if (!hogar) return;
-  llamar({ accion: 'programar', hogar, yo, cuando, titulo, texto, tipo, clave }).catch(() => {});
+  llamar({ accion: 'programar', hogar, yo, cuando, titulo, texto, tipo, clave, para }).catch(() => {});
+}
+
+export function cancelar(hogar, yo, clave) {
+  if (!hogar || !clave) return;
+  llamar({ accion: 'cancelar', hogar, yo, clave }).catch(() => {});
 }
 
 export function avisoLocal(titulo, texto) {

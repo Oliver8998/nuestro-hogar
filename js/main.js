@@ -58,6 +58,7 @@ import { separar } from './choques.js';
 import { Edificio } from './edificio.js';
 import { anotarActividad, actividadNueva, marcarActividadVista, textoActividad, mostrarBienvenida, mostrarGuiaTarde } from './bienvenida.js';
 import { Inmobiliaria, INV, NIVEL_INMOBILIARIA } from './inmobiliaria.js';
+import { noticias as listaNoticias, multOferta, ofertaDe, siguienteNoticia } from './noticias.js';
 aplicarTamTexto();
 
 activarTraduccion();
@@ -192,8 +193,8 @@ entregas.puntoEspera = k => {
   n.y = 0;
   n.normalize();
   const lado = new THREE.Vector3(-n.z, 0, n.x);
-  const desp = [0, 0.45, -0.45, 0.9, -0.9][k % 5];
-  return centro.addScaledVector(n, rota ? 0.6 : 0.45).addScaledVector(lado, rota ? desp * 1.6 : desp).setY((rota ? 3.45 : centro.y - 0.05) + Math.floor(k / 5) * 0.5);
+  const desp = [0, 0.9, -0.9, 1.8, -1.8][k % 5];
+  return centro.addScaledVector(n, rota ? 0.7 : 0.6 + Math.floor(k / 5) * 0.35).addScaledVector(lado, desp).setY((rota ? 3.45 : centro.y - 0.05) + Math.floor(k / 5) * 0.85);
 };
 
 const suciedad = new Suciedad(escena, {
@@ -318,6 +319,8 @@ const PLANTA_SALON = 3;
 const TECHO_EDIFICIO = 7;
 const TAM_PLANTA = [[5, 5], [6, 6], [7, 7], [8, 8]];
 const PRECIO_AMPLIAR_PLANTA = [2500, 4500, 7000];
+const precioAmpliar = paso => Math.round(PRECIO_AMPLIAR_PLANTA[paso] * multOferta('ampliar') / 50) * 50;
+const costeTirada = () => Math.round(COSTE_TIRADA * multOferta('ruleta') / 10) * 10;
 const USOS_PLANTA = [
   ['Dormitorio', '🛏️'], ['Cocina', '🍳'], ['Baño', '🛁'], ['Estudio', '💻'], ['Sala de juegos', '🎮'], ['Gimnasio', '🏋️'],
   ['Biblioteca', '📚'], ['Cuarto de invitados', '🛋️'], ['Vestidor', '👗'], ['Taller', '🛠️'], ['Sala de cine', '🎬'], ['Invernadero', '🪴']
@@ -415,6 +418,7 @@ function aplicarTam() {
   ponerMedidas(ancho, fondo);
   sala.redimensionar(ancho, fondo);
   sala.ponerPatio(patio ? patio.tipo : null, E, patio ? patio.fondo : 0);
+  sala.ponerAscensor(!enPiso());
   gestor.ajustarTam(ancho, fondo, E, patio ? patio.fondo : 0);
   camaraIso.ajustar(ancho, fondo, E, patio ? patio.fondo : 0);
   edificio.ponerPlanta(visitando ? PLANTA_SALON : plantaDe(estado.habActual || 0), visitando ? {} : infoPlantas(), animarPlanta, visitando || enPiso() ? {} : mueblesPlantas());
@@ -1610,13 +1614,13 @@ const ui = new UI(miniaturas, {
     setTimeout(() => seleccionarMascota(m), 250);
   },
   alEstadoRuleta() {
-    return { gratis: estado.gratis, tickets: estado.tickets };
+    return { gratis: estado.gratis, tickets: estado.tickets, coste: costeTirada() };
   },
   alGirar() {
     if (estado.gratis) estado.gratis = false;
     else if (estado.tickets > 0) estado.tickets--;
-    else if (estado.monedas >= COSTE_TIRADA) {
-      estado.monedas -= COSTE_TIRADA;
+    else if (estado.monedas >= costeTirada()) {
+      estado.monedas -= costeTirada();
       pista('🎰', 'Ruleta');
     }
     else {
@@ -2021,7 +2025,7 @@ function efectoAscensor(flecha, texto) {
 }
 
 function precioPlanta() {
-  return Math.round((5000 * Math.pow(1.5, estado.comprasPlantas || 0)) / 50) * 50;
+  return Math.round((3000 * Math.pow(1.5, estado.comprasPlantas || 0) * multOferta('planta')) / 50) * 50;
 }
 
 function comprarPlanta(n) {
@@ -2091,7 +2095,7 @@ function ampliarPlanta(i) {
   if (!estado.tamPlantas) estado.tamPlantas = {};
   const paso = estado.tamPlantas[nombre] ?? 1;
   if (paso >= TAM_PLANTA.length - 1) return;
-  const precio = PRECIO_AMPLIAR_PLANTA[paso];
+  const precio = precioAmpliar(paso);
   const [a, f] = TAM_PLANTA[paso + 1];
   ui.dialogo({
     titulo: `📐 Ampliar ${nombre}`,
@@ -2152,7 +2156,7 @@ function abrirHabitaciones() {
     <p class="gen-intro">Cada planta del edificio es una habitación. Tocad una para ir, o comprad las que están a la venta.</p>
     <div class="ascensor">${filas.join('')}</div>
     ${extra.length ? `<h4 class="gen-sub">Otros sitios</h4><div class="asc-extras">${extra.join('')}</div>` : ''}
-    ${ampliable ? `<button class="boton secundario asc-ampliar">📐 Ampliar ${nombreAct} · 🪙 ${PRECIO_AMPLIAR_PLANTA[paso]}</button>` : ''}
+    ${ampliable ? `<button class="boton secundario asc-ampliar">📐 Ampliar ${nombreAct} · 🪙 ${precioAmpliar(paso)}</button>` : ''}
     ${renombrable ? `<button class="boton secundario asc-nombre">✏️ Ponerle nombre a «${nombreAct}»</button>` : ''}`);
   const caja = document.getElementById('gen-cuerpo') || document;
   caja.querySelectorAll('.asc-planta.mia, .asc-extra').forEach(b => b.addEventListener('click', () => {
@@ -2698,6 +2702,7 @@ function evitarChoques(dt) {
   if (robot && robot.malla.visible) cuerpos.push({ p: robot.malla.position, r: 0.18, peso: 3, fijo: robot.estado === 'limpiar', y: 0 });
   if (suciedad.visita) cuerpos.push({ p: suciedad.visita.malla.position, r: 0.24, fijo: true, y: 0 });
   if (vida.visitante) cuerpos.push({ p: vida.visitante.position, r: 0.28, fijo: true, y: 0 });
+  mascotas.obstaculos = cuerpos.filter(c => c.fijo || c.peso === 3).map(c => ({ p: c.p, r: c.r }));
   if (cuerpos.length < 2) return;
   tLibreChoque -= dt;
   if (!libreChoque || tLibreChoque <= 0) {
@@ -3397,7 +3402,7 @@ window.extrasMenu = () => {
   const h = estado.historia || 0;
   const tieneCocina = gestor.muebles.some(m => m.userData.def.id === 'cocina') || (estado.habs || []).some(x => (x.muebles || []).some(d => d.id === 'cocina'));
   return [
-    { id: 'ruleta', icono: ICONO_RULETA, texto: 'Ruleta', sub: ui.ruletaGratis ? '¡Tenéis una tirada gratis hoy!' : estado.tickets > 0 ? `Tenéis ${estado.tickets} ticket${estado.tickets > 1 ? 's' : ''} para tirar` : `Tirad por 🪙 ${COSTE_TIRADA} y probad suerte`, insignia: ui.ruletaGratis || estado.tickets > 0 ? '!' : null, accion: () => { ui.cerrarHojas(); setTimeout(() => ui.abrirRuleta(), 200); } },
+    { id: 'ruleta', icono: ICONO_RULETA, texto: 'Ruleta', sub: ui.ruletaGratis ? '¡Tenéis una tirada gratis hoy!' : estado.tickets > 0 ? `Tenéis ${estado.tickets} ticket${estado.tickets > 1 ? 's' : ''} para tirar` : `Tirad por 🪙 ${costeTirada()} y probad suerte`, insignia: ui.ruletaGratis || estado.tickets > 0 ? '!' : null, accion: () => { ui.cerrarHojas(); setTimeout(() => ui.abrirRuleta(), 200); } },
     { id: 'mascotas', icono: '🐾', texto: 'Vuestras mascotas', sub: mascotas.lista.length ? `${mascotas.lista.length} en casa · cómo están` : 'Adoptad una en el mostrador de Pilar', accion: () => ui.abrirRefugio() },
     { id: 'objetivos', icono: '🏆', texto: 'Objetivos', sub: 'Sueños, logros y colecciones', accion: abrirObjetivos },
     { id: 'casas', icono: '🏗️', texto: 'Obras', sub: subObras(), accion: () => abrirObras(() => mas.abrir()) },
@@ -3413,6 +3418,9 @@ window.extrasMenu = () => {
 const vida = new Vida({
   estado, ui, sonido, gestor, mascotas, miniaturas, escena, ambiente, inventario, juegos, sala,
   abrirTelefono: () => abrirTelefono(),
+  abrirAscensor: () => { sonido.tocar(); abrirHabitaciones(); },
+  programarRecordatorios: () => programarRecordatorios(),
+  avisarPareja: (t, x) => window.avisarPareja && window.avisarPareja(t, x),
   pantalla: v => pantalla(v),
   particula: (emoji, m, n) => mascotas.eventos.particula(emoji, m, n),
   guardar: () => guardar(),
@@ -3585,6 +3593,7 @@ mas.ctx.paredObjs = paredObjs;
 casa2 = new Casa2({
   estado, ui, sonido, sala, gestor, juegos, inventario, miniaturas, escena, ambiente, mascotas,
   nivelCasa,
+  multReforma: () => multOferta('reforma'),
   nombreHabitacion: () => nombreHab(estado.habActual || 0),
   aplicarEstilo: () => aplicarEstiloCasa(),
   pedirReforma: (...a) => pedirReforma(...a),
@@ -3857,6 +3866,8 @@ function pintarChipsVida() {
   const URGENTES = ['visita', 'averia', 'nieve', 'gato', 'tesoro'];
   const urgentes = chips.filter(c => URGENTES.includes(c.id));
   mensajesTelefono = chips.filter(c => !URGENTES.includes(c.id) && c.id !== 'animo');
+  const nuevas = noticiasNuevas();
+  if (nuevas.length) mensajesTelefono.unshift({ id: 'noticias', titulo: `📰 Noticias${nuevas.length > 1 ? ` (${nuevas.length} nuevas)` : ''}`, texto: `${nuevas[0].icono} ${nuevas[0].titulo === '¿Sabíais que…?' || nuevas[0].titulo === 'Noticias del barrio' ? nuevas[0].texto : nuevas[0].titulo}`, accion: () => abrirNoticias() });
   const vistos = vistosTelefono();
   telefono.marcar(mensajesTelefono.some(c => !vistos.includes(firmaMensaje(c))));
   if (telefonoAbierto) pintarTelefono();
@@ -3913,6 +3924,7 @@ function abrirTelefono() {
     titulo: '☎️ Teléfono',
     html: '<div class="tel-lista"></div>',
     botones: [
+      { texto: '📰 Noticias', tipo: 'secundario', accion: () => { telefonoAbierto = null; setTimeout(() => abrirNoticias(), 250); } },
       { texto: '📬 Cartas anteriores', tipo: 'secundario', accion: () => { telefonoAbierto = null; setTimeout(() => vida.abrirCorreo(), 250); } },
       { texto: 'Colgar', tipo: 'secundario', accion: () => { telefonoAbierto = null; } }
     ]
@@ -3923,6 +3935,125 @@ function abrirTelefono() {
   try { localStorage.setItem('hogar-tel-vistos', JSON.stringify(mensajesTelefono.map(firmaMensaje))); } catch {}
   telefono.marcar(false);
 }
+
+function noticiasVistas() {
+  try { return Number(localStorage.getItem('hogar-noticias-vistas')) || 0; } catch { return 0; }
+}
+
+function noticiasNuevas() {
+  if (!estado.bienvenida) return [];
+  let vistas = noticiasVistas();
+  if (!vistas) {
+    vistas = Date.now() - 6 * 3600000;
+    try { localStorage.setItem('hogar-noticias-vistas', String(vistas)); } catch {}
+  }
+  return listaNoticias().filter(n => n.t > vistas);
+}
+
+function irNoticia(ir) {
+  if (ir === 'plantas') abrirHabitaciones();
+  else if (ir === 'reforma') casa2.abrirReformas();
+  else if (ir === 'ruleta') ui.abrirRuleta();
+  else if (ir === 'tienda') ui.abrirTienda('mostrador');
+}
+
+function abrirNoticias() {
+  sonido.tocar();
+  const vistas = noticiasVistas();
+  const lista = listaNoticias(Date.now(), 4);
+  try { localStorage.setItem('hogar-noticias-vistas', String(Date.now())); } catch {}
+  const dia = t => {
+    const d = new Date(t);
+    const hoy = new Date();
+    const ayer = new Date(Date.now() - 86400000);
+    if (d.toDateString() === hoy.toDateString()) return 'Hoy';
+    if (d.toDateString() === ayer.toDateString()) return 'Ayer';
+    return d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' });
+  };
+  let ultimo = '';
+  const html = lista.map((n, k) => {
+    const cab = dia(n.t);
+    const sep = cab !== ultimo ? `<h4 class="not-dia">${cab}</h4>` : '';
+    ultimo = cab;
+    const hora = new Date(n.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    const hoyOferta = n.tipo === 'oferta' && cab === 'Hoy';
+    return `${sep}<div class="noticia not-${n.tipo}${n.t > vistas ? ' not-nueva' : ''}"><span class="not-ico">${n.icono}</span><div><small>${n.tipo === 'oferta' ? (hoyOferta ? '🏷️ Oferta de hoy' : '🏷️ Oferta (ya pasó)') : n.titulo} · ${hora}</small><p>${n.tipo === 'oferta' ? `<b>${(t => t.charAt(0).toUpperCase() + t.slice(1))(n.titulo.replace(/^Oferta de hoy: /, ''))}</b><br>` : ''}${n.texto}</p>${n.ir && (n.tipo !== 'oferta' || hoyOferta) ? `<button class="boton secundario not-ir" data-k="${k}">${n.boton || 'Ver'}</button>` : ''}</div></div>`;
+  }).join('');
+  const cuerpo = ui.abrirGen('📰 Noticias', `<div class="noticias">${html || '<p class="vacio">Todavía no hay noticias.</p>'}</div>`, () => { ui.cerrarHojas(); setTimeout(() => abrirTelefono(), 200); });
+  cuerpo.querySelectorAll('.not-ir').forEach(b => b.addEventListener('click', () => {
+    const n = lista[Number(b.dataset.k)];
+    sonido.tocar();
+    ui.cerrarHojas();
+    setTimeout(() => irNoticia(n.ir), 220);
+  }));
+  pintarChipsVida();
+}
+
+window.abrirNoticias = () => abrirNoticias();
+let ultimaNoticiaAvisada = 0;
+setInterval(() => {
+  if (!estado.bienvenida || document.hidden) return;
+  const nuevas = noticiasNuevas();
+  const n = nuevas[0];
+  if (!n || n.t <= ultimaNoticiaAvisada) return;
+  if (!ultimaNoticiaAvisada) { ultimaNoticiaAvisada = n.t; pintarChipsVida(); return; }
+  ultimaNoticiaAvisada = n.t;
+  pintarChipsVida();
+  if (!dialogoAbierto()) ui.avisoSuave(`☎️ ${n.tipo === 'oferta' ? n.titulo : n.tipo === 'truco' ? '¿Sabíais que…? Mirad el teléfono' : 'Noticias del barrio en el teléfono'}`);
+}, 30000);
+
+function programarRecordatorios() {
+  if (!sync || !sync.activo || !sync.codigo || !estado.bienvenida) return;
+  const ahora = Date.now();
+  const P = (clave, cuando, titulo, texto, tipo, para = null) => {
+    if (cuando && cuando > ahora + 60000) avisos.programar(sync.codigo, sync.yo, cuando, titulo, texto, tipo, clave, para);
+    else avisos.cancelar(sync.codigo, sync.yo, clave);
+  };
+  const v = estado.visita;
+  const nombreV = v && vida.nombreVisitante ? vida.nombreVisitante(v.quien) : '';
+  P('r-visita', v && v.hasta ? v.hasta - 150000 : 0, `⏳ ${nombreV || 'Vuestra visita'} se va a cansar`, 'Lleva un rato esperando en el ascensor. ¡Abridle antes de que se vaya!', 'visita');
+  let hambre = 0;
+  let quien = '';
+  for (const m of mascotas.lista) {
+    const t = ahora + Math.max(0, (m.hambre - 22) / 4) * 3600000;
+    if (m.hambre > 22 && (!hambre || t < hambre)) { hambre = t; quien = m.nombre; }
+  }
+  P('r-hambre', hambre, `🍖 ${quien} tiene hambre`, `${quien} os está mirando con cara de pena junto al cuenco. ¡Ponedle de comer!`, 'hambre');
+  let fav = 0;
+  let favQuien = '';
+  for (const e of (encargos && encargos.datos().activos) || []) {
+    const t = e.fin - 3 * 3600000;
+    if (e.fin > ahora && (!fav || t < fav)) { fav = t; favQuien = (CLIENTES[e.quien] && CLIENTES[e.quien].nombre) || 'Alguien'; }
+  }
+  P('r-favor', fav, `📞 ${favQuien} sigue esperando`, 'Os pidió un favor y aún no lo habéis hecho. Si tardáis mucho, lo dejará estar.', 'favor');
+  let sed = 0;
+  for (const m of gestor.muebles) {
+    const d = m.userData.datos;
+    if (d && typeof d.agua === 'number' && d.agua > 0) {
+      const t = d.agua + 20 * 3600000;
+      if (!sed || t < sed) sed = t;
+    }
+  }
+  if (sed) {
+    const h = new Date(sed);
+    if (h.getHours() < 9) h.setHours(10, 0, 0, 0);
+    else if (h.getHours() >= 22) { h.setDate(h.getDate() + 1); h.setHours(10, 0, 0, 0); }
+    sed = h.getTime();
+  }
+  P('r-plantas', sed, '🌱 Las plantas tienen sed', 'Hace casi un día que nadie las riega. ¡Coged la regadera!', 'plantas');
+  const manana = new Date(ahora + 86400000);
+  const o = ofertaDe(manana);
+  manana.setHours(10, 30 + (sync.yo ? 3 : 0), 0, 0);
+  P('r-oferta', manana.getTime(), `${o.icono} ${o.titulo}`, o.texto, 'oferta');
+  const racha = new Date(ahora + 86400000);
+  racha.setHours(20, 45, 0, 0);
+  const rp = estado.rachaPareja && estado.rachaPareja.n > 1 ? estado.rachaPareja.n : 0;
+  P(`r-racha-${sync.yo}`, racha.getTime(), rp ? `🔥 ¡No perdáis la racha de ${rp} días!` : '🏡 Vuestra casa os echa de menos', rp ? 'Entrad hoy los dos para que siga subiendo. Hay premio esperando.' : 'Pasad a ver cómo está todo: hay tirada gratis en la ruleta y noticias en el teléfono.', 'racha', sync.yo);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) programarRecordatorios();
+});
 
 function ordenarHud() {
   refrescarTrabajar();
