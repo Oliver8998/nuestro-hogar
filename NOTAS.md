@@ -1062,6 +1062,9 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v184
+- La «Cocina con horno» (`cocina`) tiene fregadero, así que ahora cuenta como fuente de agua para llenar la regadera (`FUENTES_AGUA`).
+
 ## v183
 - **Toques que no hacían nada (ascensor, plantas, etc.) en el móvil:** la acción se lanzaba en `pointerup` y abría una hoja; justo después el navegador táctil mandaba el `click` sintético, que caía sobre el fondo de la hoja (`ui.elFondo`) y la cerraba al momento. Ahora `controles` se traga el siguiente `click` (450 ms) que no vaya al canvas tras un toque en modo espera/mundo/paquete/mascota/etc. Comprobado con un toque táctil emulado: antes fallaba siempre, ahora abre siempre.
 - Gotas de sed de las plantas: el sprite cuelga de la escena, no del mueble, así que `tocarIcono` no encontraba la planta. Ahora usa `sprite.userData.mueble`.

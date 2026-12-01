@@ -2940,7 +2940,7 @@ function ganar(n, m = null, emoji = '🪙', exacto = false, texto = null) {
   guardar();
 }
 
-const FUENTES_AGUA = ['encimera', 'isla', 'banera', 'lavabo', 'inodoro', 'jacuzzi', 'piscina', 'piscina-hinchable', 'fuente'];
+const FUENTES_AGUA = ['cocina', 'encimera', 'isla', 'banera', 'lavabo', 'inodoro', 'jacuzzi', 'piscina', 'piscina-hinchable', 'fuente'];
 
 function tieneRegadera() {
   return inventario.cantidad('regadera-mano') > 0;
