@@ -461,6 +461,7 @@ export class ObjetosPared {
     this.sel.orig = { pared: r.pared, x: r.x, y: r.y };
     this.sel.off = p && p.pared === r.pared ? { x: r.x - p.x, y: r.y - p.y } : { x: 0, y: 0 };
     this.sel.movido = false;
+    this.sel.malo = false;
     this.arrastrando = true;
     return true;
   }
@@ -474,15 +475,23 @@ export class ObjetosPared {
     const off = p.pared === s.orig.pared ? s.off : { x: 0, y: 0 };
     const prueba = { ...r, pared: p.pared, x: p.x + off.x, y: p.y + off.y };
     let ok;
+    let rect;
     if (s.tipo === 'cuadro') {
       const cs = this.ctx.cuadros();
       cs.ajustar(prueba);
       const [w, h] = cs.medidas(prueba);
-      ok = !this.choca({ x: prueba.x, y: prueba.y, w: w + 0.1, h: h + 0.1 }, prueba.pared, r.id, true);
+      rect = { x: prueba.x, y: prueba.y, w: w + 0.1, h: h + 0.1 };
+      ok = !this.choca(rect, prueba.pared, r.id, true);
     } else {
       this.ajustar(prueba);
       const [w, h] = this.medidas(prueba);
-      ok = !this.choca({ x: prueba.x, y: prueba.y, w, h }, prueba.pared, r.id);
+      rect = { x: prueba.x, y: prueba.y, w, h };
+      ok = !this.choca(rect, prueba.pared, r.id);
+    }
+    s.malo = !ok;
+    if (!ok) {
+      const zp = this.ctx.sala.zonaPuerta && this.ctx.sala.zonaPuerta();
+      s.enPuerta = !!(zp && zp.pared === prueba.pared && Math.abs(rect.x - zp.x) < (rect.w + zp.w) / 2 + 0.03 && Math.abs(rect.y - zp.y) < (rect.h + zp.h) / 2 + 0.03);
     }
     if (ok && (r.pared !== prueba.pared || Math.abs(r.x - prueba.x) > 0.001 || Math.abs(r.y - prueba.y) > 0.001)) {
       Object.assign(r, { pared: prueba.pared, x: +prueba.x.toFixed(3), y: +prueba.y.toFixed(3) });
@@ -515,6 +524,19 @@ export class ObjetosPared {
     const s = this.sel;
     if (!s || !this.arrastrando) return;
     this.arrastrando = false;
+    if (s.malo) {
+      s.malo = false;
+      const volver = s.movido;
+      s.movido = false;
+      if (volver) {
+        Object.assign(s.ref, s.orig);
+        this.mover3D();
+      }
+      this.resaltar('sel');
+      this.ctx.sonido.error && this.ctx.sonido.error();
+      this.ctx.ui.aviso(s.enPuerta ? '🛗 En la puerta del ascensor no se puede poner nada' : 'Ahí no cabe, vuelve a su sitio', true);
+      return;
+    }
     if (this.modoResalte !== 'sel') this.resaltar('sel');
     if (!s.movido) return;
     s.movido = false;

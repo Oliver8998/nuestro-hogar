@@ -1062,6 +1062,10 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v180
+- Arrastre de cosas de pared (teléfono, ventanas, cartel, cuadros): antes se quedaban en la última posición válida («se ponía al lado»). Ahora `arrastrar()` apunta `sel.malo` (y `sel.enPuerta` si choca con `sala.zonaPuerta()`), y si sueltas en un sitio no válido `soltar()` lo devuelve a `sel.orig` con aviso («🛗 En la puerta del ascensor…» o «Ahí no cabe, vuelve a su sitio»).
+- Revisado: los muebles del suelo ya volvían a su sitio (`gestor.soltar` recoloca en `x0/z0` si `tmp` no es válido) y lo nuevo del inventario vuelve al inventario.
+
 ## v179
 - Ascensor: la puerta y el suelo justo delante (2×2 casillas, `gestor.ponerVetadas` desde `vetarAscensor()` en main) están vetados. `apoyo()` devuelve `vetado:true` y el aviso es «🛗 Delante del ascensor no se puede poner nada».
 - En modo mover/colocar (rejilla visible, arrastrando un objeto de pared o colocando un cuadro), la zona vetada del suelo y la puerta (`sala.marcarPuerta`) se pintan con rayas rojas (`texturaVeto()`).
