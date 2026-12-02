@@ -187,10 +187,11 @@ export class PisosVecinos {
           caja(cx - VW / 2, cx + VW / 2, 0, SILL, matFachada);
           caja(cx - VW / 2, cx + VW / 2, TOPE, ALTO, matFachada);
           cursor = cx + VW / 2;
-          caja(cx - VW / 2 - 0.06, cx - VW / 2, SILL, TOPE, matMarco, GROSOR + 0.04);
-          caja(cx + VW / 2, cx + VW / 2 + 0.06, SILL, TOPE, matMarco, GROSOR + 0.04);
-          caja(cx - VW / 2 - 0.06, cx + VW / 2 + 0.06, TOPE, TOPE + 0.06, matMarco, GROSOR + 0.04);
-          if (!v.balcon) caja(cx - VW / 2 - 0.1, cx + VW / 2 + 0.1, SILL - 0.06, SILL, matMarco, GROSOR + 0.14, 0.04);
+          caja(cx - VW / 2 - 0.06, cx - VW / 2 + 0.03, SILL - 0.01, TOPE + 0.01, matMarco, GROSOR + 0.04);
+          caja(cx + VW / 2 - 0.03, cx + VW / 2 + 0.06, SILL - 0.01, TOPE + 0.01, matMarco, GROSOR + 0.04);
+          caja(cx - VW / 2 - 0.062, cx + VW / 2 + 0.062, TOPE - 0.03, TOPE + 0.06, matMarco, GROSOR + 0.042);
+          if (!v.balcon) caja(cx - VW / 2 - 0.1, cx + VW / 2 + 0.1, SILL - 0.06, SILL + 0.02, matMarco, GROSOR + 0.14, 0.04);
+          else caja(cx - VW / 2 - 0.062, cx + VW / 2 + 0.062, SILL - 0.01, SILL + 0.02, matMarco, GROSOR + 0.046);
           if (VW > 0.8) caja(cx - 0.02, cx + 0.02, SILL, TOPE, matMarco, 0.04, 0.02);
           if (v.peq) caja(cx - VW / 2, cx + VW / 2, (SILL + TOPE) / 2 - 0.02, (SILL + TOPE) / 2 + 0.02, matMarco, 0.04, 0.02);
           caja(cx - VW / 2, cx + VW / 2, SILL, TOPE, matCristal, 0.01, 0.03);

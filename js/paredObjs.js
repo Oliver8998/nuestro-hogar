@@ -1,3 +1,4 @@
+import { COLORES_TELEFONO } from './telefono.js';
 import * as THREE from 'three';
 import { MASCARA_VENTANA } from './ambiente.js';
 
@@ -135,6 +136,7 @@ export class ObjetosPared {
       if (!o.principal && sala.enHueco && sala.enHueco(o.pared, o.x)) continue;
       if (o.tipo === 'telefono') {
         telefono.fijar(o.pared, o.x, o.y);
+        if (telefono.color !== (o.color || 'negro')) telefono.ponerColor(o.color || 'negro');
         continue;
       }
       if (o.tipo === 'cartel') {
@@ -575,7 +577,22 @@ export class ObjetosPared {
       return [{ icono: '✏️', texto: 'Cambiar texto', accion: () => { this.deseleccionar(); this.ctx.refrescarMenu && this.ctx.refrescarMenu(); this.ctx.abrirAjustes && this.ctx.abrirAjustes(); } }];
     }
     if (r.tipo === 'telefono') {
-      return [{ icono: '☎️', texto: 'Mensajes', accion: () => { this.ctx.telefono.descolgado = 1.4; this.ctx.abrirTelefono(); } }];
+      const actual = COLORES_TELEFONO.find(c => c.id === (r.color || 'negro')) || COLORES_TELEFONO[0];
+      return [
+        { icono: '☎️', texto: 'Mensajes', accion: () => { this.ctx.telefono.descolgado = 1.4; this.ctx.abrirTelefono(); } },
+        {
+          icono: '🎨', texto: actual.nombre, accion: () => {
+            const i = COLORES_TELEFONO.indexOf(actual);
+            const sig = COLORES_TELEFONO[(i + 1) % COLORES_TELEFONO.length];
+            r.color = sig.id;
+            this.ctx.telefono.ponerColor(sig.id);
+            sonido.tic();
+            this.ctx.guardar();
+            if (this.ctx.marcarEdicion) this.ctx.marcarEdicion();
+            this.tras();
+          }
+        }
+      ];
     }
     const op = [];
     if (r.principal && this.ctx.polvoVentana && this.ctx.polvoVentana() > 0.2) op.push({ icono: '🧽', texto: 'Limpiar', accion: () => { this.ctx.limpiarVentana(); this.tras(); } });

@@ -34,79 +34,123 @@ export function crearExclamacion(tam = 0.34) {
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, ...extra });
 
+export const COLORES_TELEFONO = [
+  { id: 'negro', nombre: 'Negro', c: 0x26272b },
+  { id: 'rojo', nombre: 'Rojo', c: 0xc83f3a },
+  { id: 'crema', nombre: 'Crema', c: 0xefe3c8 },
+  { id: 'menta', nombre: 'Menta', c: 0x8fd1b4 },
+  { id: 'azul', nombre: 'Azul', c: 0x4f78b8 },
+  { id: 'rosa', nombre: 'Rosa', c: 0xf0a3b8 },
+  { id: 'mostaza', nombre: 'Mostaza', c: 0xe0b23c }
+];
+
 function modeloTelefono() {
   const raiz = new THREE.Group();
-  const carcasa = mat(0xe8766b, { roughness: 0.35 });
-  const carcasaOsc = mat(0xc85a52, { roughness: 0.4 });
-  const crema = mat(0xfaf1e2, { roughness: 0.45 });
-  const oscuro = mat(0x34282a, { roughness: 0.55 });
-  const pantalla = mat(0x9fe0c4, { roughness: 0.3, emissive: 0x4fbf94, emissiveIntensity: 0.35 });
-  const metal = mat(0xe3cf98, { roughness: 0.3, metalness: 0.6 });
-
-  const placa = new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.46, 0.022, 3, 0.03), crema);
-  placa.position.set(0, 0, 0.011);
-  raiz.add(placa);
+  const carcasa = mat(0x26272b, { roughness: 0.22, metalness: 0.05 });
+  const cromo = mat(0xdadfe4, { roughness: 0.18, metalness: 0.85 });
+  const oscuro = mat(0x121316, { roughness: 0.5 });
+  const papel = mat(0xf6f2ea, { roughness: 0.6 });
+  const metal = mat(0xb9c0c7, { roughness: 0.3, metalness: 0.7 });
 
   const cuerpo = new THREE.Group();
-  cuerpo.position.set(0, 0, 0.022);
   raiz.add(cuerpo);
-  const caja = new THREE.Mesh(new RoundedBoxGeometry(0.17, 0.4, 0.06, 4, 0.03), carcasa);
-  caja.position.z = 0.03;
-  caja.castShadow = true;
-  cuerpo.add(caja);
-  const pant = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.035, 0.006, 2, 0.006), pantalla);
-  pant.position.set(0, 0.165, 0.062);
-  cuerpo.add(pant);
-  const campanilla = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 8), metal);
-  campanilla.position.set(0.055, 0.165, 0.062);
-  cuerpo.add(campanilla);
-  const cuna = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.3, 0.012, 3, 0.02), carcasaOsc);
-  cuna.position.set(0, -0.035, 0.062);
-  cuerpo.add(cuna);
-  const apoyo = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.025, 0.05, 2, 0.01), carcasaOsc);
-  apoyo.position.set(0, -0.19, 0.08);
-  cuerpo.add(apoyo);
-  const gancho = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.018, 0.04, 2, 0.007), carcasaOsc);
-  gancho.position.set(0, 0.115, 0.08);
-  cuerpo.add(gancho);
+  const base = new THREE.Mesh(new RoundedBoxGeometry(0.17, 0.27, 0.11, 4, 0.035), carcasa);
+  base.position.set(0, -0.03, 0.055);
+  base.castShadow = true;
+  cuerpo.add(base);
+  const frente = new THREE.Mesh(new RoundedBoxGeometry(0.15, 0.12, 0.05, 3, 0.03), carcasa);
+  frente.position.set(0, 0.075, 0.095);
+  frente.rotation.x = -0.35;
+  cuerpo.add(frente);
+  for (const sx of [-1, 1]) {
+    const horquilla = new THREE.Mesh(new RoundedBoxGeometry(0.028, 0.05, 0.05, 2, 0.01), carcasa);
+    horquilla.position.set(sx * 0.07, 0.115, 0.075);
+    cuerpo.add(horquilla);
+  }
+  const ranura = new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.012, 0.03, 2, 0.005), oscuro);
+  ranura.position.set(0, 0.11, 0.1);
+  cuerpo.add(ranura);
+
+  const dial = new THREE.Group();
+  dial.position.set(0, -0.06, 0.112);
+  cuerpo.add(dial);
+  const aro = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.006, 40), cromo);
+  aro.rotation.x = Math.PI / 2;
+  dial.add(aro);
+  const disco = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.008, 40), carcasa);
+  disco.rotation.x = Math.PI / 2;
+  disco.position.z = 0.003;
+  dial.add(disco);
+  const agujero = new THREE.CylinderGeometry(0.0095, 0.0095, 0.01, 16);
+  for (let k = 0; k < 10; k++) {
+    const a = Math.PI * 0.62 + k * (Math.PI * 1.55 / 9);
+    const h = new THREE.Mesh(agujero, papel);
+    h.rotation.x = Math.PI / 2;
+    h.position.set(Math.cos(a) * 0.041, Math.sin(a) * 0.041, 0.004);
+    dial.add(h);
+    const borde = new THREE.Mesh(new THREE.TorusGeometry(0.0105, 0.0016, 6, 16), cromo);
+    borde.position.set(Math.cos(a) * 0.041, Math.sin(a) * 0.041, 0.0085);
+    dial.add(borde);
+  }
+  const centro = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.006, 28), metal);
+  centro.rotation.x = Math.PI / 2;
+  centro.position.z = 0.008;
+  dial.add(centro);
+  const etiqueta = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.002, 24), papel);
+  etiqueta.rotation.x = Math.PI / 2;
+  etiqueta.position.z = 0.012;
+  dial.add(etiqueta);
+  const tope = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.02, 0.008), cromo);
+  tope.position.set(0.045, -0.035, 0.01);
+  tope.rotation.z = 0.7;
+  dial.add(tope);
 
   const auricular = new THREE.Group();
-  auricular.position.set(0, -0.035, 0.09);
+  auricular.position.set(0, 0.155, 0.08);
   cuerpo.add(auricular);
-  const mango = new THREE.Mesh(new RoundedBoxGeometry(0.085, 0.3, 0.04, 4, 0.02), carcasa);
+  const mango = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.034, 0.042, 4, 0.016), carcasa);
   mango.castShadow = true;
   auricular.add(mango);
-  for (const y of [0.115, -0.115]) {
-    const rejilla = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.004, 16), oscuro);
-    rejilla.rotation.x = Math.PI / 2;
-    rejilla.position.set(0, y, 0.021);
+  for (const sx of [-1, 1]) {
+    const cuello = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.045, 0.044, 3, 0.016), carcasa);
+    cuello.position.set(sx * 0.105, -0.018, 0);
+    cuello.rotation.z = sx * 0.35;
+    auricular.add(cuello);
+    const copa = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.04, 24), carcasa);
+    copa.position.set(sx * 0.122, -0.042, 0);
+    copa.castShadow = true;
+    auricular.add(copa);
+    const rejilla = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.004, 18), oscuro);
+    rejilla.position.set(sx * 0.122, -0.063, 0);
     auricular.add(rejilla);
-  }
-  const panel = new THREE.Mesh(new RoundedBoxGeometry(0.07, 0.15, 0.004, 2, 0.01), crema);
-  panel.position.set(0, 0, 0.021);
-  auricular.add(panel);
-  const tecla = new RoundedBoxGeometry(0.018, 0.016, 0.006, 2, 0.004);
-  for (let f = 0; f < 4; f++) {
-    for (let c = 0; c < 3; c++) {
-      const t = new THREE.Mesh(tecla, f === 3 && c !== 1 ? carcasaOsc : oscuro);
-      t.position.set((c - 1) * 0.022, 0.048 - f * 0.032, 0.024);
-      auricular.add(t);
-    }
   }
 
   const puntos = [];
-  const vueltas = 7;
-  for (let i = 0; i <= 140; i++) {
-    const k = i / 140;
+  const vueltas = 16;
+  const curva = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.13, 0.125, 0.07),
+    new THREE.Vector3(-0.15, 0.04, 0.05),
+    new THREE.Vector3(-0.17, -0.08, 0.045),
+    new THREE.Vector3(-0.16, -0.2, 0.05),
+    new THREE.Vector3(-0.11, -0.23, 0.055),
+    new THREE.Vector3(-0.085, -0.15, 0.05)
+  ]);
+  const N = 320;
+  for (let i = 0; i <= N; i++) {
+    const k = i / N;
+    const p = curva.getPointAt(k);
+    const t = curva.getTangentAt(k);
+    const n1 = new THREE.Vector3(0, 0, 1).cross(t).normalize();
+    const n2 = t.clone().cross(n1).normalize();
     const a = k * vueltas * Math.PI * 2;
-    const x = -0.03 - Math.sin(k * Math.PI) * 0.06;
-    const y = -0.19 - k * 0.0 - Math.sin(k * Math.PI) * 0.06;
-    puntos.push(new THREE.Vector3(x + Math.cos(a) * 0.009, y, 0.085 - k * 0.04 + Math.sin(a) * 0.009));
+    const r = 0.008 * Math.min(1, Math.min(k, 1 - k) * 12);
+    puntos.push(p.clone().addScaledVector(n1, Math.cos(a) * r).addScaledVector(n2, Math.sin(a) * r));
   }
-  const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos), 260, 0.0035, 6), oscuro);
+  const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos), 900, 0.0028, 5), carcasa);
   cuerpo.add(cable);
 
-  return { raiz, cuerpo, auricular, campanilla };
+  const campanilla = centro;
+  return { raiz, cuerpo, auricular, campanilla, carcasa };
 }
 
 export class Telefono {
@@ -119,6 +163,7 @@ export class Telefono {
     this.grupo.add(m.raiz);
     this.cuerpo = m.cuerpo;
     this.auricular = m.auricular;
+    this.matCarcasa = m.carcasa;
     this.reposoAuricular = m.auricular.position.clone();
     this.zona = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.95, 0.4), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
     this.zona.position.z = 0.15;
@@ -148,6 +193,12 @@ export class Telefono {
     this.t = 0;
     this.descolgado = 0;
     this.colocar();
+  }
+
+  ponerColor(id) {
+    const c = COLORES_TELEFONO.find(x => x.id === id) || COLORES_TELEFONO[0];
+    this.color = c.id;
+    this.matCarcasa.color.setHex(c.c);
   }
 
   fijar(pared, x, y) {

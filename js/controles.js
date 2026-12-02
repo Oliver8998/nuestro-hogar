@@ -372,7 +372,7 @@ export class Controles {
     if (!p) return;
     this.punteros.delete(e.pointerId);
     const esToque = Math.hypot(e.clientX - p.xIni, e.clientY - p.yIni) < 8;
-    if (['espera', 'mundo', 'paquete', 'mascota', 'bloqueado', 'arrastrar', 'pared'].includes(this.modo)) this.tragarClick = performance.now() + 450;
+    if (['espera', 'mundo', 'paquete', 'mascota', 'bloqueado', 'arrastrar', 'pared', 'rotar', 'mueble', 'seleccion'].includes(this.modo)) this.tragarClick = performance.now() + 450;
 
     this.cancelarEspera();
     if (this.modo === 'espera') {

@@ -362,7 +362,7 @@ export class Calle {
     const mesas = [];
     const sillasL = [];
     const sombrillas = [];
-    for (const [mz, quien1, quien2] of [[-D / 2 + 1.2, 'lola', 'mateo'], [D / 2 - 1.4, 'sol', null], [0, 'amigos', 'mama']]) {
+    for (const [mz, quien1, quien2] of [[-2, 'lola', 'mateo'], [2, 'sol', null], [0, 'amigos', 'mama']]) {
       mesas.push(cil(0.35, 0.05, tx, Y + 0.75, mz, 14), cil(0.04, 0.75, tx, Y + 0.37, mz, 6));
       sombrillas.push([tx, mz]);
       for (const [lado, q] of [[-1, quien1], [1, quien2]]) {
@@ -560,6 +560,17 @@ export class Calle {
         const rojo = d.horiz ? this.fase !== 0 : this.fase !== 2;
         const hasta = (cruce - d.s) * d.sentido - L;
         if (rojo && hasta > (this.LP || 5.6) + 1.3 && hasta < (this.LP || 5.6) + 3.8) vel = 0;
+        const caja = this.AC / 2 + 0.6;
+        const entrar = (cruce - d.s) * d.sentido - L - caja;
+        if (entrar > -0.2 && entrar < 5) {
+          const ocupado = moviles.some(o => {
+            if (o === d || o.horiz === d.horiz) return false;
+            const oc = o.horiz ? this.xC : this.zC;
+            const rel = (o.s - oc) * o.sentido;
+            return rel > -(caja + o.escala.x) && rel < caja + o.escala.x + 0.3;
+          });
+          if (ocupado) vel = entrar < 1.2 ? 0 : Math.min(vel, entrar * 1.5);
+        }
         if (d.tipo === 'bus') {
           d.parada = d.parada || 0;
           const objetivo = 6.6;

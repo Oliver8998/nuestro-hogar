@@ -140,6 +140,11 @@ let arrastre = null;
 let tRefrescoMenu = 0;
 
 const mascotas = new GestorMascotas(escena, gestor, {
+  alAplastarBicho(pos) {
+    const p = pantalla(new THREE.Vector3(pos.x, 0.05, pos.z));
+    ui.particula('💥', p.x, p.y, 2);
+    ui.avisoSuave('🪳 ¡Bicho fuera!');
+  },
   particula(emoji, m, n = 1) {
     const p = pantalla(new THREE.Vector3(m.grupo.position.x, 0.75 * m.e.tam, m.grupo.position.z));
     ui.particula(emoji, p.x, p.y, n);
@@ -1835,7 +1840,7 @@ controles = new Controles(canvas, camaraIso, gestor, sala, mascotas, entregas, {
     if (paredObjs && paredObjs.tocar(r)) return true;
     return mas && !visitando ? mas.cuadros.tocar(r) : false;
   },
-  mundo: r => (visitando ? null : (tocarIcono(r) || vida.tocable(r) || (sorpresas && sorpresas.tocable(r)))),
+  mundo: r => (visitando ? null : (tocarIcono(r) || mascotas.tocarBicho(r) || vida.tocable(r) || (sorpresas && sorpresas.tocable(r)))),
   paredSeleccionada: r => !!(paredObjs && paredObjs.esSeleccionado(r)),
   agarrarPared: r => !!(paredObjs && paredObjs.agarrar(r)),
   moverPared: r => paredObjs && paredObjs.arrastrar(r),

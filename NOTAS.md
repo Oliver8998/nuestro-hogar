@@ -1062,6 +1062,37 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v188
+- **Parpadeos (z-fighting):**
+  - Polvo del cristal de la ventana principal a z 0,022: estaba en 0,03, justo en la cara del travesaño del medio.
+  - Grietas del cristal y de la pared, y manchas de humedad, cada una con un pequeño desfase y `renderOrder` para que no se peleen entre ellas.
+  - Ventanas de los pisos de abajo (`pisosVecinos`): los marcos se meten 3 cm en el hueco, así que las caras de la fachada (jambas, alféizar y dintel) ya no coinciden con las del marco. Los balcones llevan un marco inferior fino.
+  - Ascensor: la pared del fondo de la cabina cabe entre las laterales, que antes se solapaban en las esquinas. El techo de la cabina sobresale un pelín y la losa del suelo baja 3 mm.
+- **Toques que abrían el minijuego directamente:** al tocar una mancha, el diálogo se abría en `pointerup` (modo 'rotar') y el click sintético del móvil caía en «Limpiar a mano». `tragarClick` ahora también cubre los modos 'rotar', 'mueble' y 'seleccion'.
+- **Bicho que caza el gato (cucaracha):** se puede tocar para aplastarlo (`mascotas.tocarBicho` en la cadena `mundo`). Sale «🪳 ¡Bicho fuera!».
+- **Terraza de la calle:** las mesas iban en `-D/2+1.2`, `0` y `D/2-1.4`, que con pisos estrechos se pisaban. Ahora van fijas en z −2, 0 y 2.
+- **Coches:** antes de entrar en el cruce miran si hay un coche de la otra calle dentro de la caja del cruce y esperan si lo hay. En la simulación de 200 s pasan de 112 a 0 choques en el cruce; solo quedan solapes en el borde de reaparición, a ±70, fuera de cámara.
+- **Gatos trepadores:**
+  - `altoSubible()`: para gatos vale cualquier mueble (salvo plantas, lámparas, etc., según `NO_SUBIR`) con altura entre 0,22 y 2,3, medida con su `Box3`.
+  - `recorridoArriba()`: si algo está demasiado alto (más que `salto`), busca un mueble vecino a media altura (`vecinos()`, a 0,6 m como mucho), sube ahí y luego salta al alto.
+  - `bajar()` desde algo alto pasa primero por un vecino más bajo.
+  - `saltarAVecino()`: desde arriba a veces salta a otro mueble cercano.
+  - Saltos con perfil por bordes (`fraccionBorde`, `borde`/`bordeSale` en `m.salto`):
+    - al bajar se mantiene arriba hasta salir del mueble y luego cae;
+    - al subir alcanza la altura antes de entrar.
+    Ya no atraviesan la cama. Se aterriza en la celda libre más cercana (`celdaJuntoCerca`).
+  - Corregido que se hundieran mientras se agachaban antes del salto: el `encima` se suelta justo al saltar.
+- **Gatos sociales:**
+  - `discutir()`: cara a cara bufando (estado 'bufar', clip pounce), 😾💢, algún manotazo; al final uno se va ofendido 🙄.
+  - `frotarse()`: se arrima a otro y va y viene a su lado (estado 'frotar', clip walk) ronroneando, 💕/😻.
+  - `ronronear()`: tumbado, 💤 y sonido de ronroneo.
+  - Los dos implicados quedan reservados (`ocupadoHasta`) para que otros no los interrumpan.
+  - Al quedarse atascado junto al destino (otro gato en medio), si está a menos de 0,75 m se da por llegado y se ejecuta `alLlegar`.
+  - `junto()` busca también diagonales y a 2 celdas.
+- **Teléfono nuevo:**
+  - De pared, de disco, como el de la captura: cuerpo con frontal inclinado, horquilla, auricular horizontal con copas, disco cromado con 10 agujeros y tope, y cable rizado de verdad (hélice sobre una curva).
+  - Colores en `COLORES_TELEFONO` (negro por defecto, rojo, crema, menta, azul, rosa, mostaza). Se cambian con el botón 🎨 del menú del teléfono, se guardan en el objeto de pared (`r.color`) y se sincronizan.
+
 ## v187
 - **Zarpazo:**
   - Estantería de 3,1 m (`ALTO`): el gato y el ovillo salen desde arriba del todo.

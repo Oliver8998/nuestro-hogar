@@ -264,7 +264,7 @@ export function crearSala(escena) {
   }
   const texPolvo = new THREE.CanvasTexture(polvoCanvas);
   const polvoCristal = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 1.14), new THREE.MeshStandardMaterial({ map: texPolvo, transparent: true, opacity: 0, depthWrite: false, roughness: 1 }));
-  polvoCristal.position.z = 0.03;
+  polvoCristal.position.z = 0.022;
   polvoCristal.visible = false;
   ventana.add(polvoCristal);
   function ponerPolvoVentana(k) {
@@ -277,7 +277,7 @@ export function crearSala(escena) {
   [[-0.35, 0.2, 0.5, 0.6], [-0.22, 0.05, 0.35, -0.9], [-0.4, -0.15, 0.3, 0.3]].forEach(([x, y, largo, ang]) => {
     const grieta = caja(largo, 0.012, 0.005, 0x2f3b40);
     grieta.castShadow = false;
-    grieta.position.set(x, y, 0.016);
+    grieta.position.set(x, y, 0.0145 + grietasVentana.length * 0.0012);
     grieta.rotation.z = ang;
     ventana.add(grieta);
     grietasVentana.push(grieta);
@@ -318,7 +318,7 @@ export function crearSala(escena) {
     const grieta = caja(largo, 0.02, 0.005, 0x6a604e);
     grieta.castShadow = false;
     grieta.material.transparent = true;
-    grieta.position.set(x, y, cara);
+    grieta.position.set(x, y, cara + grietas.length * 0.0015);
     grieta.rotation.z = ang;
     paredes[0].add(grieta);
     grietas.push(grieta);
@@ -338,7 +338,8 @@ export function crearSala(escena) {
   const humedades = [];
   [[0.9, 0.4, 0.5, 0.45], [1.3, 0.25, 0.35, 0.35], [0.5, 0.75, 0.3, 0.3], [-1.4, 2.1, 0.4, 0.3]].forEach(([x, y, r, o]) => {
     const m = mancha(r, 0x6e6b4c, o);
-    m.position.set(x, y, cara);
+    m.position.set(x, y, cara + humedades.length * 0.002);
+    m.renderOrder = 2 + humedades.length;
     paredes[2].add(m);
     humedades.push(m);
   });
@@ -636,12 +637,12 @@ export function crearSala(escena) {
     const ext = ASC_W / 2 + 0.1;
     const abajo = -9.3;
     const arriba = ALTO + 0.3;
-    pieza(ASC_D + 0.14, 0.44, ASC_W + 0.28, new THREE.MeshStandardMaterial({ color: 0xb9a48c, roughness: 0.9 }), xm - 0.02, -0.22, 0, ascensor, true);
+    pieza(ASC_D + 0.14, 0.44, ASC_W + 0.28, new THREE.MeshStandardMaterial({ color: 0xb9a48c, roughness: 0.9 }), xm - 0.02, -0.223, 0, ascensor, true);
     const alfombra = pieza(ASC_D - 0.24, 0.012, ASC_W - 0.24, new THREE.MeshStandardMaterial({ color: 0x9c3f45, roughness: 1 }), xm, 0.006, 0, ascensor);
     alfombra.receiveShadow = true;
-    pieza(0.04, ALTO, ASC_W, madera, xf + 0.02, ALTO / 2, 0);
+    pieza(0.04, ALTO - 0.002, ASC_W - 0.082, madera, xf + 0.021, ALTO / 2, 0);
     for (const sz of [-1, 1]) pieza(ASC_D, ALTO, 0.04, madera, xm, ALTO / 2, sz * (ASC_W / 2 - 0.02));
-    pieza(ASC_D, 0.03, ASC_W, madera, xm, ALTO - 0.015, 0);
+    pieza(ASC_D - 0.004, 0.034, ASC_W + 0.006, madera, xm, ALTO - 0.012, 0);
     const luz = pieza(ASC_D * 0.55, 0.015, ASC_W * 0.55, new THREE.MeshStandardMaterial({ color: 0xfff6da, emissive: 0xfff0c0, emissiveIntensity: 1 }), xm, ALTO - 0.035, 0);
     luz.receiveShadow = false;
     pieza(0.012, ALTO * 0.45, ASC_W * 0.7, new THREE.MeshStandardMaterial({ color: 0xdfe9ee, metalness: 0.8, roughness: 0.08 }), xf + 0.046, 1.35, 0);
