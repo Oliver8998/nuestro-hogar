@@ -1,5 +1,6 @@
 import { Escaparate, periodo } from './escaparate.js';
 import { idioma, ponerIdioma } from './i18n.js';
+import { HUECO, leerDeHueco, cambiarHueco, borrarHueco, hayPruebas } from './partida.js';
 
 const CLAVE_CUENTA = 'hogar-cuenta';
 
@@ -97,9 +98,57 @@ export class Inicio {
       this.clave = sessionStorage.getItem('hogar-clave-tmp');
       sessionStorage.removeItem('hogar-clave-tmp');
     } catch (e) {}
+    this.accion = null;
+    try {
+      this.accion = JSON.parse(sessionStorage.getItem('hogar-accion') || 'null');
+      sessionStorage.removeItem('hogar-accion');
+    } catch (e) {}
+    if (this.cuenta) {
+      this.normalizarPartidas();
+      this.guardarCuenta();
+    }
     this.capa = document.createElement('div');
     this.capa.id = 'inicio';
     document.body.appendChild(this.capa);
+  }
+
+  normalizarPartidas() {
+    const c = this.cuenta;
+    if (!Array.isArray(c.partidas)) c.partidas = [c.hogar ? { hogar: c.hogar, yo: c.yo } : null, null, null];
+    while (c.partidas.length < 3) c.partidas.push(null);
+    const activa = c.partidas[HUECO];
+    c.hogar = activa ? activa.hogar : null;
+    c.yo = activa ? activa.yo : null;
+  }
+
+  resumenHueco(i) {
+    if (i === HUECO && this.ctx.resumen) {
+      const r = this.ctx.resumen();
+      if (r) return { ...r, tipo: this.ctx.tipo ? this.ctx.tipo() : 'pareja' };
+    }
+    try {
+      const e = JSON.parse(leerDeHueco(i, 'hogar-estado') || 'null');
+      if (!e) return null;
+      const p = e.pareja || {};
+      return { icono: '🏠', casa: p.casa || 'Nuestro Hogar', nombres: (p.nombres || []).filter(Boolean).join(' & '), monedas: e.monedas || 0, racha: (e.racha && e.racha.n) || 0, acogedor: e.puntuacion || 0, tipo: e.tipo || 'pareja' };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  tarjetaPartida(i) {
+    const p = this.cuenta.partidas[i];
+    const activa = i === HUECO;
+    if (!p) {
+      return `<div class="ini-partida vacia"><span class="ini-num">${i + 1}</span><button class="secundario ini-nueva" data-hueco="${i}">➕ Nueva partida</button></div>`;
+    }
+    const r = this.resumenHueco(i);
+    const tipo = r && r.tipo === 'amigos' ? '🤝' : '💑';
+    return `<div class="ini-partida${activa ? ' activa' : ''}">
+      <div class="ini-casa-cab"><span>${r ? r.icono : '🏠'}</span><div><b>${escapar(r ? r.casa : 'Casa')}</b><small>${tipo} ${escapar((r && r.nombres) || p.hogar)}</small></div><button class="ini-mas" data-salir="${i}" aria-label="Opciones">⋯</button></div>
+      ${r ? `<div class="ini-stats-mini"><span>🪙<b>${r.monedas}</b></span><span>🔥<b>${r.racha}</b></span><span>🕯️<b>${r.acogedor}</b></span><span class="ini-cod">${escapar(p.hogar)}</span></div>` : `<div class="ini-stats-mini"><span class="ini-cod">Código ${escapar(p.hogar)}</span></div>`}
+      <button class="primario${activa ? ' grande latido' : ''} ini-jugar" data-jugar="${i}">▶ ${activa ? '¡A jugar!' : 'Jugar'}</button>
+    </div>`;
   }
 
   guardarCuenta() {
@@ -174,8 +223,9 @@ export class Inicio {
     this.vista = vista;
     const c = this.cuenta;
     if (!c && !vista) vista = 'bienvenida';
-    if (c && !c.hogar && !vista) vista = 'sin-casa';
-    if (c && c.hogar && !vista) vista = 'con-casa';
+    if (c && !vista) vista = 'partidas';
+    const hs = this.huecoSel ?? HUECO;
+    const tipoSel = this.tipoSel || 'pareja';
     const panel = {
       bienvenida: `
         <div class="inicio-caja">
@@ -194,13 +244,34 @@ export class Inicio {
       crear: `
         ${this.cabecera('Crea tu cuenta')}
         <div class="inicio-caja">
-          <input id="in-nombre" maxlength="14" placeholder="Tu nombre (el que verá tu pareja)">
+          <input id="in-nombre" maxlength="14" placeholder="Tu nombre (el que verán los demás)">
           <input id="in-usuario" autocomplete="username" placeholder="Usuario (para entrar)" autocapitalize="off">
           <input id="in-clave" type="password" autocomplete="new-password" placeholder="Contraseña (mínimo 4)">
           <p class="inicio-error oculto"></p>
           <button class="primario" id="in-crear">Crear cuenta</button>
           <button class="enlace" data-ir="bienvenida">‹ Volver</button>
         </div>`,
+      partidas: c ? `
+        ${this.cabecera(`¡Hola, ${escapar(c.nombre)}!`)}
+        <div class="inicio-caja ini-partidas">
+          ${[0, 1, 2].map(i => this.tarjetaPartida(i)).join('')}
+          ${hayPruebas() ? `<div class="ini-partida pruebas${HUECO === 3 ? ' activa' : ''}"><div class="ini-casa-cab"><span>🧪</span><div><b>Partida de pruebas</b><small>Dinero infinito · solo en este móvil</small></div></div><button class="primario ini-jugar" data-jugar="3">▶ Probar</button></div>` : ''}
+          <p class="inicio-error oculto"></p>
+          <div class="ini-pie"><span>Hasta 3 partidas: con tu pareja, con amigos…</span><button class="enlace" id="in-salir">Cerrar sesión</button></div>
+        </div>` : '',
+      nueva: c ? `
+        ${this.cabecera(`Partida ${hs + 1}`)}
+        <div class="inicio-caja">
+          <p class="inicio-texto">¿Con quién vas a jugar?</p>
+          <div class="ini-tipos"><button class="ini-tipo${tipoSel === 'pareja' ? ' sel' : ''}" data-tipo="pareja">💑<b>En pareja</b></button><button class="ini-tipo${tipoSel === 'amigos' ? ' sel' : ''}" data-tipo="amigos">🤝<b>Con amigos</b></button></div>
+          ${this.clave ? '' : '<input id="in-clave" type="password" autocomplete="current-password" placeholder="Tu contraseña">'}
+          ${hs === HUECO && this.ctx.codigoLocal() ? `<button class="primario" id="in-vincular">🔗 Seguir en vuestra casa (${this.ctx.codigoLocal()})</button>` : ''}
+          <button class="primario" id="in-nueva">🏠 Crear casa nueva</button>
+          <p class="inicio-texto">…o únete a la de otra persona con su código:</p>
+          <div class="inicio-codigo"><input id="in-codigo" maxlength="6" placeholder="CÓDIGO"><button class="rosa" id="in-unirse">${tipoSel === 'amigos' ? '🤝' : '💑'} Unirme</button></div>
+          <p class="inicio-error oculto"></p>
+          <button class="enlace" data-ir="partidas">‹ Volver</button>
+        </div>` : '',
       'sin-casa': `
         ${this.cabecera(`¡Hola, ${escapar(c && c.nombre)}!`)}
         <div class="inicio-caja">
@@ -226,7 +297,7 @@ export class Inicio {
       return;
     }
     destino.innerHTML = panel;
-    this.capa.classList.toggle('con-casa', vista === 'con-casa');
+    this.capa.classList.toggle('con-casa', vista === 'con-casa' || vista === 'partidas');
     destino.classList.remove('entra');
     void destino.offsetWidth;
     destino.classList.add('entra');
@@ -234,9 +305,13 @@ export class Inicio {
     const $ = id => this.capa.querySelector(id);
     if ($('#in-entrar')) $('#in-entrar').addEventListener('click', e => this.entrar(e.currentTarget));
     if ($('#in-crear')) $('#in-crear').addEventListener('click', e => this.crear(e.currentTarget));
-    if ($('#in-nueva')) $('#in-nueva').addEventListener('click', e => this.asignar(e.currentTarget, null));
-    if ($('#in-vincular')) $('#in-vincular').addEventListener('click', e => this.asignar(e.currentTarget, this.ctx.codigoLocal()));
-    if ($('#in-unirse')) $('#in-unirse').addEventListener('click', e => this.asignar(e.currentTarget, $('#in-codigo').value.trim().toUpperCase()));
+    if ($('#in-nueva')) $('#in-nueva').addEventListener('click', e => this.empezarPartida(e.currentTarget, null));
+    if ($('#in-vincular')) $('#in-vincular').addEventListener('click', e => this.empezarPartida(e.currentTarget, this.ctx.codigoLocal()));
+    if ($('#in-unirse')) $('#in-unirse').addEventListener('click', e => this.empezarPartida(e.currentTarget, $('#in-codigo').value.trim().toUpperCase()));
+    this.capa.querySelectorAll('.ini-tipo').forEach(b => b.addEventListener('click', () => { this.ctx.sonido.tocar(); this.tipoSel = b.dataset.tipo; this.pintar('nueva'); }));
+    this.capa.querySelectorAll('[data-hueco]').forEach(b => b.addEventListener('click', () => { this.ctx.sonido.tocar(); this.huecoSel = Number(b.dataset.hueco); this.tipoSel = 'pareja'; this.pintar('nueva'); }));
+    this.capa.querySelectorAll('[data-jugar]').forEach(b => b.addEventListener('click', e => this.jugarHueco(e.currentTarget, Number(b.dataset.jugar))));
+    this.capa.querySelectorAll('[data-salir]').forEach(b => b.addEventListener('click', () => this.otraCasa(Number(b.dataset.salir))));
     if ($('#in-casa')) $('#in-casa').addEventListener('click', e => this.entrarEnCasa(e.currentTarget));
     if ($('#in-salir')) $('#in-salir').addEventListener('click', () => this.cerrarSesion());
     if ($('#in-otra')) $('#in-otra').addEventListener('click', () => this.otraCasa());
@@ -256,11 +331,14 @@ export class Inicio {
     try {
       const r = await this.ctx.sync.rpc('entrar', { p_usuario: usuario, p_clave: clave });
       if (r.error) return this.error('Usuario o contraseña incorrectos');
-      this.cuenta = { usuario: usuario.toLowerCase(), nombre: r.nombre, hogar: r.hogar, yo: r.yo };
+      this.cuenta = { usuario: usuario.toLowerCase(), nombre: r.nombre, hogar: r.hogar, yo: r.yo, partidas: [r.hogar ? { hogar: r.hogar, yo: r.yo } : null, null, null] };
       this.clave = clave;
+      await this.traerPartidas();
+      this.normalizarPartidas();
       this.guardarCuenta();
       this.ctx.sonido.arreglo();
-      if (r.hogar) return this.entrarEnCasa(null);
+      const activa = this.cuenta.partidas[HUECO];
+      if (activa && this.ctx.codigoLocal() === activa.hogar) return this.entrarEnCasa(null);
       this.pintar();
     } catch (e) {
       this.error('No hay conexión. Prueba otra vez.');
@@ -282,7 +360,7 @@ export class Inicio {
       const r = await this.ctx.sync.rpc('registrar_cuenta', { p_usuario: usuario, p_clave: clave, p_nombre: nombre });
       if (r.error === 'existe') return this.error('Ese usuario ya existe, elige otro');
       if (r.error) return this.error('No se pudo crear la cuenta');
-      this.cuenta = { usuario: usuario.toLowerCase(), nombre, hogar: null, yo: null };
+      this.cuenta = { usuario: usuario.toLowerCase(), nombre, hogar: null, yo: null, partidas: [null, null, null] };
       this.clave = clave;
       this.guardarCuenta();
       this.ctx.sonido.premio();
@@ -294,11 +372,42 @@ export class Inicio {
     }
   }
 
-  async asignar(b, codigo) {
+  async traerPartidas() {
+    if (!this.clave || !this.cuenta) return false;
+    try {
+      const r = await this.ctx.sync.rpc('listar_partidas', { p_usuario: this.cuenta.usuario, p_clave: this.clave });
+      if (r && r.ok && Array.isArray(r.partidas) && r.partidas.length === 3) {
+        this.cuenta.partidas = r.partidas.map(p => (p && p.hogar ? { hogar: p.hogar, yo: p.yo } : null));
+        this.servidorPartidas = true;
+        return true;
+      }
+    } catch (e) {
+      this.servidorPartidas = false;
+    }
+    return false;
+  }
+
+  empezarPartida(b, codigo) {
+    const hueco = this.huecoSel ?? HUECO;
+    const campo = this.capa.querySelector('#in-clave');
+    if (campo) {
+      if (!campo.value) return this.error('Escribe tu contraseña');
+      this.clave = campo.value;
+    }
+    if (codigo !== null && codigo.length !== 6) return this.error('El código tiene 6 letras');
+    if (hueco !== HUECO) {
+      try { sessionStorage.setItem('hogar-clave-tmp', this.clave); } catch (e) {}
+      this.ctx.sonido.tocar();
+      cambiarHueco(hueco, { tipo: 'nueva', codigo, rel: this.tipoSel || 'pareja' });
+      return;
+    }
+    return this.asignar(b, codigo, hueco, this.tipoSel || 'pareja');
+  }
+
+  async asignar(b, codigo, hueco = HUECO, rel = 'pareja') {
     if (!this.clave) {
-      this.cuenta = null;
-      this.guardarCuenta();
-      this.pintar('entrar');
+      this.huecoSel = hueco;
+      this.pintar('nueva');
       return this.error('Vuelve a escribir tu contraseña');
     }
     if (codigo !== null && codigo.length !== 6) return this.error('El código tiene 6 letras');
@@ -309,26 +418,61 @@ export class Inicio {
       if (codigo === null) {
         const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         nuevo = Array.from({ length: 6 }, () => L[Math.floor(Math.random() * L.length)]).join('');
+        if (this.ctx.ponerTipo) this.ctx.ponerTipo(rel);
         datos = this.ctx.instantanea(this.cuenta.nombre, 0);
       }
-      const r = await this.ctx.sync.rpc('asignar_hogar', { p_usuario: this.cuenta.usuario, p_clave: this.clave, p_hogar: nuevo, p_datos: datos });
+      let r;
+      try {
+        r = await this.ctx.sync.rpc('asignar_partida', { p_usuario: this.cuenta.usuario, p_clave: this.clave, p_hueco: hueco, p_hogar: nuevo, p_datos: datos });
+      } catch (e) {
+        if (hueco !== 0 || !/PGRST202|Could not find/i.test(String(e.message))) throw e;
+        r = await this.ctx.sync.rpc('asignar_hogar', { p_usuario: this.cuenta.usuario, p_clave: this.clave, p_hogar: nuevo, p_datos: datos });
+      }
+      if (!r || typeof r !== 'object') return this.error('No se pudo, prueba otra vez');
+      if (r.error === 'clave') { this.clave = null; return this.error('Contraseña incorrecta'); }
       if (r.error === 'llena') return this.error('Esa casa ya tiene a dos personas');
       if (r.error === 'no_existe') return this.error('No existe ninguna casa con ese código');
-      if (r.error === 'ya_tiene') {
-        this.cuenta.hogar = r.hogar;
-        this.cuenta.yo = r.yo;
-      } else if (r.error) return this.error('No se pudo, prueba otra vez');
-      else {
-        this.cuenta.hogar = r.hogar;
-        this.cuenta.yo = r.yo;
-      }
+      if (r.error === 'ya_dentro') return this.error('Ya estás en esa casa en otra partida');
+      if ((r.error && r.error !== 'ya_tiene') || !r.hogar) return this.error('No se pudo, prueba otra vez');
+      this.cuenta.partidas[hueco] = { hogar: r.hogar, yo: r.yo };
+      this.normalizarPartidas();
       this.guardarCuenta();
       this.ctx.sonido.premio();
       await this.entrarEnCasa(null, codigo === null);
     } catch (e) {
-      this.error('No hay conexión. Prueba otra vez.');
+      if (/PGRST202|Could not find/i.test(String(e && e.message))) this.error('Las partidas 2 y 3 aún no están activadas en el servidor');
+      else this.error('No hay conexión. Prueba otra vez.');
     } finally {
       this.ocupado(b, false);
+    }
+  }
+
+  jugarHueco(b, i) {
+    if (i === 3 && HUECO === 3) {
+      this.ctx.sonido.premio();
+      this.ocultar();
+      return;
+    }
+    if (i === HUECO) return this.entrarEnCasa(b);
+    this.ctx.sonido.tocar();
+    cambiarHueco(i, { tipo: 'jugar' });
+  }
+
+  continuarAccion() {
+    const a = this.accion;
+    this.accion = null;
+    if (!a || !this.cuenta) return;
+    if (HUECO === 3) {
+      setTimeout(() => this.ocultar(), 300);
+      return;
+    }
+    if (a.tipo === 'jugar' && this.cuenta.hogar) {
+      setTimeout(() => this.entrarEnCasa(this.capa.querySelector('.ini-jugar')), 300);
+    } else if (a.tipo === 'nueva') {
+      this.huecoSel = HUECO;
+      this.tipoSel = a.rel || 'pareja';
+      this.pintar('nueva');
+      setTimeout(() => this.asignar(this.capa.querySelector(a.codigo ? '#in-unirse' : '#in-nueva'), a.codigo || null, HUECO, this.tipoSel), 400);
     }
   }
 
@@ -345,7 +489,7 @@ export class Inicio {
         this.ocultar();
         this.ctx.ui.aviso('Sin conexión: se sincronizará al volver internet', true);
       } else {
-        this.pintar('con-casa');
+        this.pintar('partidas');
         this.error('No hay conexión para descargar la casa. Prueba otra vez.');
       }
     } finally {
@@ -353,11 +497,11 @@ export class Inicio {
     }
   }
 
-  otraCasa() {
+  otraCasa(hueco = HUECO) {
     this.ctx.sonido.tocar();
     this.ctx.ui.dialogo({
-      titulo: '¿Empezar otra casa?',
-      texto: 'Sales de esta casa y empiezas de cero: luego podéis crear una nueva o unirte a la de tu pareja con su código. Si no queda nadie más en esta casa, se borra para siempre.',
+      titulo: `¿Salir de la partida ${hueco + 1}?`,
+      texto: 'Sales de esta casa y el hueco queda libre para empezar otra. Si no queda nadie más en esa casa, se borra para siempre.',
       html: `<input type="password" class="ini-clave-otra" placeholder="Tu contraseña" autocomplete="current-password"><p class="inicio-error ini-error-otra oculto"></p>`,
       botones: [
         { texto: 'Cancelar', tipo: 'secundario' },
@@ -368,17 +512,28 @@ export class Inicio {
             const fallo = t => { err.textContent = t; err.classList.remove('oculto'); this.ctx.sonido.error(); };
             if (!clave) return fallo('Escribe tu contraseña');
             try {
-              const r = await this.ctx.sync.rpc('salir_hogar', { p_usuario: this.cuenta.usuario, p_clave: clave });
+              let r;
+              try {
+                r = await this.ctx.sync.rpc('salir_partida', { p_usuario: this.cuenta.usuario, p_clave: clave, p_hueco: hueco });
+              } catch (e) {
+                if (hueco !== 0) throw e;
+                r = await this.ctx.sync.rpc('salir_hogar', { p_usuario: this.cuenta.usuario, p_clave: clave });
+              }
               if (r.error === 'clave') return fallo('Contraseña incorrecta');
               if (r.error) return fallo('No se pudo, prueba otra vez');
             } catch (e) {
               return fallo('No hay conexión. Prueba otra vez.');
             }
-            this.cuenta.hogar = null;
-            this.cuenta.yo = null;
+            this.cuenta.partidas[hueco] = null;
+            this.normalizarPartidas();
             this.guardarCuenta();
             try { sessionStorage.setItem('hogar-clave-tmp', clave); } catch (e) {}
-            this.ctx.olvidarCasa();
+            if (hueco === HUECO) this.ctx.olvidarCasa();
+            else {
+              borrarHueco(hueco);
+              this.ctx.ui.cerrarDialogoActual && this.ctx.ui.cerrarDialogoActual();
+              this.pintar('partidas');
+            }
           }
         }
       ]

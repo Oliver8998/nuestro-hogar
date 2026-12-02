@@ -100,7 +100,7 @@ const TRUCOS = [
   ['💾', 'En Ajustes podéis hacer una copia de seguridad de la casa.'],
   ['🎵', 'La música y los efectos tienen volumen por separado en Ajustes.'],
   ['🌍', 'El juego también está en inglés. Se cambia en Ajustes.'],
-  ['👵', 'Mamá viene de visita de vez en cuando. ¡Tened la casa bonita!'],
+  ['🔑', 'El casero pasa cada pocos días a cobrar y a mirar el piso: limpio y bonito os hace descuento, hecho un desastre os multa.'],
   ['🧂', 'Mateo, el vecino, siempre viene a por sal. Algún día os la devolverá…'],
   ['👴', 'Don Ramón, el vecino de abajo, sube a ver qué tal os va y a veces os pide favores.'],
   ['🎉', 'Sol, vuestra amiga, se presenta por sorpresa a cotillear la casa.'],

@@ -26,20 +26,20 @@ export const HISTORIA = [
 
 export const EVENTOS = [
   {
-    id: 'mama', personaje: 'mama', dias: 10,
-    titulo: '¡Viene tu madre de visita!',
-    texto: 'Dentro de 10 días viene tu madre a ver el piso. Dejad la casa lo mejor posible: reformada, limpia y bonita… o ya sabéis lo que pasará.',
-    pesos: { reforma: 40, limpieza: 40, muebles: 20 }, objetivoMuebles: 12,
+    id: 'casero', personaje: 'casero', dias: 7, alquiler: true,
+    titulo: '🔑 El casero viene a cobrar',
+    texto: 'Dentro de 7 días pasa el casero a cobrar el alquiler y a revisar el piso. Si lo tenéis bien cuidado os hace descuento; si está hecho un desastre, os pone una multa.',
+    pesos: { reforma: 30, limpieza: 50, muebles: 20 }, objetivoMuebles: 12,
     resultados: [
-      { min: 80, titulo: '¡Tu madre está encantada!', texto: '"¡Qué casa más bonita y qué limpia! Tomad, para que os deis un capricho." Os deja monedas, un ticket y un regalo especial.', premio: { monedas: 300, tickets: 1, item: 'legendario' } },
-      { min: 50, titulo: 'Tu madre dice que no está mal…', texto: '"Bueno… se puede vivir. Pero esas esquinas…" Os deja unas monedas para productos de limpieza.', premio: { monedas: 100 } },
-      { min: 0, titulo: 'Tu madre se ha remangado', texto: '"¡Pero cómo vivís así!" Se ha pasado la tarde limpiando con vosotros y al final os ha dejado unas monedas "para lejía". Para la próxima, ¡a por todas!', premio: { monedas: 30 } }
+      { min: 80, cobro: 0.5, titulo: '¡Al casero le encanta el piso!', texto: '"Así da gusto alquilar. Este mes os hago la mitad de precio."', premio: { tickets: 1 } },
+      { min: 50, cobro: 1, titulo: 'El casero cobra el alquiler', texto: '"Todo en orden… más o menos. Aquí tenéis el recibo."', premio: {} },
+      { min: 0, cobro: 1.6, titulo: '¡El casero os pone una multa!', texto: '"¡Pero esto qué es! Esto no es como os lo dejé." Os cobra el alquiler y una multa por el estado del piso.', premio: {} }
     ]
   },
   {
-    id: 'fiesta', personaje: 'amigos', dias: 7,
+    id: 'fiesta', personaje: 'amigos', dias: 5,
     titulo: 'Fiesta de inauguración',
-    texto: 'Habéis invitado a vuestros amigos dentro de 7 días. ¡Que la casa esté llena de cosas bonitas, limpia y con alguna mascota que les reciba!',
+    texto: 'Habéis invitado a vuestros amigos dentro de 5 días. ¡Que la casa esté llena de cosas bonitas, limpia y con alguna mascota que les reciba!',
     pesos: { reforma: 20, limpieza: 30, muebles: 40, mascota: 10 }, objetivoMuebles: 16,
     resultados: [
       { min: 80, titulo: '¡Fiestón!', texto: 'Vuestros amigos no paran de hacer fotos. Os traen regalos: monedas y algo épico.', premio: { monedas: 200, item: 'epico' } },

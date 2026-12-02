@@ -9,17 +9,17 @@ const elegir = l => l[Math.floor(Math.random() * l.length)];
 export const CLIENTE_DE = { mama: 'mama', ramon: 'ramon', sol: 'sol', amigos: 'amigos', lola: 'pilar' };
 
 export const EVENTOS = {
-  saludo: { quien: ['mama', 'mateo', 'sol', 'amigos', 'lola', 'ramon'], peso: 2, aviso: n => `🚪 ¡Ha venido ${n}! Tocadle para saludar` },
+  saludo: { quien: ['mateo', 'sol', 'amigos', 'lola', 'ramon'], peso: 2, aviso: n => `🚪 ¡Ha venido ${n}! Tocadle para saludar` },
   sal: { quien: ['mateo', 'ramon', 'sol'], peso: 2, aviso: n => `🚪 ${n} llama a la puerta. Parece que necesita algo` },
   cartas: { quien: ['ramon'], peso: 2, aviso: () => '🃏 Don Ramón ha subido con una baraja bajo el brazo' },
   toby: { quien: ['sol'], peso: 2, aviso: () => '🐶 ¡Sol viene corriendo! Toby se ha colado en vuestra casa' },
   pelis: { quien: ['amigos'], peso: 2, aviso: () => '🍿 Vuestros amigos se presentan con una peli. ¿Noche de cine?' },
-  tupper: { quien: ['mama'], peso: 2, aviso: () => '🥡 Mamá viene cargada de tuppers' },
+  tupper: { quien: ['sol'], peso: 2, aviso: () => '🥡 Sol viene cargada de tuppers de su madre' },
   muestras: { quien: ['lola'], peso: 2, aviso: () => '🎁 Pilar os trae muestras de la tienda' },
   ruido: { quien: ['ramon', 'mateo'], peso: 0.5, aviso: n => `😠 ${n} ha subido con cara de pocos amigos…` },
   cita: { quien: ['sol'], peso: 2, aviso: () => '👗 Sol necesita vuestra opinión ¡urgente!' },
   karaoke: { quien: ['amigos'], peso: 1, aviso: () => '🎤 Vuestros amigos vienen a buscaros para ir al karaoke' },
-  esquejes: { quien: ['ramon', 'mama'], peso: 1, aviso: n => `🌱 ${n} trae algo verde en una maceta` },
+  esquejes: { quien: ['ramon'], peso: 1, aviso: n => `🌱 ${n} trae algo verde en una maceta` },
   consejo: { quien: ['mateo', 'sol', 'amigos'], peso: 1, aviso: n => `💬 ${n} quiere contaros algo` }
 };
 
@@ -168,11 +168,11 @@ export function atenderEvento(vida, v, nombre) {
     const posibles = Object.keys(INGREDIENTES).filter(k => !INGREDIENTES[k].paseo);
     const lista = Array.from({ length: 3 + Math.floor(Math.random() * 2) }, () => elegir(posibles));
     const texto = elegir([
-      'Os veo muy delgados. Os he traído cosas de casa, que seguro que coméis cualquier cosa.',
+      'Mi madre me ha dado tuppers para un regimiento. Os traigo cosas, que yo sola no me lo como.',
       'He ido al mercado y he comprado de más. ¡Para vosotros, que tenéis que comer bien!',
-      'Me ha dado la vecina del pueblo cosas de su huerto. Tomad, que a mí no me caben.'
+      'Mi abuela me ha dado cosas de su huerto. Tomad, que a mí no me caben en la nevera.'
     ]);
-    dialogo(texto, [{ texto: `Gracias, mamá 💕 ${lista.map(k => INGREDIENTES[k].icono).join('')}`, tipo: 'primario', accion: () => {
+    dialogo(texto, [{ texto: `¡Gracias, Sol! ${lista.map(k => INGREDIENTES[k].icono).join('')}`, tipo: 'primario', accion: () => {
       anadirIngredientes(ctx, lista);
       conf(ctx, v.quien, 2);
       ui.aviso(`🥡 A la despensa: ${lista.map(k => INGREDIENTES[k].icono).join(' ')}`);

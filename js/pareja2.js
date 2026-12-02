@@ -76,7 +76,7 @@ export class Pareja2 {
   preguntaHoy() {
     const hoy = hoyISO();
     const usadas = Object.entries(this.estado.preguntas || {}).filter(([f]) => f !== hoy).map(([, x]) => x && x.q).filter(Boolean);
-    return siguientePregunta('nuestro-hogar', usadas);
+    return siguientePregunta('nuestro-hogar', usadas, this.estado.tipo === 'amigos');
   }
 
   diaPregunta() {

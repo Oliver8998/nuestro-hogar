@@ -1,3 +1,5 @@
+import { HUECO, PRUEBAS, borrarHueco } from './partida.js';
+import { modoAmistad } from './amistad.js';
 import * as THREE from 'three';
 import { ponerMedidas } from './medidas.js';
 import { CamaraIso } from './camara.js';
@@ -468,6 +470,10 @@ function nivelCasa() {
   return (estado.casa && estado.casa.nivel) || 0;
 }
 
+function aplicarTipo() {
+  modoAmistad(estado.tipo === 'amigos', idioma() === 'en');
+}
+
 function instantanea() {
   const e = {};
   for (const [k, v] of Object.entries(estado)) if (!LOCALES.includes(k)) e[k] = v;
@@ -712,6 +718,7 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
     const verbo = { mover: 'ha movido', poner: 'ha puesto', quitar: 'ha quitado' }[c.tipo];
     ui.aviso(`💗 ${pareja.otro()} ${verbo} ${c.nombre.toLowerCase()}${cambios.length > 1 ? ` y ${cambios.length - 1} cosa${cambios.length > 2 ? 's' : ''} más` : ''}`);
   }
+  aplicarTipo();
 }
 
 
@@ -976,6 +983,7 @@ function cargar() {
   tUltimaSesion = datos.t || 0;
   estado.monedas = datos.monedas ?? 250;
   estado.tickets = datos.tickets ?? 0;
+  estado.tipo = datos.tipo || 'pareja';
   estado.dia = datos.dia ?? null;
   estado.gratis = datos.gratis ?? true;
   estado.bienvenida = datos.bienvenida ?? true;
@@ -1040,6 +1048,21 @@ function vecinosReaccionan(dt) {
 }
 let tPolvo = 0;
 const habiaPartida = cargar();
+aplicarTipo();
+function rellenarPruebas() {
+  if (!PRUEBAS) return;
+  const antes = estado.monedas;
+  if (estado.monedas < 900000) estado.monedas = 999999;
+  if ((estado.tickets || 0) < 900) estado.tickets = 999;
+  if (antes !== estado.monedas) {
+    try { ui.monedas(antes); ui.tickets(estado.tickets); } catch (e) {}
+  }
+}
+if (PRUEBAS) {
+  rellenarPruebas();
+  if ((estado.xp || 0) < 40000) { estado.xp = 40000; estado.xpVisto = 30; }
+  setInterval(rellenarPruebas, 1500);
+}
 let terminada = sala.progreso().hechos >= sala.progreso().total;
 
 const TEXTO_EMOJI = { '💼': 'Teletrabajo', '📞': 'Encargo', '❄️': 'Nevada', '🐾': 'Mascotas', '🎓': 'Mascotas', '🦴': 'Mascotas', '👕': 'Colada', '🍅': 'Cosecha del huerto', '🎰': 'Ruleta', '🏆': 'Logro', '🎁': 'Regalo', '⭐': 'Misión', '📋': 'Misión' };
@@ -2815,12 +2838,24 @@ function comprobarEvento() {
   const siguiente = estado.evento.idx + 1;
   iniciarEvento(siguiente, false);
   const item = darPremio(res.premio);
-  sonido.premio();
+  let cobroTxt = '';
+  if (ev.alquiler) {
+    const base = alquilerCasero();
+    const cobro = Math.min(estado.monedas, Math.round(base * (res.cobro ?? 1)));
+    const antes = estado.monedas;
+    estado.monedas -= cobro;
+    ui.monedas(antes);
+    guardar();
+    cobroTxt = res.cobro > 1 ? ` Alquiler ${base} 🪙 + multa ${Math.round(base * (res.cobro - 1))} 🪙: os ha cobrado ${cobro} 🪙.` : res.cobro < 1 ? ` Alquiler: ${cobro} 🪙 (en vez de ${base}).` : ` Alquiler: ${cobro} 🪙.`;
+    if (cobro < Math.round(base * (res.cobro ?? 1))) cobroTxt += ' No os llegaba para todo… ¡que no se repita!';
+  }
+  if (res.cobro > 1) sonido.error();
+  else sonido.premio();
   ui.dialogo({
     imagen: miniaturas.personaje(ev.personaje), personaje: true,
     etiqueta: { texto: `${total}/100`, color: total >= 80 ? '#6cc08a' : total >= 50 ? '#f2a03c' : '#e57373' },
     titulo: res.titulo,
-    texto: res.texto + (item ? ` (${infoItem(item).nombre})` : ''),
+    texto: res.texto + cobroTxt + (item ? ` (${infoItem(item).nombre})` : ''),
     confeti: total >= 80,
     botones: [{
       texto: 'Vale', tipo: 'primario', accion: () => setTimeout(() => {
@@ -2835,12 +2870,16 @@ function comprobarEvento() {
   });
 }
 
+function alquilerCasero() {
+  return 250 + nivelCasa() * 90 + Math.max(0, (estado.plantas ? Object.keys(estado.plantas).length : 0)) * 60;
+}
+
 function textoChipEvento() {
   if (!estado.evento) return null;
   const ev = EVENTOS[estado.evento.idx];
   const dias = Math.ceil((estado.evento.fin - Date.now()) / 86400000);
   if (dias > 2) return null;
-  return `${ev.id === 'mama' ? '👵' : '🎉'} ${ev.id === 'mama' ? 'Mamá' : 'Fiesta'} en ${dias} d`;
+  return `${ev.id === 'casero' ? '🔑 Casero' : '🎉 Fiesta'} en ${dias} d`;
 }
 
 function datosMisiones() {
@@ -2851,7 +2890,7 @@ function datosMisiones() {
     const ev = EVENTOS[estado.evento.idx];
     const p = puntuacion(ev, c);
     evento = {
-      personaje: ev.personaje, titulo: ev.titulo, texto: ev.texto,
+      personaje: ev.personaje, titulo: ev.titulo, texto: ev.alquiler ? `${ev.texto} Alquiler: ${alquilerCasero()} 🪙 (la mitad si el piso está impecable, +60% de multa si está mal).` : ev.texto,
       restante: `Faltan ${restanteTexto(estado.evento.fin - Date.now())}`,
       puntos: p.total,
       detalle: `Reforma ${Math.round(p.partes.reforma * 100)}% · Limpieza ${Math.round(p.partes.limpieza * 100)}% · Muebles ${c.numMuebles()}/${ev.objetivoMuebles}`
@@ -2901,6 +2940,7 @@ mas = new Mas({
   estado, ui, sonido, sala, ambiente, renderer, escena, camara: camaraIso.camara, lofi,
   pintar: () => edificio.renderizar(renderer, escena, camaraIso.camara, [sala.hemi, sala.sol]),
   maqueta: v => { edificio.maqueta = v; edificio.ponerNoche(ambiente.nocheK || 0); aplicarLuzMaqueta(ambiente); },
+  ponerTipo: t => { estado.tipo = t === 'amigos' ? 'amigos' : 'pareja'; aplicarTipo(); guardar(); },
   claveHab: () => `${nivelCasa()}-${estado.habActual || 0}`,
   controles: () => controles,
   registrar: e => registrar(e),
@@ -3339,21 +3379,27 @@ const inicio = new Inicio({
     sincronizarFotos();
   },
   cerrarSesion() {
+    window.__sinGuardar = true;
     sync.salir();
-    for (const k of ['hogar-estado', 'hogar-fotos', 'hogar-diario', 'hogar-vistos', 'hogar-sync']) localStorage.removeItem(k);
+    for (const h of [0, 1, 2]) borrarHueco(h);
+    localStorage.removeItem('hogar-partida');
     location.reload();
   },
   olvidarCasa() {
     window.__sinGuardar = true;
     sync.salir();
-    const guardar = ['hogar-cuenta', 'hogar-idioma', 'hogar-lofi', 'hogar-avisos-modo', 'hogar-sonido', 'hogar-vol-efectos', 'hogar-vol-musica', 'hogar-dispositivo'];
-    for (const k of Object.keys(localStorage)) {
-      if (k.startsWith('hogar-') && !guardar.includes(k)) localStorage.removeItem(k);
-    }
+    borrarHueco(HUECO);
     location.reload();
+  },
+  tipo: () => estado.tipo || 'pareja',
+  ponerTipo(t) {
+    estado.tipo = t === 'amigos' ? 'amigos' : 'pareja';
+    aplicarTipo();
+    guardar();
   }
 });
 inicio.mostrar();
+inicio.continuarAccion();
 setTimeout(() => {
   const carga = document.getElementById('carga');
   if (!carga) return;

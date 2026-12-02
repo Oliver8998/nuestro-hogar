@@ -1,3 +1,56 @@
+export const PREGUNTAS_AMIGOS = [
+  '¿Cómo nos conocimos y qué pensaste de mí al principio?',
+  '¿Cuál es tu recuerdo favorito de los dos?',
+  '¿A dónde nos iríamos de viaje juntos?',
+  '¿Qué canción te recuerda a nosotros?',
+  '¿Qué es lo que más te hace reír de mí?',
+  '¿Cuál sería nuestro plan perfecto de un sábado?',
+  '¿Qué tres cosas no pueden faltar en nuestra casa?',
+  '¿Qué superpoder te gustaría tener?',
+  '¿Qué serie veríamos del tirón en un finde?',
+  '¿Qué mascota tendríamos en la casa?',
+  '¿Cuál es tu manía más rara?',
+  '¿Qué te gustaría que hiciéramos este año?',
+  '¿Cuál es nuestra peli para ver juntos?',
+  '¿Qué sueño tienes que aún no me has contado?',
+  '¿Cuál es nuestro chiste interno favorito?',
+  '¿Qué día de los que hemos pasado repetirías?',
+  '¿Qué es lo que más admiras de mí?',
+  '¿Cuál es tu desayuno perfecto?',
+  '¿Qué harías si te tocara la lotería mañana?',
+  '¿Qué videojuego nos tendríamos que pasar juntos?',
+  '¿Quién de los dos sobreviviría más en un apocalipsis zombi?',
+  '¿Qué comida pediríamos para una noche de pelis?',
+  '¿Qué trabajo te pega muchísimo y nunca harías?',
+  '¿Cuál ha sido el momento más vergonzoso que hemos vivido juntos?',
+  '¿Qué concierto o festival tendríamos que ir a ver?',
+  '¿Qué es lo más loco que harías conmigo?',
+  '¿Qué emoji me representa?',
+  '¿Quién es más desordenado de los dos?',
+  '¿Qué deporte nos inventaríamos?',
+  '¿Qué consejo me darías ahora mismo?',
+  '¿Qué canción cantaríamos en un karaoke?',
+  '¿Cuál es tu plato estrella en la cocina?',
+  '¿Qué haríamos si fuéramos invisibles un día?',
+  '¿Qué te pone de buen humor al instante?',
+  '¿Qué afición nueva te gustaría probar conmigo?',
+  '¿Qué tres palabras nos describen como amigos?',
+  '¿Qué personaje de ficción eres y cuál soy yo?',
+  '¿Qué es lo primero que salvarías de la casa en un incendio?',
+  '¿Cuál es tu mayor miedo absurdo?',
+  '¿Qué reto nos ponemos para esta semana?',
+  '¿Qué plan barato es tu favorito?',
+  '¿Qué es lo mejor de nuestra amistad?',
+  '¿Qué recuerdo de clase o del trabajo compartimos que siempre te hace gracia?',
+  '¿Qué negocio montaríamos juntos?',
+  '¿Cuál es tu snack de emergencia?',
+  '¿Qué película te hace llorar siempre?',
+  '¿Qué ciudad del mundo te gustaría ver conmigo?',
+  '¿Qué regla pondríamos en esta casa?',
+  '¿Qué es lo que más echas de menos de cuando éramos más pequeños?',
+  '¿Qué harías con un día libre sin móvil?'
+];
+
 export const PREGUNTAS = [
   '¿Cuál fue nuestra primera cita?',
   '¿Qué te enamoró de mí?',
@@ -224,9 +277,9 @@ function generador(semilla) {
   };
 }
 
-export function ordenPreguntas(semilla) {
+export function ordenPreguntas(semilla, lista = PREGUNTAS) {
   const r = generador(hash(semilla));
-  const l = PREGUNTAS.map((_, i) => i);
+  const l = lista.map((_, i) => i);
   for (let i = l.length - 1; i > 0; i--) {
     const j = Math.floor(r() * (i + 1));
     [l[i], l[j]] = [l[j], l[i]];
@@ -236,10 +289,11 @@ export function ordenPreguntas(semilla) {
 
 const norma = t => String(t || '').toLowerCase().normalize('NFD').replace(/[^a-zñ0-9]/g, '');
 
-export function siguientePregunta(semilla, usadas) {
+export function siguientePregunta(semilla, usadas, amigos = false) {
+  const L = amigos ? PREGUNTAS_AMIGOS : PREGUNTAS;
   const ya = new Set(usadas.map(norma));
-  const orden = ordenPreguntas(semilla);
-  for (const i of orden) if (!ya.has(norma(PREGUNTAS[i]))) return PREGUNTAS[i];
-  const vuelta = Math.floor(usadas.length / PREGUNTAS.length);
-  return PREGUNTAS[ordenPreguntas(`${semilla}-${vuelta}`)[usadas.length % PREGUNTAS.length]];
+  const orden = ordenPreguntas(semilla, L);
+  for (const i of orden) if (!ya.has(norma(L[i]))) return L[i];
+  const vuelta = Math.floor(usadas.length / L.length);
+  return L[ordenPreguntas(`${semilla}-${vuelta}`, L)[usadas.length % L.length]];
 }

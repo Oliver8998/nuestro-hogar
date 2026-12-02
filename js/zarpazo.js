@@ -11,12 +11,14 @@ const DT = 1 / 240;
 const ARENA = { x0: -1, x1: 1, z0: -1, z1: 1.25 };
 const RUG = { x0: -1, x1: 1, z0: -0.62, z1: 1.2, cols: 4, rows: 4 };
 const REPARTO = [0, 0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 7, 8, 8, 9];
-const SALIDA = new THREE.Vector3(-0.22, 1.9 + R, -0.74);
-const ESTANTE = { c: new THREE.Vector3(-0.45, 0.95, -0.83), h: new THREE.Vector3(0.55, 0.95, 0.17) };
-const GATO_ARRIBA = new THREE.Vector3(-0.55, 1.9, -0.78);
+const ALTO = 3.1;
+const SALIDA = new THREE.Vector3(-0.22, ALTO + R, -0.74);
+const ESTANTE = { c: new THREE.Vector3(-0.45, ALTO / 2, -0.83), h: new THREE.Vector3(0.55, ALTO / 2, 0.17) };
+const GATO_ARRIBA = new THREE.Vector3(-0.55, ALTO, -0.78);
 const HUECOS_BLOQUE = [
-  [-0.62, 0.62, 0.38], [-0.12, 0.52, 0.5], [0.32, 0.78, 0.08], [0.52, 0.5, 0.78], [-0.34, 0.86, 0.12],
-  [0.06, 0.95, -0.12], [-0.02, 0.42, 0.98], [0.62, 0.92, 0.52], [-0.78, 0.48, 0.66], [0.22, 0.62, 0.62]
+  [-0.62, 0.62, 0.38], [-0.12, 0.62, 0.55], [0.32, 0.88, 0.08], [0.52, 0.5, 0.78], [-0.34, 1.05, 0.12],
+  [0.06, 1.25, -0.2], [-0.05, 1.9, -0.45], [0.62, 1.3, 0.45], [-0.78, 0.55, 0.12], [0.3, 1.6, -0.1],
+  [-0.4, 1.5, -0.25], [0.2, 2.3, -0.55]
 ];
 const MEDIO_BLOQUE = 0.1;
 const BONOS = [[0.55, { monedas: 5 }], [0.3, { monedas: 10 }], [0.12, { monedas: 20 }], [0.03, { tickets: 1 }]];
@@ -248,10 +250,10 @@ export class Zarpazo {
 
     e.add(new THREE.HemisphereLight(0xfff4e6, 0x8a6b55, 1.25));
     const sol = new THREE.DirectionalLight(0xffefd8, 2.2);
-    sol.position.set(2.2, 4.5, 3);
+    sol.position.set(2.2, 6, 3);
     sol.castShadow = true;
     sol.shadow.mapSize.set(1024, 1024);
-    Object.assign(sol.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1.5, near: 0.5, far: 12 });
+    Object.assign(sol.shadow.camera, { left: -2.2, right: 2.2, top: 4, bottom: -1.5, near: 0.5, far: 14 });
     sol.shadow.bias = -0.0008;
     e.add(sol);
 
@@ -259,8 +261,8 @@ export class Zarpazo {
     suelo.rotation.x = -Math.PI / 2;
     suelo.position.set(0, 0, 0.1);
     e.add(suelo);
-    const paredF = malla(new THREE.PlaneGeometry(4.4, 3.4), mat(0xffffff, { map: texturaPared('#f3c9c4', '#efbcb6') }), false);
-    paredF.position.set(0, 1.7, ARENA.z0);
+    const paredF = malla(new THREE.PlaneGeometry(5, 4.6), mat(0xffffff, { map: texturaPared('#f3c9c4', '#efbcb6') }), false);
+    paredF.position.set(0, 2.3, ARENA.z0);
     e.add(paredF);
     for (const [w, x, z, ry] of [[4.4, 0, ARENA.z0 + 0.01, 0]]) {
       const zocalo = malla(new THREE.BoxGeometry(w, 0.12, 0.02), mat(0xffffff), false);
@@ -277,7 +279,7 @@ export class Zarpazo {
     const cruz2 = malla(new THREE.BoxGeometry(0.54, 0.03, 0.03), mat(0xffffff), false);
     cruz2.position.z = 0.03;
     ventana.add(marco, cristal, cruz1, cruz2);
-    ventana.position.set(0.58, 1.75, ARENA.z0 + 0.02);
+    ventana.position.set(0.5, 3.15, ARENA.z0 + 0.02);
     e.add(ventana);
 
     this.alfombra = malla(new THREE.PlaneGeometry(RUG.x1 - RUG.x0, RUG.z1 - RUG.z0), mat(0xffffff, { roughness: 0.95 }), false);
@@ -322,9 +324,9 @@ export class Zarpazo {
     this.renderer.setSize(w, h, false);
     this.camara.aspect = w / h;
     const medio = Math.tan(THREE.MathUtils.degToRad(this.camara.fov / 2));
-    const dist = Math.max(4.6, 1.38 / (medio * this.camara.aspect), 1.95 / medio);
-    const dir = new THREE.Vector3(0.04, 0.8, 1).normalize();
-    const centro = new THREE.Vector3(-0.02, 0.78, 0.14);
+    const dist = Math.max(6, 1.4 / (medio * this.camara.aspect), 2.55 / medio);
+    const dir = new THREE.Vector3(0.04, 0.62, 1).normalize();
+    const centro = new THREE.Vector3(-0.02, 1.45, 0.05);
     this.camara.position.copy(centro).addScaledVector(dir, dist);
     this.camara.lookAt(centro.x, centro.y - 0.05, centro.z + 0.05);
     this.camara.updateProjectionMatrix();
@@ -347,12 +349,12 @@ export class Zarpazo {
     }
     const colores = [0xe0604f, 0x7fb2ec, 0xf2c75c, 0x8fcfa6, 0xb07ee0, 0xf08aa4, 0xf0a64a];
     let k = 0;
-    for (let i = 0; i <= 4; i++) {
-      const y = -h.y + i * (h.y * 2 / 4);
+    for (let i = 0; i <= 6; i++) {
+      const y = -h.y + i * (h.y * 2 / 6);
       const balda = malla(new THREE.BoxGeometry(h.x * 2, 0.05, h.z * 2), madera);
       balda.position.set(0, Math.min(y, h.y - 0.025), 0);
       g.add(balda);
-      if (i < 4) {
+      if (i < 6) {
         let x = -h.x + 0.1;
         while (x < h.x - 0.12) {
           const ancho = 0.05 + Math.random() * 0.04;
@@ -398,27 +400,38 @@ export class Zarpazo {
     pouf.position.set(-0.5, 0, 0);
     e.add(pouf);
     this.pouf = pouf;
-    this.colisores.push({ t: 'cil', x: -0.5, z: 0, r: 0.22, y0: 0, y1: 0.32, e: 0.92, obj: pouf });
+    this.colisores.push({ t: 'cil', x: -0.5, z: 0, r: 0.22, y0: 0, y1: 0.32, e: 1.15, obj: pouf });
 
-    const muelle = new THREE.Group();
-    const metal = mat(0xd5dbe3, { metalness: 0.7, roughness: 0.3 });
-    for (let i = 0; i < 6; i++) {
-      const anillo = malla(new THREE.TorusGeometry(0.085, 0.013, 8, 22), metal, false);
-      anillo.rotation.x = Math.PI / 2;
-      anillo.position.y = 0.03 + i * 0.033;
-      muelle.add(anillo);
+    this.rebotadores = [pouf];
+    for (const [x, z, color] of [[0.3, 0.38, 0xe0604f], [-0.22, 0.3, 0x7fb2ec], [0.12, 0.98, 0x8fcfa6], [0.72, -0.42, 0xb07ee0]]) this.crearMuelle(x, z, color);
+    const cama = new THREE.Group();
+    const lona = malla(new THREE.CylinderGeometry(0.21, 0.21, 0.02, 28), mat(0x3b3f4a, { roughness: 0.6 }));
+    lona.position.y = 0.13;
+    const aro = malla(new THREE.TorusGeometry(0.22, 0.025, 8, 32), mat(0x5ab0e8, { roughness: 0.4 }), true);
+    aro.rotation.x = Math.PI / 2;
+    aro.position.y = 0.135;
+    cama.add(lona, aro);
+    for (let k = 0; k < 5; k++) {
+      const a = k / 5 * Math.PI * 2;
+      const pata = malla(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 6), mat(0x8a8f99, { metalness: 0.5 }), false);
+      pata.position.set(Math.cos(a) * 0.19, 0.065, Math.sin(a) * 0.19);
+      cama.add(pata);
     }
-    const base = malla(new THREE.CylinderGeometry(0.12, 0.13, 0.03, 20), mat(0x4f5660), true);
-    base.position.y = 0.015;
-    const cabeza = malla(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 20), mat(0xe0604f, { roughness: 0.4 }), true);
-    cabeza.position.y = 0.23;
-    const estrella = malla(new THREE.SphereGeometry(0.035, 10, 8), mat(0xffd24a, { emissive: 0xffa020, emissiveIntensity: 0.4 }), false);
-    estrella.position.y = 0.27;
-    muelle.add(base, cabeza, estrella);
-    muelle.position.set(0.3, 0, 0.38);
-    e.add(muelle);
-    this.muelle = muelle;
-    this.colisores.push({ t: 'cil', x: 0.3, z: 0.38, r: 0.11, y0: 0, y1: 0.26, e: 1.3, kick: 1.1, obj: muelle });
+    cama.position.set(-0.7, 0, 0.72);
+    e.add(cama);
+    this.rebotadores.push(cama);
+    this.colisores.push({ t: 'cil', x: -0.7, z: 0.72, r: 0.22, y0: 0, y1: 0.14, e: 1.5, kick: 0.7, obj: cama });
+    const repisa = new THREE.Group();
+    const tablaR = malla(new THREE.BoxGeometry(0.6, 0.05, 0.3), mat(0xc99467, { roughness: 0.7 }));
+    repisa.add(tablaR);
+    const goma = malla(new THREE.BoxGeometry(0.6, 0.02, 0.3), mat(0xf08aa4, { roughness: 0.5 }), false);
+    goma.position.y = 0.035;
+    repisa.add(goma);
+    repisa.position.set(0.55, 2.15, -0.82);
+    repisa.rotation.z = 0.32;
+    e.add(repisa);
+    this.rebotadores.push(repisa);
+    this.colisores.push({ t: 'caja', c: new THREE.Vector3(0.55, 2.15, -0.82), h: new THREE.Vector3(0.3, 0.035, 0.15), rot: 0.32, e: 1.1, obj: repisa });
 
     for (const [x, z, color] of [[-0.18, 0.8, 0xffffff], [0.62, -0.18, 0x8fcfa6]]) {
       const taza = new THREE.Group();
@@ -453,11 +466,28 @@ export class Zarpazo {
     this.colisores.push({ t: 'cil', x: 0.8, z: 0.3, r: 0.035, y0: 0, y1: 1.25, e: 0.5 });
     this.colisores.push({ t: 'cil', x: 0.8, z: 0.3, r: 0.2, y0: 1.25, y1: 1.5, e: 0.45, obj: lampara });
 
-    const cojin = malla(new RoundedBoxGeometry(0.42, 0.16, 0.36, 4, 0.06), mat(0x7fb2ec, { roughness: 0.95 }));
-    cojin.position.set(-0.72, 0.08, 0.92);
-    cojin.rotation.y = 0.25;
-    e.add(cojin);
-    this.colisores.push({ t: 'caja', c: new THREE.Vector3(-0.72, 0.08, 0.92), h: new THREE.Vector3(0.2, 0.08, 0.17), rot: 0, e: 0.12, f: 0.6 });
+  }
+
+  crearMuelle(x, z, color) {
+    const muelle = new THREE.Group();
+    const metal = mat(0xd5dbe3, { metalness: 0.7, roughness: 0.3 });
+    for (let i = 0; i < 6; i++) {
+      const anillo = malla(new THREE.TorusGeometry(0.085, 0.013, 8, 22), metal, false);
+      anillo.rotation.x = Math.PI / 2;
+      anillo.position.y = 0.03 + i * 0.033;
+      muelle.add(anillo);
+    }
+    const base = malla(new THREE.CylinderGeometry(0.12, 0.13, 0.03, 20), mat(0x4f5660), true);
+    base.position.y = 0.015;
+    const cabeza = malla(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 20), mat(color, { roughness: 0.4 }), true);
+    cabeza.position.y = 0.23;
+    const estrella = malla(new THREE.SphereGeometry(0.035, 10, 8), mat(0xffd24a, { emissive: 0xffa020, emissiveIntensity: 0.4 }), false);
+    estrella.position.y = 0.27;
+    muelle.add(base, cabeza, estrella);
+    muelle.position.set(x, 0, z);
+    this.escena.add(muelle);
+    this.rebotadores.push(muelle);
+    this.colisores.push({ t: 'cil', x, z, r: 0.11, y0: 0, y1: 0.26, e: 1.45, kick: 1.2, obj: muelle });
   }
 
   montarGato() {
@@ -466,7 +496,7 @@ export class Zarpazo {
       this.gato = p;
       const alto = new THREE.Box3().setFromObject(p.raiz).getSize(new THREE.Vector3()).y || 1;
       p.raiz.scale.multiplyScalar(0.5 / alto);
-      p.raiz.position.set(-0.55, 1.9, -0.78);
+      p.raiz.position.copy(GATO_ARRIBA);
       p.raiz.rotation.y = 1.1;
       p.raiz.traverse(o => { if (o.isMesh) o.castShadow = true; });
       this.escena.add(p.raiz);
@@ -492,7 +522,7 @@ export class Zarpazo {
   }
 
   elegirBloques() {
-    const orden = barajar(this.bloques.map((_, i) => i)).slice(0, 5);
+    const orden = barajar(this.bloques.map((_, i) => i)).slice(0, 7);
     this.bloques.forEach((b, i) => {
       b.activo = orden.includes(i);
       b.m.visible = b.activo;
@@ -716,8 +746,8 @@ export class Zarpazo {
   disparo(dx, dy) {
     const fuerza = THREE.MathUtils.clamp(dy / (innerHeight * 0.32), 0, 1);
     const giro = THREE.MathUtils.clamp(-dx / (innerWidth * 0.45), -1, 1) * 0.95 + 0.42;
-    const vel = 1.3 + fuerza * 3.4;
-    const v = new THREE.Vector3(Math.sin(giro) * vel, 0.7 + fuerza * 1.9, Math.cos(giro) * vel);
+    const vel = 0.7 + fuerza * 2.1;
+    const v = new THREE.Vector3(Math.sin(giro) * vel, 0.4 + fuerza * 1.4, Math.cos(giro) * vel);
     return { fuerza, v };
   }
 
@@ -775,7 +805,7 @@ export class Zarpazo {
       }
       if (r.suelo && vel < 0.06) quieto += DT;
       else quieto = 0;
-      if (b.p.y > 1.8 && vel < 0.1) atascado += DT;
+      if (b.p.y > 1.4 && vel < 0.1) atascado += DT;
       else atascado = 0;
       if (atascado > 0.6) {
         const a = Math.random() * Math.PI * 2;
@@ -783,7 +813,7 @@ export class Zarpazo {
         atascado = 0;
         eventos.push({ t, tipo: 'empujon' });
       }
-      if (quieto > 0.3 || t > 9) break;
+      if (quieto > 0.3 || t > 12) break;
     }
     marcos.push({ p: b.p.clone(), q: q.clone() });
     const col = THREE.MathUtils.clamp(Math.floor((b.p.x - RUG.x0) / (RUG.x1 - RUG.x0) * RUG.cols), 0, RUG.cols - 1);
@@ -816,15 +846,15 @@ export class Zarpazo {
       const vn = -b.v.y;
       b.p.y = R;
       if (b.v.y < 0) {
-        b.v.y = vn > 0.5 ? vn * 0.36 : 0;
+        b.v.y = vn > 0.45 ? vn * 0.62 : 0;
         if (vn > 0.6) eventos.push({ t, tipo: 'suelo', fuerza: vn });
       }
       suelo = true;
     }
-    if (b.p.x < ARENA.x0 + R) choque(new THREE.Vector3(1, 0, 0), ARENA.x0 + R - b.p.x, 0.55);
-    if (b.p.x > ARENA.x1 - R) choque(new THREE.Vector3(-1, 0, 0), b.p.x - (ARENA.x1 - R), 0.55);
-    if (b.p.z < ARENA.z0 + R) choque(new THREE.Vector3(0, 0, 1), ARENA.z0 + R - b.p.z, 0.55);
-    if (b.p.z > ARENA.z1 - R) choque(new THREE.Vector3(0, 0, -1), b.p.z - (ARENA.z1 - R), 0.55);
+    if (b.p.x < ARENA.x0 + R) choque(new THREE.Vector3(1, 0, 0), ARENA.x0 + R - b.p.x, 0.85);
+    if (b.p.x > ARENA.x1 - R) choque(new THREE.Vector3(-1, 0, 0), b.p.x - (ARENA.x1 - R), 0.85);
+    if (b.p.z < ARENA.z0 + R) choque(new THREE.Vector3(0, 0, 1), ARENA.z0 + R - b.p.z, 0.85);
+    if (b.p.z > ARENA.z1 - R) choque(new THREE.Vector3(0, 0, -1), b.p.z - (ARENA.z1 - R), 0.85);
     for (const c of this.colisores) {
       if (c.t === 'caja') {
         const co = Math.cos(c.rot);
@@ -1122,7 +1152,7 @@ export class Zarpazo {
         if (sg.alAcabar) sg.alAcabar();
       }
     }
-    for (const o of [this.pouf, this.muelle, this.lampara]) {
+    for (const o of [...(this.rebotadores || []), this.lampara]) {
       if (!o) continue;
       const g = o.userData.golpe || 0;
       if (g > 0) {

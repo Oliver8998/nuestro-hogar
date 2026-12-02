@@ -251,6 +251,8 @@ export class Mas {
     const cuerpo = ui.abrirGen('Ajustes', `
       <div class="ajustes">
         <button id="aj-pareja" class="secundario">💑 Casa compartida: código y misiones de pareja</button>
+        <label>¿Con quién jugáis?</label>
+        <div class="aj-opciones" id="aj-tipo">${[['pareja', '💑 En pareja'], ['amigos', '🤝 Amigos']].map(([v, t]) => `<button data-v="${v}" class="${(this.ctx.estado.tipo || 'pareja') === v ? 'activo' : ''}" data-no-traducir>${t}</button>`).join('')}</div>
         <label>Vuestros nombres</label>
         <div class="fila2"><input id="aj-n1" maxlength="14" placeholder="Tú" value="${escapar(p.nombres[yo])}"><input id="aj-n2" maxlength="14" placeholder="Tu pareja" value="${escapar(p.nombres[otro])}"></div>
         <label>Nombre de la casa</label>
@@ -317,6 +319,11 @@ export class Mas {
     opciones('#aj-texto', 'hogar-texto', aplicarTamTexto);
     opciones('#aj-modo-avisos', 'hogar-avisos-modo');
     opciones('#aj-maqueta', 'hogar-maqueta', v => this.ctx.maqueta && this.ctx.maqueta(v !== '0'));
+    cuerpo.querySelectorAll('#aj-tipo button').forEach(b => b.addEventListener('click', () => {
+      sonido.tocar();
+      cuerpo.querySelectorAll('#aj-tipo button').forEach(x => x.classList.toggle('activo', x === b));
+      if (this.ctx.ponerTipo) this.ctx.ponerTipo(b.dataset.v);
+    }));
     cuerpo.querySelector('#aj-avisos').addEventListener('click', e => this.alternarAvisos(e.currentTarget));
     cuerpo.querySelector('#aj-copia').addEventListener('click', () => this.descargarCopia());
     cuerpo.querySelector('#aj-restaurar').addEventListener('click', () => cuerpo.querySelector('#aj-archivo').click());

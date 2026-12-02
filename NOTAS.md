@@ -1062,6 +1062,39 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v187
+- **Zarpazo:**
+  - Estantería de 3,1 m (`ALTO`): el gato y el ovillo salen desde arriba del todo.
+  - 4 muelles (`crearMuelle`, e 1.45 y patada 1.2), cama elástica (e 1.5), repisa de goma en la pared (e 1.1) y pouf más botón (e 1.15). Se quita el cojín, que frenaba.
+  - Suelo con rebote 0,62 (antes 0,36) y paredes con 0,85.
+  - 12 huecos de bloques, algunos altos, y salen 7 por tirada.
+  - Cámara más alejada y alta. Tirada más floja para que no se salga.
+  - La simulación dura hasta 12 s.
+- **Hasta 3 partidas por persona** (`js/partida.js`, importado lo primero en main):
+  - Cada hueco tiene su propio `localStorage`: el hueco 0 usa las claves de siempre y los huecos 1, 2 y 3 añaden el sufijo `@n` a todo lo que empieza por `hogar-`, salvo las claves globales (`GLOBALES`: cuenta, idioma, volumen…). Se hace parcheando `Storage.prototype`.
+  - Para cambiar de partida se usa `cambiarHueco(n, accion)`, que guarda el hueco en `hogar-partida`, deja la acción en `sessionStorage` (`hogar-accion`) y recarga. `inicio.continuarAccion()` la retoma: `jugar` entra solo y `nueva` crea o se une.
+  - El inicio con sesión muestra 3 tarjetas (`tarjetaPartida`): resumen de cada hueco, leído del `hogar-estado` de ese hueco, con «Jugar», «⋯» para salir de esa partida y «➕ Nueva partida».
+  - En la vista `nueva` se elige 💑 En pareja o 🤝 Con amigos, y luego crear o unirse con código.
+  - `cuenta.partidas[3]` sustituye a `cuenta.hogar`/`yo`, que ahora reflejan el hueco activo. Las cuentas viejas se migran solas (su casa pasa al hueco 0).
+  - Cerrar sesión borra los 3 huecos. Olvidar una casa solo borra la suya (`borrarHueco`).
+  - **Servidor:** `supabase/partidas.sql` es aditivo. Crea la tabla `partidas_extra` (huecos 1 y 2), `miembros_hogar()` y las RPCs `listar_partidas`, `asignar_partida` y `salir_partida`. También actualiza `asignar_hogar` y `salir_hogar` para contar a la gente de los dos sitios y no dejar entrar dos veces en la misma casa. **HAY QUE EJECUTARLO** en el editor SQL de Supabase: se dejó cargado en el navegador de Oliver, pero el modo automático no dejó darle a Run. Mientras no se ejecute, el hueco 1 sigue funcionando por `asignar_hogar` y los huecos 2 y 3 dan el error «aún no están activadas en el servidor».
+- **Modo amigos:**
+  - `estado.tipo` puede ser 'pareja' o 'amigos'. Se sincroniza, se elige al crear la casa y se puede cambiar en Ajustes («¿Con quién jugáis?»).
+  - `js/amistad.js` es una capa de texto sobre el DOM (MutationObserver con reglas en ES y EN): «tu pareja» pasa a «tu compi», «misiones de pareja» a «en equipo», 💑 a 🤝, aniversario a «aniversario de amistad»… No toca `#inicio`.
+  - `aplicarTipo()` se llama al cargar, al recibir datos remotos y al cambiar el tipo.
+  - Las preguntas del día tienen su propia lista para amigos (`PREGUNTAS_AMIGOS`, 50).
+- **Casero en vez de la madre:**
+  - El evento 0 ahora es `casero` (personaje nuevo `casero`, Kenney male-d con traje). Viene cada 7 días y se alterna con la fiesta, que dura 5.
+  - Cobra `alquilerCasero()` = 250 + 90·nivel + 60 por planta comprada:
+    - con 80 o más puntos, la mitad y un ticket;
+    - con 50 o más, el alquiler normal;
+    - con menos de 50, el alquiler ×1,6 (multa).
+  - Nunca deja las monedas en negativo. El chip de aviso es «🔑 Casero en X d».
+  - La madre ya no sube en el ascensor: el tupper lo trae Sol. Las llamadas de encargos de mamá siguen igual.
+- **Partida de pruebas** (hueco 3, `PRUEBAS`):
+  - Se activa abriendo la web una vez con `?pruebas`, que guarda `hogar-pruebas`. Entonces sale la tarjeta «🧪 Partida de pruebas» en el inicio.
+  - Es local, sin sincronizar, con 999.999 monedas y 999 tickets que se rellenan solos cada 1,5 s, y nivel 30 (40.000 de XP).
+
 ## v186
 - Zarpazo más espectacular (se mantiene la mecánica de lanzar el ovillo; sigue siendo puro azar):
   - **Bloques ? flotantes:** cada tirada salen 5 de 10 huecos (`HUECOS_BLOQUE`), lucky blocks dorados en 3D que flotan y giran.
