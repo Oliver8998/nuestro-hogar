@@ -692,6 +692,7 @@ export const HELADERIA = {
     let estropeados = 0;
     let t = 0;
     let prox = 0.5;
+    let cambiando = false;
     const caen = [];
     const pintarMarcador = () => marcador(j, `🍦 ${helados} helados · 💔 ${estropeados}`);
     const pintarPedido = () => {
@@ -718,7 +719,7 @@ export const HELADERIA = {
       prox -= dt;
       if (prox <= 0) {
         prox = Math.max(0.42, 0.9 - t * 0.008);
-        const toca = pedido[llevo];
+        const toca = pedido[llevo] || elegir(claves);
         const k = Math.random() < 0.42 ? toca : elegir(claves);
         const el = document.createElement('i');
         el.className = 'he-cae';
@@ -735,6 +736,7 @@ export const HELADERIA = {
         if (b.y > altoPila && b.y < altoPila + 0.08 && Math.abs(b.x - x) < 0.085) {
           b.el.remove();
           caen.splice(caen.indexOf(b), 1);
+          if (cambiando || llevo >= pedido.length) continue;
           if (b.k === pedido[llevo]) {
             llevo++;
             const bola = document.createElement('i');
@@ -749,7 +751,8 @@ export const HELADERIA = {
               chispas(caja, r.left + r.width / 2, r.top, '💖', 5);
               cono.classList.add('servido');
               setTimeout(() => cono.classList.remove('servido'), 400);
-              setTimeout(nuevoPedido, 250);
+              cambiando = true;
+              setTimeout(() => { nuevoPedido(); cambiando = false; }, 250);
               pintarMarcador();
             }
           } else {
@@ -758,7 +761,8 @@ export const HELADERIA = {
             cono.classList.add('mal');
             setTimeout(() => cono.classList.remove('mal'), 400);
             j.info(`¡Esa era de ${SABORES[b.k][1].toLowerCase()}! Tocaba ${SABORES[pedido[llevo]][1].toLowerCase()}. Empezamos otro`);
-            setTimeout(nuevoPedido, 200);
+            cambiando = true;
+            setTimeout(() => { nuevoPedido(); cambiando = false; }, 200);
             pintarMarcador();
           }
           continue;
@@ -771,6 +775,7 @@ export const HELADERIA = {
     });
     cronometro(j, 55, () => {
       parar();
+      j.info('🍦 ¡Se acabó el turno en la heladería!');
       j.final(`¡${helados} helados servidos!${estropeados ? ` (${estropeados} al suelo)` : ''}`, limitar((helados - estropeados * 0.4) / 7));
     });
   }

@@ -7,7 +7,6 @@ import { CATALOGO } from './catalogo.js';
 import { EVENTOS, elegirEvento, atenderEvento } from './vecinos.js';
 
 const VISITANTES = {
-  mama: { nombre: 'Mamá', saludo: '¡Hola, cariños! Pasaba por aquí…' },
   mateo: { nombre: 'Mateo, el vecino', saludo: 'Buenas… ¿me prestáis un poco de sal?' },
   sol: { nombre: 'Sol, vuestra amiga', saludo: '¡Sorpresaaa! Venía a cotillear la casa 👀' },
   amigos: { nombre: 'Dani, un colega', saludo: '¡Ey! ¿Qué tal la casita?' },

@@ -1062,6 +1062,10 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v189
+- **Heladería (trabajo):** al completar un helado o estropearlo, `nuevoPedido` iba con 200–250 ms de retraso. Mientras tanto `pedido[llevo]` era `undefined`, y la siguiente bola que caía hacía `SABORES[undefined]`, lo que rompía el bucle y colgaba el juego. Ahora hay una bandera `cambiando` (no se cogen bolas mientras se cambia de pedido) y el sabor que cae tiene un respaldo (`pedido[llevo] || elegir(claves)`). Al terminar el turno cambia el texto de arriba. Probado con un bot de principio a fin.
+- La madre ya no sube en el ascensor: se quita de `VISITANTES` en `vida.js` (se colaba ahí aunque no estuviera en los eventos).
+
 ## v188
 - **Parpadeos (z-fighting):**
   - Polvo del cristal de la ventana principal a z 0,022: estaba en 0,03, justo en la cara del travesaño del medio.
