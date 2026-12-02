@@ -18,7 +18,8 @@ export const PERSONAJES = {
   mama: { piel: 0xf2cdb4, pelo: 0xb8b0a8, ropa: 0x8e6bbf, delantal: 0xe8dccb, peinado: 'mono', gafas: true },
   ramon: { piel: 0xf0c8a8, pelo: 0xdcd8d2, ropa: 0x8a6a4a, delantal: 0xd9c7a8, peinado: 'corto', gafas: true },
   amigos: { piel: 0xd9a27e, pelo: 0x3b2f26, ropa: 0x6cc08a, delantal: 0xf2d06b, peinado: 'corto' },
-  casero: { piel: 0xeec3a0, pelo: 0x6b6460, ropa: 0x4f5a6b, delantal: 0xe6e1d6, peinado: 'corto', gafas: true }
+  casero: { piel: 0xeec3a0, pelo: 0x6b6460, ropa: 0x4f5a6b, delantal: 0xe6e1d6, peinado: 'corto', gafas: true },
+  repartidor: { piel: 0xe3b48f, pelo: 0x3b2f26, ropa: 0xd8473a, delantal: 0xf2d06b, peinado: 'corto' }
 };
 
 function crearRobi() {
@@ -71,7 +72,7 @@ function crearRobi() {
   return g;
 }
 
-const KENNEY_PERSONAJE = { lola: 'character-female-b', mateo: 'character-male-d', sol: 'character-female-c', mama: 'character-female-d', ramon: 'character-male-b', amigos: 'character-male-f', casero: 'character-male-d', robi: 'character-robot' };
+const KENNEY_PERSONAJE = { lola: 'character-female-b', mateo: 'character-male-d', sol: 'character-female-c', mama: 'character-female-d', ramon: 'character-male-b', amigos: 'character-male-f', casero: 'character-male-d', repartidor: 'character-male-f', robi: 'character-robot' };
 const GLB = new Map();
 const VIVOS = new Set();
 let clonar = null;

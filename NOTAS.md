@@ -1062,6 +1062,26 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Para el gato propio se anulan los meneos procedurales del cuerpo (rotaciones, saltitos, giros) porque ya los hace la animación.
 - Gato: animación nueva cat_tailchase (persigue su cola dando vueltas) para los estados cola/vueltas; maullidos sintetizados (`sonido.maullido`) de vez en cuando (más si tiene hambre, más agudo de bebé) y tras cazar; ronroneo (`sonido.ronroneo`) al acariciarlo, y se sienta.
 
+## v190
+- Avisos con calma (ui.js): los diálogos y avisos que salen solos (sin que hayas tocado nada en 3 s) van a `colaAuto` / `colaAvisosAuto`. Nada automático en los primeros 20 s tras entrar y 30 s entre diálogos automáticos. `prisa: true` en `ui.dialogo` lo salta (bienvenida, primer Pilar, ampliar).
+- Llamadas: las que pasan mientras no estás se marcan como perdidas (📵, con «hace X h») y ya no suenan todas al entrar.
+- Periódico: solo las noticias del día. Las trae una paloma (js/paloma.js, capa 2) que se posa en la repisa exterior de la ventana (crearRepisa, también en las ventanas extra). Al tocarla se abre el periódico.
+- Ascensor con cabina móvil (sala.js): `cabina`, `usarAscensor(fn)` (cola), `moverCabina(y, seg, pasajeros)`, `puertasAsc`, `esperarAsc`, `cabinaAqui`. Las visitas llegan subiendo en la cabina, salen rectas (umbral → dentro) y al irse entran y la cabina baja.
+- Reparto: los drones se guardan en js/drones.js (EntregasDron). js/entregas.js nuevo: el repartidor (Kenney male-f con gorra) sube en la cabina y apila los paquetes dentro (máx. MAX_PEDIDOS = 4 pedidos entre de camino y en el ascensor). Al coger un paquete vuela a la mochila (`ui.volarAMochila`), sin abrir el inventario. Si hay una visita esperando en la cabina, el repartidor espera.
+- Gemas (`estado.gemas`, pill 💎): logros +2, misiones del día +1, racha diaria +2, subir de nivel +3/nivel. Sirven para traer pedidos ya, limpiar todo al instante y cambiar por monedas. Panel de pedidos (`abrirPedidos`) y de gemas (`abrirGemas`), también en Más.
+- Partida nueva: el colchón sale fuera de la puerta del ascensor y `sacarDelAscensor()` recoloca cualquier mueble que quede en la zona vetada. Teléfono por defecto rojo y en x −0,05.
+- Recompensa visible: `juegos.ponerPremio(texto)` o `extra.premio` / tercer parámetro de `minijuegos.jugar`. Sale en la intro y en una pastilla en la cabecera del juego. Limpiar suciedad da 6 🪙, reparar 20 🪙 y el cristal 10 🪙. `xpDe(evento)` calcula la XP que se muestra.
+- Quitado: la sorpresa de la nieve con su minijuego, el taller (reciclar/fabricar) y la terraza (las obras de terraza y ampliarla; las partidas con terraza pasan lo que había en ella al inventario).
+- Modelos: martillo centrado y cafetera nueva en Blender → assets/modelos2.glb (se carga después de modelos.glb y lo sobrescribe). Muelles del zarpazo de alambre en espiral (TubeGeometry).
+- Fregar: pincel más grande, más fuerza y `rematar()` limpia los restos con brillos cuando queda poco.
+- Zarpazo: obstáculos en las esquinas de las casillas (ninguna casilla queda tapada); cama elástica y lámpara fuera de la alfombra. El gato vuelve a sentarse tras el manotazo.
+- Papel pintado cuenta como pared pintada (`sala.paredesPintadas()`).
+- Tienda (tienda3d.js): sin mostrador; Pilar grande a la izquierda y una peana a la derecha con el objeto elegido en grande. El bocadillo de Pilar se coloca encima de su cabeza. Sin reservas. El robot friegasuelos sale en Básicos. Color a medida con la paleta 🎨 de la ficha: ×1,4 y llega en 24 h.
+- Acogedor fuera del HUD (ahora en Más). Ampliar con flechas (`abrirAmpliar`): +1 m hacia el lado elegido, moviendo muebles, objetos de pared y cuadros. `estado.tamSalon` / `estado.tamPlantasDim`. Niveles por área en AREA_NIVEL.
+- Cambio de planta: el edificio ya no se desliza; la cámara se desplaza (`camaraIso.desfaseY`). La luz cálida se actualiza cada fotograma (antes tardaba hasta 20 s). La azotea tiene ascensor y las barandillas se ocultan del lado de la cámara.
+- Fiesta: solo en vuestro piso; los invitados se colocan sin pisar muebles; barra de progreso (40 s) y minijuego de atender lo que piden (🍕🥤🎵…) que cuenta en las estrellas.
+- Mascotas por planta: `m.hab`, `mascotas.ausentes`, `ponerPlanta(hab)`. js/viajes.js: los gatos se van a otra planta (o a la azotea) por el ascensor o por la ventana y vuelven igual; en «Vuestras mascotas» se puede llamar a las que están en otra planta.
+
 ## v189
 - **Heladería (trabajo):** al completar un helado o estropearlo, `nuevoPedido` iba con 200–250 ms de retraso. Mientras tanto `pedido[llevo]` era `undefined`, y la siguiente bola que caía hacía `SABORES[undefined]`, lo que rompía el bucle y colgaba el juego. Ahora hay una bandera `cambiando` (no se cogen bolas mientras se cambia de pedido) y el sabor que cae tiene un respaldo (`pedido[llevo] || elegir(claves)`). Al terminar el turno cambia el texto de arriba. Probado con un bot de principio a fin.
 - La madre ya no sube en el ascensor: se quita de `VISITANTES` en `vida.js` (se colaba ahí aunque no estuviera en los eventos).

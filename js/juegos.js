@@ -52,6 +52,7 @@ export class Juegos {
     capa.innerHTML = `
       <div class="jg-cabecera">
         <div><b class="jg-titulo"></b><small class="jg-info"></small></div>
+        <span class="jg-premio oculto"></span>
         <button class="cerrar">✕</button>
       </div>
       <div class="jg-tiempo"><i></i></div>
@@ -92,9 +93,22 @@ export class Juegos {
     }
   }
 
+  ponerPremio(texto) {
+    this.premioSiguiente = texto || null;
+    return this;
+  }
+
+  pintarPremio(texto) {
+    const el = this.capa.querySelector('.jg-premio');
+    el.classList.toggle('oculto', !texto);
+    el.textContent = texto ? `🎁 ${texto}` : '';
+  }
+
   jugar(id, extra = {}) {
     const def = JUEGOS.find(x => x.id === id) || EXTRA[id];
-    return conIntro({ clave: `jue:${id}`, icono: def.icono, nombre: def.nombre, sonido: this.sonido, ...(extra.intro || {}) }, () => this.jugarYa(id, extra));
+    const premio = extra.premio || this.premioSiguiente || null;
+    this.premioSiguiente = null;
+    return conIntro({ clave: `jue:${id}`, icono: def.icono, nombre: def.nombre, sonido: this.sonido, premio, ...(extra.intro || {}) }, () => { this.pintarPremio(premio); return this.jugarYa(id, extra); });
   }
 
   jugarYa(id, extra = {}) {
@@ -119,13 +133,15 @@ export class Juegos {
   custom(icono, nombre, montar, intro = null) {
     if (!intro && this.siguienteIntro) intro = this.siguienteIntro;
     this.siguienteIntro = null;
+    const premio = this.premioSiguiente || (intro && intro.premio) || null;
+    this.premioSiguiente = null;
     if (!intro) {
       const clave = nombre === 'Tender la ropa' ? 'tender' : nombre === 'Atrapa los copos' ? 'copos' : nombre.startsWith('Entrenar:') ? 'entrenar' : nombre === 'Carrera de mascotas' ? 'carrera' : nombre.startsWith('Paseo con') ? 'paseo' : null;
       if (clave) intro = { clave };
     }
     const clave = intro && intro.clave;
     const cuenta = !!clave && /^(trab:|fav:|tender$|copos$|carrera$|paseo$|entrenar$)/.test(clave);
-    return conIntro(intro ? { icono, nombre, sonido: this.sonido, ...intro } : null, () => this.customYa(icono, nombre, montar, { clave: clave || nombre, cuenta }));
+    return conIntro(intro ? { icono, nombre, sonido: this.sonido, premio, ...intro } : null, () => { this.pintarPremio(premio); return this.customYa(icono, nombre, montar, { clave: clave || nombre, cuenta }); });
   }
 
   customYa(icono, nombre, montar, op = {}) {

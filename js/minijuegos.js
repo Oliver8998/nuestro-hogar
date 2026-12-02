@@ -62,6 +62,7 @@ export class Minijuegos {
       <canvas></canvas>
       <div class="mj-cabecera">
         <div><b class="mj-titulo"></b><small class="mj-instruccion"></small></div>
+        <span class="jg-premio mj-premio oculto"></span>
         <button class="cerrar">✕</button>
       </div>
       <div class="mj-barra"><i></i></div>
@@ -77,13 +78,16 @@ export class Minijuegos {
     this.canvas.addEventListener('pointercancel', e => this.evento('arriba', e));
   }
 
-  jugar(tipo, datos = null) {
+  jugar(tipo, datos = null, premio = null) {
     this.datos = datos;
     const info = INFO[tipo];
+    const el = this.capa.querySelector('.mj-premio');
+    el.classList.toggle('oculto', !premio);
+    el.textContent = premio ? `🎁 ${premio}` : '';
     let visto = [];
     try { visto = JSON.parse(localStorage.getItem('hogar-intro-limpieza')) || []; } catch (e) {}
     if (visto.includes(tipo)) return this.jugarYa(tipo);
-    return conIntro({ clave: `limp:${tipo}`, icono: info.emoji, nombre: info.titulo, como: info.instruccion, sonido: this.sonido }, () => {
+    return conIntro({ clave: `limp:${tipo}`, icono: info.emoji, nombre: info.titulo, como: info.instruccion, premio, sonido: this.sonido }, () => {
       try { localStorage.setItem('hogar-intro-limpieza', JSON.stringify([...visto, tipo])); } catch (e) {}
       return this.jugarYa(tipo);
     }).then(r => r ?? false);
@@ -111,6 +115,7 @@ export class Minijuegos {
       this.pulsado = false;
       this.particulas = [];
       this.acabado = false;
+      this.rematando = false;
       this.t = 0;
       this[`iniciar_${tipo}`]();
       this.ultimo = performance.now();
@@ -809,7 +814,7 @@ export class Minijuegos {
     const c = this.capaPolvo.getContext('2d');
     c.globalCompositeOperation = 'destination-out';
     c.lineCap = 'round';
-    c.lineWidth = 70;
+    c.lineWidth = 105;
     c.beginPath();
     c.moveTo(this.anterior.x, this.anterior.y);
     c.lineTo(p.x, p.y);
@@ -830,6 +835,12 @@ export class Minijuegos {
       this.tMuestra = 0;
       const n = this.contarPolvo();
       const resto = n / Math.max(1, this.inicialPolvo);
+      if (resto < 0.025 && n > 0 && !this.rematando) {
+        this.rematando = true;
+        this.restos.slice(0, 12).forEach((r, i) => setTimeout(() => this.chispa(r.x, r.y, '✨', 50), i * 40));
+        this.sonido.tono && this.sonido.tono(1568, 0, 0.12, { tipo: 'sine', volumen: 0.05 });
+        setTimeout(() => { const c = this.capaPolvo.getContext('2d'); c.clearRect(0, 0, this.w, this.h); this.rematando = false; }, 380);
+      }
       this.progreso = n === 0 ? 1 : Math.min(0.99, 1 - resto);
     }
     this.tPista += dt;
@@ -859,8 +870,8 @@ export class Minijuegos {
     const d = Math.hypot(p.x - this.anterior.x, p.y - this.anterior.y);
     for (const m of this.manchas) {
       if (m.sucio <= 0) continue;
-      if (Math.hypot(p.x - m.x, p.y - m.y) < m.r * 1.1) {
-        m.sucio = Math.max(0, m.sucio - d / (m.r * 12));
+      if (Math.hypot(p.x - m.x, p.y - m.y) < m.r * 1.35) {
+        m.sucio = Math.max(0, m.sucio - d / (m.r * 4.5));
         if (Math.random() < 0.5) this.particulas.push({ x: p.x + (Math.random() - 0.5) * 40, y: p.y + (Math.random() - 0.5) * 40, vx: (Math.random() - 0.5) * 40, vy: -60, vida: 1, r: 4 + Math.random() * 7, color: 'rgba(220,240,255,.75)' });
         if (m.sucio === 0) {
           this.sonido.pop();
@@ -884,6 +895,7 @@ export class Minijuegos {
       }
     }
     ctx.globalAlpha = 1;
+    if (!this.rematando && this.manchas.every(m => m.sucio < 0.1) && this.manchas.some(m => m.sucio > 0)) this.rematar(this.manchas, 'sucio');
     const quedan = this.manchas.some(m => m.sucio > 0);
     this.progreso = quedan ? Math.min(0.99, 1 - this.manchas.reduce((s, m) => s + m.sucio, 0) / this.manchas.length) : 1;
   }
@@ -1251,7 +1263,7 @@ export class Minijuegos {
   }
 
   abajo_mancha(p) {
-    this.espumas.push({ x: p.x, y: p.y, r: 46, vida: 1, t: 0 });
+    this.espumas.push({ x: p.x, y: p.y, r: 62, vida: 1, t: 0 });
     this.sonido.ruido(0.15, { volumen: 0.05, freq: 2600, q: 0.6 });
   }
 
@@ -1259,12 +1271,16 @@ export class Minijuegos {
     if (!this.pulsado) return;
     const d = Math.hypot(p.x - this.anterior.x, p.y - this.anterior.y);
     const espuma = this.espumas.find(e => e.vida > 0 && Math.hypot(e.x - p.x, e.y - p.y) < e.r + 10);
-    if (espuma) espuma.vida = Math.max(0, espuma.vida - d / 1400);
-    const fuerza = espuma ? d / 160 : d / 1300;
+    if (espuma) espuma.vida = Math.max(0, espuma.vida - d / 2600);
+    const fuerza = espuma ? d / 65 : d / 600;
     let toca = false;
     for (const c of this.celdas) {
-      if (c.v <= 0 || Math.hypot(c.x - p.x, c.y - p.y) > 36) continue;
-      c.v = Math.max(0, c.v - fuerza);
+      if (c.v <= 0) continue;
+      const dist = Math.hypot(c.x - p.x, c.y - p.y);
+      if (dist > 64) continue;
+      const antes = c.v;
+      c.v = Math.max(0, c.v - fuerza * (dist < 40 ? 1 : 0.55));
+      if (antes > 0 && c.v === 0 && Math.random() < 0.25) this.chispa(c.x, c.y, '✨', 30);
       toca = true;
     }
     if (toca && !espuma && this.t - this.avisoEspuma > 2.5) {
@@ -1302,7 +1318,26 @@ export class Minijuegos {
     this.espumas = this.espumas.filter(e => e.vida > 0);
     const total = this.celdas.length;
     const resto = this.celdas.reduce((s, c) => s + c.v, 0) / total;
-    this.progreso = resto < 0.03 ? 1 : Math.min(0.99, 1 - resto);
+    const peor = this.celdas.reduce((m, c) => Math.max(m, c.v), 0);
+    if (peor < 0.18 && !this.rematando) this.rematar(this.celdas, 'v');
+    this.progreso = peor <= 0 ? 1 : Math.min(0.99, 1 - resto);
+  }
+
+  rematar(lista, campo) {
+    this.rematando = true;
+    this.sonido.tono && this.sonido.tono(1568, 0, 0.12, { tipo: 'sine', volumen: 0.05 });
+    this.sonido.tono && this.sonido.tono(2093, 0.1, 0.18, { tipo: 'sine', volumen: 0.05 });
+    const quedan = lista.filter(c => c[campo] > 0);
+    quedan.slice(0, 14).forEach((c, i) => setTimeout(() => this.chispa(c.x, c.y, '✨', 60), i * 40));
+    const t0 = performance.now();
+    const ini = quedan.map(c => c[campo]);
+    const paso = () => {
+      const k = Math.min(1, (performance.now() - t0) / 450);
+      quedan.forEach((c, i) => { c[campo] = ini[i] * (1 - k); });
+      if (k < 1 && this.resolver) requestAnimationFrame(paso);
+      else this.rematando = false;
+    };
+    requestAnimationFrame(paso);
   }
 
   iniciar_clavos() {

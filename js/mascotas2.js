@@ -104,6 +104,7 @@ export class Mascotas2 {
       return;
     }
     ui.cerrarHojas();
+    juegos.ponerPremio(`hasta 🪙 ${paga(15)} · 🎓 truco`);
     const puntos = await juegos.custom(t.icono, `Entrenar: ${t.nombre}`, j => {
       j.info(`Toca cuando el aro coincida con el círculo. ¡${m.nombre} está atento!`);
       j.cuerpo.innerHTML = `<div class="entreno"><div class="diana"><div class="objetivo"></div><div class="aro"></div><span>${this.emoji(m)}</span></div><small class="rondas">Intento 1 de 5 · aciertos 0</small><button class="primario grande">¡Ahora!</button></div>`;
@@ -213,6 +214,7 @@ export class Mascotas2 {
     ui.cerrarHojas();
     const rivales = this.rivales('carrera').slice(0, 3);
     let puestoFinal = 4;
+    juegos.ponerPremio(`🥇 ${paga(PREMIOS[0])} · 🥈 ${paga(PREMIOS[1])} · 🥉 ${paga(PREMIOS[2])}`);
     const res = await juegos.custom('🏁', 'Carrera de mascotas', j => {
       j.info('¡Alternad los dos botones lo más rápido posible!');
       const corredores = [{ nombre: m.nombre, emoji: this.emoji(m), yo: true, x: 0 }, ...rivales.map(r => ({ ...r, x: 0 }))];
@@ -286,6 +288,7 @@ export class Mascotas2 {
     }
     ui.cerrarHojas();
     const botin = { monedas: 0, ing: {}, raro: null };
+    juegos.ponerPremio(`🪙 ${paga(10)} + lo que encontréis`);
     const res = await juegos.custom('🌳', `Paseo con ${m.nombre}`, j => {
       j.info('Toca para saltar charcos y piedras. ¡Coge todo lo que veas!');
       j.cuerpo.innerHTML = `<div class="paseo"><canvas width="360" height="230"></canvas><div class="botin"></div></div>`;

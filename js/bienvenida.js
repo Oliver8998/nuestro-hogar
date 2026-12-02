@@ -87,6 +87,7 @@ export function mostrarBienvenida(ui, d) {
   }
   if (!secciones.length) return false;
   const { caja } = ui.dialogo({
+    prisa: true,
     titulo: `${saludo()}${d.nombre ? ` ${d.nombre}` : ''}`,
     etiqueta: d.etiqueta || null,
     html: `<div class="bv">${secciones.join('')}</div>`,

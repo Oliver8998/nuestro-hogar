@@ -107,9 +107,9 @@ export class Mas {
     const tile = t => `<button class="mas-tile${t.bloqueo ? ' bloqueado' : ''}" data-id="${t.id}"><span>${t.bloqueo ? '🔒' : t.icono}</span><b>${t.texto}</b><small>${t.bloqueo || t.sub}</small>${!t.bloqueo && t.insignia ? `<i class="insignia">${t.insignia}</i>` : ''}</button>`;
     const GRUPOS = [
       ['💑 Vosotros', ['juntos', 'mascotas', 'fotos']],
-      ['🏠 La casa', ['casas', 'reformas', 'cocina', 'taller', 'inmobiliaria']],
+      ['🏠 La casa', ['acogedor', 'pedidos', 'casas', 'reformas', 'cocina', 'inmobiliaria']],
       ['🏘️ El barrio', ['amigos']],
-      ['⭐ Progreso', ['nivel', 'objetivos']]
+      ['⭐ Progreso', ['nivel', 'gemas', 'objetivos']]
     ];
     const usados = new Set([...GRUPOS.flatMap(g => g[1]), 'ruleta']);
     const ruleta = tiles.find(t => t.id === 'ruleta');

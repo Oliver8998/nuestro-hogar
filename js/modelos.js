@@ -4,9 +4,15 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const MODELOS = new Map();
-const VERSION_MODELOS = 6;
+const VERSION_MODELOS = 7;
 
-export async function cargarModelos(ruta = `./assets/modelos.glb?v=${VERSION_MODELOS}`) {
+export async function cargarModelos() {
+  const [a, b] = await Promise.all([leerModelos(`./assets/modelos.glb?v=${VERSION_MODELOS}`), leerModelos(`./assets/modelos2.glb?v=${VERSION_MODELOS}`)]);
+  for (const m of [a, b]) if (m) for (const [k, v] of m) MODELOS.set(k, v);
+}
+
+async function leerModelos(ruta) {
+  const MODELOS = new Map();
   try {
     const draco = new DRACOLoader();
     draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
@@ -37,6 +43,7 @@ export async function cargarModelos(ruta = `./assets/modelos.glb?v=${VERSION_MOD
   } catch (e) {
     console.warn('No se pudieron cargar los modelos', e);
   }
+  return MODELOS;
 }
 
 export function tieneModelo(id) {

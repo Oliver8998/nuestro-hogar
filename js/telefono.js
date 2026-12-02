@@ -164,6 +164,7 @@ export class Telefono {
     this.cuerpo = m.cuerpo;
     this.auricular = m.auricular;
     this.matCarcasa = m.carcasa;
+    this.ponerColor('rojo');
     this.reposoAuricular = m.auricular.position.clone();
     this.zona = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.95, 0.4), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
     this.zona.position.z = 0.15;

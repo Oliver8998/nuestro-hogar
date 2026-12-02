@@ -46,7 +46,7 @@ function encajar(grupo, ancho, alto) {
   const b = new THREE.Box3().setFromObject(grupo);
   const tam = b.getSize(new THREE.Vector3());
   const centro = b.getCenter(new THREE.Vector3());
-  const s = Math.min(ancho / Math.max(tam.x, tam.z, 0.01), alto / Math.max(tam.y, 0.01), 2.2);
+  const s = Math.min(ancho / Math.max(tam.x, tam.z, 0.01), alto / Math.max(tam.y, 0.01), 3.2);
   grupo.scale.setScalar(s);
   grupo.position.set(-centro.x * s, -b.min.y * s, -centro.z * s);
 }
@@ -111,44 +111,50 @@ export class EscenaTienda {
       }
     }
     const letrero = cartel('Tienda de Pilar');
-    letrero.position.set(1.15, 3.5, -0.95);
+    letrero.position.set(0, 1.95, -1.25);
     letrero.scale.setScalar(0.8);
     escena.add(letrero);
 
     const lola = crearPersonaje('lola');
-    lola.scale.setScalar(lola.userData.kenney ? 1.35 : 1.9);
-    this.lolaY = lola.userData.kenney ? 1.18 : 0.98;
-    lola.position.set(0, this.lolaY, -0.75);
+    lola.scale.setScalar(lola.userData.kenney ? 1.75 : 2.3);
+    this.lolaY = 0;
+    lola.position.set(-1.0, 0, -0.35);
+    lola.rotation.y = 0.32;
     lola.traverse(o => { if (o.isMesh) o.castShadow = true; });
     escena.add(lola);
     this.lola = lola;
 
-    const mostrador = new THREE.Group();
-    mostrador.add(caja(3.9, 1.0, 1.15, 0xf4b3be, 0, 0.5, 0.35));
-    mostrador.add(caja(4.05, 0.08, 1.3, 0xb98a5e, 0, 1.04, 0.35));
-    mostrador.add(caja(3.92, 0.1, 0.02, 0xffffff, 0, 0.74, 0.93));
-    mostrador.add(caja(3.92, 0.1, 0.02, 0xffffff, 0, 0.3, 0.93));
-    mostrador.add(caja(3.9, RISER, 0.5, 0xe9d3bd, 0, TOP + RISER / 2, 0.12));
-    mostrador.add(caja(3.96, 0.04, 0.56, 0xb98a5e, 0, TOP + RISER + 0.02, 0.12));
-    escena.add(mostrador);
+    const peana = new THREE.Group();
+    const cuerpoPeana = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.46, 48), new THREE.MeshStandardMaterial({ color: 0xf4b3be, roughness: 0.75 }));
+    cuerpoPeana.position.y = 0.23;
+    const tapa = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.07, 48), new THREE.MeshStandardMaterial({ color: 0xfff3e6, roughness: 0.5 }));
+    tapa.position.y = 0.495;
+    const filo = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.022, 10, 64), new THREE.MeshStandardMaterial({ color: 0xd9b46a, metalness: 0.6, roughness: 0.3 }));
+    filo.rotation.x = Math.PI / 2;
+    filo.position.y = 0.53;
+    const banda = new THREE.Mesh(new THREE.TorusGeometry(0.665, 0.018, 8, 64), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }));
+    banda.rotation.x = Math.PI / 2;
+    banda.position.y = 0.1;
+    for (const m of [cuerpoPeana, tapa, filo, banda]) { m.castShadow = true; m.receiveShadow = true; }
+    peana.add(cuerpoPeana, tapa, filo, banda);
+    peana.position.set(1.05, 0, 0.15);
+    escena.add(peana);
+    this.peana = peana;
 
     this.productos = new THREE.Group();
+    this.productos.visible = false;
     escena.add(this.productos);
 
-    const plato = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.07, 40), new THREE.MeshStandardMaterial({ color: 0xeee7dd, roughness: 0.6 }));
-    plato.position.set(0, TOP + 0.04, 0.55);
-    plato.receiveShadow = true;
+    const plato = new THREE.Group();
     this.plato = plato;
     escena.add(plato);
     const soporte = new THREE.Group();
-    soporte.position.set(0, TOP + 0.08, 0.55);
+    soporte.position.set(1.05, 0.535, 0.15);
     escena.add(soporte);
     this.soporte = soporte;
 
     const aro = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.025, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.9 }));
-    aro.rotation.x = -Math.PI / 2;
     aro.visible = false;
-    escena.add(aro);
     this.aro = aro;
 
     escena.add(new THREE.HemisphereLight(0xfff6ec, 0xd9b9a0, 1.5));
@@ -177,7 +183,7 @@ export class EscenaTienda {
   }
 
   huecoEn(x, y) {
-    if (!this.productos.visible) return -1;
+    if (!this.productos.visible || !this.huecos.length) return -1;
     const r = this.canvas.getBoundingClientRect();
     this.raycaster.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camara);
     const hits = this.raycaster.intersectObjects(this.huecos.map(h => h.zona), false);
@@ -191,9 +197,9 @@ export class EscenaTienda {
     const aspecto = w / h;
     this.camara.aspect = aspecto;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camara.fov / 2));
-    const ancho = 4.25;
-    const distancia = Math.max(ancho / 2 / (tan * aspecto), 3.4 / tan);
-    const centroY = 1.7;
+    const ancho = 4.3;
+    const distancia = Math.max(ancho / 2 / (tan * aspecto), 2.7 / tan);
+    const centroY = 1.15;
     const fraccion = aspecto < 1 ? 0.27 : 0.34;
     const bajada = (0.5 - fraccion) * 2 * tan * distancia;
     this.camara.position.set(0, centroY + distancia * 0.32, distancia);
@@ -203,108 +209,65 @@ export class EscenaTienda {
 
   ponerMostrador(entradas) {
     this.iniciar();
-    const firma = entradas.map(e => e.mascota ? `m:${e.mascota}:${e.vendida ? 1 : 0}` : e.vacio ? 'vacio' : e.info.id).join('|');
-    if (firma === this.firma) return;
-    this.firma = firma;
-    for (const h of this.huecos) {
-      this.productos.remove(h.grupo);
-      liberar(h.grupo);
-    }
-    this.huecos = [];
-    entradas.slice(0, HUECOS.length).forEach((e, i) => {
-      const [x, y, z] = HUECOS[i];
-      const grupo = new THREE.Group();
-      grupo.position.set(x, y, z);
-      const plato = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.05, 28), new THREE.MeshStandardMaterial({ color: COLORES_PLATO[i % 4], roughness: 0.6 }));
-      plato.position.y = 0.025;
-      plato.receiveShadow = true;
-      grupo.add(plato);
-      const cuerpo = new THREE.Group();
-      cuerpo.position.y = 0.05;
-      grupo.add(cuerpo);
-      const reg = { grupo, cuerpo, info: e.info, mallas: null, partes: null, fase: i * 0.7 };
-      if (e.vacio) {
-        reg.vacio = true;
-      } else if (e.mascota) {
-        const cojin = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.08, 24), new THREE.MeshStandardMaterial({ color: 0xe58f9e, roughness: 0.9 }));
-        cojin.position.y = 0.04;
-        cuerpo.add(cojin);
-        if (!e.vendida) {
-          const partes = crearModeloMascota(e.mascota);
-          const envoltorio = new THREE.Group();
-          envoltorio.add(partes.raiz);
-          envoltorio.position.y = 0.08;
-          partes.raiz.scale.multiplyScalar(0.8);
-          envoltorio.traverse(o => { if (o.isMesh) o.castShadow = true; });
-          cuerpo.add(envoltorio);
-          reg.partes = partes;
-          reg.mascotaGrupo = envoltorio;
-        } else {
-          const nota = cartel(idioma() === 'en' ? 'Adopted!' : '¡Adoptado!');
-          nota.scale.setScalar(0.32);
-          nota.position.set(0, 0.25, 0.05);
-          cuerpo.add(nota);
-        }
-      } else {
-        const { grupo: g, mallas } = construirPiezas(e.info.piezas, { id: e.info.id });
-        const env = new THREE.Group();
-        env.add(g);
-        encajar(g, 0.56, 0.6);
-        env.traverse(o => { if (o.isMesh) o.castShadow = true; });
-        cuerpo.add(env);
-        reg.mallas = mallas;
-        reg.env = env;
-        if (e.oferta) {
-          const etq = cartel('-30%');
-          etq.scale.setScalar(0.22);
-          etq.position.set(0.24, 0.62, 0.2);
-          grupo.add(etq);
-        }
-      }
-      const zona = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.85, 0.6), new THREE.MeshBasicMaterial({ visible: false }));
-      zona.position.y = 0.4;
-      zona.userData.hueco = i;
-      grupo.add(zona);
-      reg.zona = zona;
-      this.productos.add(grupo);
-      this.huecos.push(reg);
-    });
+    this.entradas = entradas;
   }
 
-  modoMostrador(si) {
+  modoMostrador() {
     this.iniciar();
-    this.productos.visible = si;
-    this.plato.visible = !si;
-    this.soporte.visible = !si;
-    if (si && this.suelto) {
-      this.soporte.remove(this.suelto.env);
-      liberar(this.suelto.env);
-      this.suelto = null;
-    }
-    if (!si) this.aro.visible = false;
+  }
+
+  limpiarSoporte() {
+    if (!this.suelto) return;
+    this.soporte.remove(this.suelto.env);
+    liberar(this.suelto.env);
+    this.suelto = null;
   }
 
   seleccionarHueco(i, color, encendido) {
     this.seleccion = i;
-    const h = this.huecos[i];
-    if (!h) return;
-    this.actual = h;
-    h.entrada = 0;
-    this.ponerColor(color);
-    this.ponerEncendido(encendido);
+    const e = this.entradas && this.entradas[i];
+    if (!e) return;
+    if (e.mascota) this.mostrarMascota(e.mascota, e.vendida);
+    else if (!e.vacio) this.mostrar(e.info, color, encendido);
+  }
+
+  mostrarMascota(especie, vendida) {
+    this.iniciar();
+    this.limpiarSoporte();
+    const env = new THREE.Group();
+    let partes = null;
+    if (!vendida) {
+      partes = crearModeloMascota(especie);
+      const caja = new THREE.Group();
+      caja.add(partes.raiz);
+      env.add(caja);
+      partes.raiz.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(partes.raiz);
+      const tam = bb.getSize(new THREE.Vector3());
+      const k = 0.85 / Math.max(tam.x, tam.y, tam.z, 0.01);
+      caja.scale.setScalar(k);
+      caja.position.y = -bb.min.y * k;
+    } else {
+      const nota = cartel(idioma() === 'en' ? 'Adopted!' : '¡Adoptado!');
+      nota.scale.setScalar(0.6);
+      nota.position.y = 0.4;
+      env.add(nota);
+    }
+    env.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    this.soporte.add(env);
+    this.suelto = { env, mallas: null, info: null, entrada: 0, partes };
+    this.actual = this.suelto;
+    env.scale.setScalar(0.01);
   }
 
   mostrar(info, color, encendido) {
     this.iniciar();
-    this.modoMostrador(false);
-    if (this.suelto) {
-      this.soporte.remove(this.suelto.env);
-      liberar(this.suelto.env);
-    }
+    this.limpiarSoporte();
     const { grupo, mallas } = construirPiezas(info.piezas, { id: info.id });
     const env = new THREE.Group();
     env.add(grupo);
-    encajar(grupo, 0.8, 0.85);
+    const plano = (info.ancho || 1) >= 3 || (info.fondo || 1) >= 3;
+    encajar(grupo, plano ? 1.25 : 1.05, plano ? 0.95 : 1.2);
     env.traverse(o => { if (o.isMesh) o.castShadow = true; });
     this.soporte.add(env);
     this.suelto = { env, mallas, info, entrada: 0 };
@@ -322,6 +285,17 @@ export class EscenaTienda {
     if (a.encendido) this.ponerEncendido(true);
   }
 
+  ponerColorHex(css) {
+    const a = this.actual;
+    if (!a || !a.mallas || !a.info || !a.info.colores) return;
+    const c = new THREE.Color(css);
+    a.info.colores.grupos.forEach((g, gi) => g.forEach(i => {
+      if (!a.mallas[i]) return;
+      const k = gi === 0 ? 1 : 0.8;
+      a.mallas[i].material.color.copy(c).multiplyScalar(k);
+    }));
+  }
+
   ponerEncendido(encendido) {
     const a = this.actual;
     if (!a || !a.mallas || !a.info || !a.info.encendible) return;
@@ -337,6 +311,25 @@ export class EscenaTienda {
         mat.emissiveIntensity = 0;
       }
     }
+  }
+
+  colocarBocadillo() {
+    const b = this.bocadillo;
+    if (!b || !this.lola) return;
+    const cab = this.lola.userData.cabeza;
+    const v = new THREE.Vector3();
+    if (cab) cab.getWorldPosition(v);
+    else this.lola.getWorldPosition(v);
+    v.y += cab ? 0.95 : 2.2;
+    v.project(this.camara);
+    const r = this.canvas.getBoundingClientRect();
+    const x = (v.x + 1) / 2 * r.width + r.left;
+    const y = (1 - v.y) / 2 * r.height + r.top;
+    const ancho = b.offsetWidth || 220;
+    const izq = Math.max(8, Math.min(window.innerWidth - ancho - 8, x - ancho * 0.3));
+    b.style.left = `${izq}px`;
+    b.style.top = `${Math.max(8, y - b.offsetHeight)}px`;
+    b.style.setProperty('--cola', `${Math.max(16, Math.min(ancho - 16, x - izq))}px`);
   }
 
   reaccionar(tipo) {
@@ -364,55 +357,23 @@ export class EscenaTienda {
   paso(dt) {
     this.t += dt;
     const t = this.t;
-    if (this.productos.visible) {
-      this.huecos.forEach((h, i) => {
-        const sel = i === this.seleccion;
-        const c = h.cuerpo;
-        const objetivo = sel ? 0.14 : 0;
-        c.position.y += (0.05 + objetivo - c.position.y) * Math.min(1, dt * 8);
-        if (h.partes) {
-          const p = h.partes;
-          const salto = Math.max(0, Math.sin(t * 3 + h.fase)) * (sel ? 0.05 : 0.015);
-          h.mascotaGrupo.position.y = 0.08 + salto;
-          h.mascotaGrupo.rotation.y = Math.sin(t * 0.8 + h.fase) * 0.5 + (sel ? t * 1.2 : 0);
-          if (p.mixer) p.mixer.update(dt);
-          if (p.cabeza) p.cabeza.rotation.z = Math.sin(t * 1.7 + h.fase) * 0.15;
-          if (p.cola) p.cola.rotation.y = Math.sin(t * 9) * 0.4;
-          p.alas.forEach((a, k) => { a.rotation.z = (k ? -1 : 1) * Math.abs(Math.sin(t * 7)) * 0.4; });
-        } else if (h.env) {
-          if (sel) h.env.rotation.y += dt * 0.9;
-          else h.env.rotation.y += (Math.sin(t * 0.5 + h.fase) * 0.3 - h.env.rotation.y) * Math.min(1, dt * 2);
-        }
-        if (sel && h.entrada !== undefined && h.entrada < 1) {
-          h.entrada = Math.min(1, h.entrada + dt * 3.5);
-          const s = 1 + Math.sin(h.entrada * Math.PI) * 0.22;
-          c.scale.setScalar(s);
-        } else if (!sel && c.scale.x !== 1) {
-          c.scale.setScalar(1);
-        }
-      });
-      const h = this.huecos[this.seleccion];
-      if (h) {
-        this.aro.visible = true;
-        this.aro.position.set(h.grupo.position.x, h.grupo.position.y + 0.06, h.grupo.position.z);
-        this.aro.scale.setScalar(1 + Math.sin(t * 4) * 0.05);
-        this.foco.intensity = 7;
-        this.foco.target.position.copy(h.grupo.position);
-      }
-    } else {
-      this.foco.intensity = 8;
-      this.foco.target.position.copy(this.soporte.position);
-      this.soporte.rotation.y += dt * 0.4;
-      const s = this.suelto;
-      if (s && s.entrada < 1) {
-        s.entrada = Math.min(1, s.entrada + dt * 3.2);
-        const e = s.entrada;
-        s.env.scale.setScalar(Math.max(0.01, e * (1 + Math.sin(e * Math.PI) * 0.18)));
-      }
+    this.foco.intensity = 9;
+    this.foco.target.position.copy(this.soporte.position);
+    this.soporte.rotation.y += dt * 0.5;
+    const s = this.suelto;
+    if (s && s.entrada < 1) {
+      s.entrada = Math.min(1, s.entrada + dt * 3.2);
+      const e = s.entrada;
+      s.env.scale.setScalar(Math.max(0.01, e * (1 + Math.sin(e * Math.PI) * 0.18)));
     }
-
+    if (s && s.partes) {
+      const p = s.partes;
+      if (p.mixer) p.mixer.update(dt);
+      s.env.position.y = Math.max(0, Math.sin(t * 3)) * 0.04;
+    }
+    this.colocarBocadillo();
     const cabeza = this.lola.userData.cabeza;
-    this.lola.position.y = this.lolaY + Math.sin(t * 2.2) * 0.012;
+    this.lola.position.y = this.lolaY;
     if (cabeza) {
       cabeza.rotation.z = Math.sin(t * 1.3) * 0.06;
       cabeza.rotation.y = Math.sin(t * 0.7) * 0.12;

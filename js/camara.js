@@ -217,6 +217,10 @@ export class CamaraIso {
     this.angulo += (this.anguloObj - this.angulo) * k;
     this.zoomActual += (this.zoomObj - this.zoomActual) * k;
     this.objetivo.lerp(this.objetivoObj, k);
+    if (this.desfaseY) {
+      this.desfaseY *= Math.pow(0.02, dt);
+      if (Math.abs(this.desfaseY) < 0.004) this.desfaseY = 0;
+    }
     this.aplicar();
   }
 
@@ -229,12 +233,14 @@ export class CamaraIso {
     this.camara.zoom = this.zoomActual;
     this.camara.updateProjectionMatrix();
     const horizontal = this.distancia * Math.cos(this.altura);
+    const dy = this.desfaseY || 0;
     this.camara.position.set(
       this.objetivo.x + horizontal * Math.sin(this.angulo),
-      this.objetivo.y + this.distancia * Math.sin(this.altura),
+      this.objetivo.y + dy + this.distancia * Math.sin(this.altura),
       this.objetivo.z + horizontal * Math.cos(this.angulo)
     );
-    this.camara.lookAt(this.objetivo);
+    if (dy) this.camara.lookAt(this.objetivo.x, this.objetivo.y + dy, this.objetivo.z);
+    else this.camara.lookAt(this.objetivo);
     this.camara.updateMatrixWorld();
   }
 

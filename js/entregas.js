@@ -1,60 +1,13 @@
 import * as THREE from 'three';
 import { construirPiezas, liberar } from './modelos.js';
 import { crearExclamacion } from './telefono.js';
-import { infoItem } from './catalogo.js';
+import { crearPersonaje, animarPersonaje } from './personajes.js';
 
-const PI = Math.PI;
-const ALTURA_VENTANA = 1.45;
-const SEPARACION_PARED = 0.75;
-const CUELGA = 0.62;
+export { crearDron } from './drones.js';
 
-export function crearDron() {
-  const g = new THREE.Group();
-  const blanco = new THREE.MeshStandardMaterial({ color: 0xf7f4ef, roughness: 0.35 });
-  const gris = new THREE.MeshStandardMaterial({ color: 0x4a4f57, roughness: 0.5, metalness: 0.3 });
-  const rosa = new THREE.MeshStandardMaterial({ color: 0xe58f9e, roughness: 0.4 });
-  const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.42), blanco);
-  const cupula = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 10, 0, PI * 2, 0, PI / 2), rosa);
-  cupula.position.y = 0.06;
-  const ojo = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshStandardMaterial({ color: 0x1f2a33, roughness: 0.1, metalness: 0.4 }));
-  ojo.position.set(0, -0.02, 0.21);
-  g.add(cuerpo, cupula, ojo);
-  const helices = [];
-  for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-    const brazo = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.42), gris);
-    brazo.position.set(x * 0.15, 0.02, z * 0.15);
-    brazo.rotation.y = Math.atan2(x, z);
-    const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.08, 10), gris);
-    motor.position.set(x * 0.3, 0.05, z * 0.3);
-    const aro = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.014, 6, 24), blanco);
-    aro.rotation.x = PI / 2;
-    aro.position.set(x * 0.3, 0.09, z * 0.3);
-    const helice = new THREE.Group();
-    helice.position.set(x * 0.3, 0.1, z * 0.3);
-    const pala = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.008, 0.045), new THREE.MeshStandardMaterial({ color: 0x2c3036, transparent: true, opacity: 0.75 }));
-    helice.add(pala);
-    const disco = new THREE.Mesh(new THREE.CircleGeometry(0.15, 18), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, depthWrite: false }));
-    disco.rotation.x = -PI / 2;
-    helice.add(disco);
-    g.add(brazo, motor, aro, helice);
-    helices.push(helice);
-  }
-  for (const [x, color] of [[0.12, 0x6cff9a], [-0.12, 0xff6060]]) {
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.2 }));
-    led.position.set(x, -0.02, 0.2);
-    g.add(led);
-  }
-  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, CUELGA - 0.3, 6), gris);
-  cable.position.y = -0.06 - (CUELGA - 0.3) / 2;
-  const gancho = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.01, 6, 12), gris);
-  gancho.position.y = -CUELGA + 0.27;
-  g.add(cable, gancho);
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  g.userData.helices = helices;
-  g.userData.cable = cable;
-  g.userData.gancho = gancho;
-  return g;
-}
+export const MAX_PEDIDOS = 4;
+const ESCALA_PAQ = 0.6;
+const ALTO_PAQ = 0.33 * ESCALA_PAQ;
 
 export const PIEZAS_PAQUETE = [
   [0.42, 0.32, 0.42, 0, 0.16, 0, 0xc99a63],
@@ -65,36 +18,59 @@ export const PIEZAS_PAQUETE = [
   [0.16, 0.1, 0.005, 0.1, 0.18, 0.212, 0xf0eae1]
 ];
 
-function suavizar(t) {
-  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function crearPaquete() {
+  const { grupo } = construirPiezas(PIEZAS_PAQUETE);
+  grupo.scale.setScalar(ESCALA_PAQ);
+  grupo.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return grupo;
+}
+
+function ponerGorra(rep) {
+  const cabeza = rep.getObjectByName('head');
+  if (!cabeza) return;
+  const rojo = new THREE.MeshStandardMaterial({ color: 0xd8473a, roughness: 0.6 });
+  const copa = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), rojo);
+  copa.scale.set(1, 0.62, 1.05);
+  copa.position.set(0, 0.268, 0.01);
+  const visera = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.022, 0.2), rojo);
+  visera.position.set(0, 0.27, 0.24);
+  visera.rotation.x = 0.12;
+  const logo = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.01), new THREE.MeshStandardMaterial({ color: 0xf2d06b, roughness: 0.5 }));
+  logo.position.set(0, 0.33, 0.235);
+  logo.rotation.x = -0.35;
+  cabeza.add(copa, visera, logo);
 }
 
 export class Entregas {
   constructor(escena, eventos) {
-    this.raiz = new THREE.Group();
-    escena.add(this.raiz);
-    this.escena = this.raiz;
+    this.escena = escena;
     this.eventos = eventos;
     this.pedidos = [];
-    this.drones = [];
+    this.pila = [];
     this.t = 0;
-    this.puntoEspera = null;
-    this.capa = 0;
+    this.ctx = null;
+    this.ocupado = false;
+    this.volando = [];
   }
 
   desplazarZ() {}
+  ponerCapa() {}
 
   pedir(items, segundos) {
-    const p = { id: `p${Date.now()}${Math.floor(Math.random() * 1000)}`, items, llega: Date.now() + segundos * 1000, estado: 'camino' };
+    const p = { id: `p${Date.now()}${Math.floor(Math.random() * 1000)}`, items, llega: Date.now() + segundos * 1000, estado: 'camino', pedido: Date.now() };
     this.pedidos.push(p);
     return p;
   }
 
+  lleno() {
+    return this.pedidos.length >= MAX_PEDIDOS;
+  }
+
   cargar(lista) {
     for (const d of lista || []) {
-      const p = { id: d.id, items: d.items, llega: d.llega, estado: d.estado === 'puerta' || d.estado === 'reparto' ? 'puerta' : 'camino' };
+      const p = { id: d.id, items: d.items, llega: d.llega, pedido: d.pedido || d.llega, estado: d.estado === 'puerta' || d.estado === 'reparto' ? 'puerta' : 'camino' };
       this.pedidos.push(p);
-      if (p.estado === 'puerta') this.crearDronCon(p, false);
+      if (p.estado === 'puerta') this.apilar(p);
     }
   }
 
@@ -102,6 +78,10 @@ export class Entregas {
     const remotos = new Set((lista || []).map(d => d.id));
     const vistos = this.vistos || new Set();
     for (const p of [...this.pedidos]) if (!remotos.has(p.id) && vistos.has(p.id)) this.abrir(p);
+    for (const d of lista || []) {
+      const p = this.pedidos.find(x => x.id === d.id);
+      if (p && d.llega < p.llega && p.estado === 'camino') p.llega = d.llega;
+    }
     const nuevos = (lista || []).filter(d => !this.pedidos.some(p => p.id === d.id) && !vistos.has(d.id));
     if (nuevos.length) this.cargar(nuevos);
     this.vistos = new Set([...remotos, ...this.pedidos.map(p => p.id)]);
@@ -112,11 +92,11 @@ export class Entregas {
   }
 
   serializar() {
-    return this.pedidos.map(p => ({ id: p.id, items: p.items, llega: p.llega, estado: p.estado }));
+    return this.pedidos.map(p => ({ id: p.id, items: p.items, llega: p.llega, pedido: p.pedido, estado: p.estado === 'subiendo' ? 'camino' : p.estado }));
   }
 
   enCamino() {
-    return this.pedidos.filter(p => p.estado === 'camino' || p.estado === 'reparto').sort((a, b) => a.llega - b.llega);
+    return this.pedidos.filter(p => p.estado === 'camino' || p.estado === 'subiendo').sort((a, b) => a.llega - b.llega);
   }
 
   enPuerta() {
@@ -135,58 +115,63 @@ export class Entregas {
     return Math.max(0, Math.ceil((c[0].llega - Date.now()) / 1000));
   }
 
-  espera(k) {
-    if (this.puntoEspera) return this.puntoEspera(k);
-    return new THREE.Vector3((k - 0.5) * 0.9, ALTURA_VENTANA, 3 + SEPARACION_PARED);
+  acelerar(p) {
+    if (!p || p.estado !== 'camino') return false;
+    p.llega = Math.min(p.llega, Date.now());
+    return true;
   }
 
-  crearDronCon(p, volando) {
-    const dron = crearDron();
-    const tam = Math.max(1, ...(p.items || []).map(it => { const i = infoItem(it.id); return i && i.ancho ? i.ancho * (i.fondo || 1) : 1; }));
-    const grande = tam >= 6 ? 1.6 : tam >= 3 ? 1.25 : 1;
-    dron.scale.setScalar(1.1 * (grande > 1 ? 1.15 : 1));
-    const { grupo } = construirPiezas(PIEZAS_PAQUETE);
-    grupo.scale.setScalar(0.62 * grande);
-    grupo.position.y = -CUELGA;
-    grupo.userData.pedido = p;
-    const excl = crearExclamacion(0.32);
-    excl.position.y = 0.55;
-    grupo.add(excl);
-    grupo.userData.excl = excl;
-    dron.add(grupo);
-    p.paquete = grupo;
-    const usados = new Set(this.drones.filter(x => x.fase !== 'irse' && x.fase !== 'salir' && x.slot !== undefined && (x.fase === 'llegar' || x.fase === 'esperar')).map(x => x.slot));
-    let k = 0;
-    while (usados.has(k)) k++;
-    const destino = this.espera(k);
-    const d = { p, dron, slot: k, fase: volando ? 'llegar' : 'esperar', t: 0, fasePulso: Math.random() * 6, vel: new THREE.Vector3() };
-    if (volando) {
-      const fuera = destino.clone().sub(new THREE.Vector3(0, destino.y, 0)).setY(0);
-      if (fuera.lengthSq() < 0.01) fuera.set(0, 0, 1);
-      fuera.normalize();
-      d.desde = destino.clone().addScaledVector(fuera, 14).add(new THREE.Vector3(fuera.z * 6, 7, -fuera.x * 6));
-      dron.position.copy(d.desde);
-    } else dron.position.copy(destino);
-    this.raiz.add(dron);
-    dron.traverse(o => o.layers.set(this.capa));
-    this.drones.push(d);
-    return d;
+  sitioPila(i) {
+    const s = this.ctx && this.ctx.sala;
+    const A = s ? s.ASC : { W: 1.15, D: 1.25, GROSOR: 0.15 };
+    return new THREE.Vector3(-A.GROSOR - 0.28, i * ALTO_PAQ + 0.012, -A.W / 2 + 0.22);
   }
 
-  ponerCapa(capa) {
-    if (capa === this.capa) return;
-    this.capa = capa;
-    for (const d of this.drones) d.dron.traverse(o => o.layers.set(capa));
+  apilar(p, paquete = null) {
+    const s = this.ctx && this.ctx.sala;
+    const g = paquete || crearPaquete();
+    g.userData.pedido = p;
+    p.paquete = g;
+    if (!g.userData.giro) g.userData.giro = (Math.random() - 0.5) * 0.5;
+    this.pila.push(g);
+    if (s && s.cabina) s.cabina.add(g);
+    this.ordenarPila(true);
+  }
+
+  ordenarPila(ya = false) {
+    this.pila = this.pila.filter(g => g.userData.pedido && this.pedidos.includes(g.userData.pedido));
+    const s = this.ctx && this.ctx.sala;
+    this.pila.forEach((g, i) => {
+      if (s && s.cabina && g.parent !== s.cabina) s.cabina.add(g);
+      g.userData.destino = this.sitioPila(i);
+      g.rotation.y = g.userData.giro;
+      if (ya) g.position.copy(g.userData.destino);
+      if (g.userData.excl) {
+        g.remove(g.userData.excl);
+        g.userData.excl = null;
+      }
+    });
+    const arriba = this.pila[this.pila.length - 1];
+    if (arriba) {
+      const e = crearExclamacion(0.4);
+      e.position.y = 0.75;
+      arriba.add(e);
+      arriba.userData.excl = e;
+    }
   }
 
   intersectar(raycaster) {
-    const paquetes = this.drones.filter(d => d.fase === 'esperar' && d.p.paquete).map(d => d.p.paquete);
-    if (!paquetes.length) return null;
-    const mascara = raycaster.layers.mask;
-    raycaster.layers.enable(this.capa);
-    const hits = raycaster.intersectObjects(paquetes, true);
-    raycaster.layers.mask = mascara;
-    if (!hits.length) return null;
+    const s = this.ctx && this.ctx.sala;
+    if (!s || !s.ascensor.visible || !s.cabinaAqui() || !this.pila.length) return null;
+    const hits = raycaster.intersectObjects(this.pila, true);
+    if (!hits.length) {
+      const caja = new THREE.Box3();
+      for (const g of this.pila) {
+        caja.setFromObject(g).expandByScalar(0.08);
+        if (raycaster.ray.intersectsBox(caja)) return this.pila[this.pila.length - 1].userData.pedido;
+      }
+      return null;
+    }
     let o = hits[0].object;
     while (o && !o.userData.pedido) o = o.parent;
     return o ? o.userData.pedido : null;
@@ -195,111 +180,134 @@ export class Entregas {
   abrir(p) {
     p.estado = 'abierto';
     this.pedidos = this.pedidos.filter(x => x !== p);
-    const paquete = p.paquete;
-    if (paquete) {
-      this.raiz.attach(paquete);
-      paquete.traverse(o => o.layers.set(0));
-      paquete.userData.base = paquete.scale.x;
-      paquete.userData.abriendo = 0;
-      paquete.userData.pedido = null;
-      if (paquete.userData.excl) paquete.userData.excl.visible = false;
+    const g = p.paquete;
+    if (g) {
+      g.userData.pedido = null;
+      this.pila = this.pila.filter(x => x !== g);
+      if (g.userData.excl) g.userData.excl.visible = false;
+      if (g.parent) {
+        const pos = g.getWorldPosition(new THREE.Vector3());
+        this.escena.attach(g);
+        g.position.copy(pos);
+      }
+      g.userData.abriendo = 0;
+      g.userData.base = g.scale.x;
+      this.volando.push(g);
     }
-    const d = this.drones.find(x => x.p === p);
-    if (d) {
-      d.fase = 'irse';
-      d.t = 0;
-      d.desde = d.dron.position.clone();
-    }
-    this.recolocar();
+    this.ordenarPila();
     return p.items;
   }
 
-  recolocar() {
-    const ocupados = new Set(this.drones.filter(x => x.fase === 'llegar').map(x => x.slot));
-    const lado = k => [0, 1.4, -1.4, 2.8, -2.8][k % 5] + Math.floor(k / 5) * 0.01;
-    const quietos = this.drones.filter(x => x.fase === 'esperar');
-    const libres = [];
-    for (let k = 0; libres.length < quietos.length; k++) if (!ocupados.has(k)) libres.push(k);
-    quietos.sort((a, b) => lado(a.slot) - lado(b.slot));
-    libres.sort((a, b) => lado(a) - lado(b));
-    quietos.forEach((d, i) => { d.slot = libres[i]; });
+  presente() {
+    const c = this.ctx;
+    if (!c || !c.sala || !c.sala.ascensor.visible) return false;
+    if (document.hidden) return false;
+    return c.presente ? c.presente() : true;
   }
 
-  empezarReparto(p) {
-    p.estado = 'reparto';
-    this.crearDronCon(p, true);
-    this.eventos.alClaxon();
+  visitaEnCabina() {
+    const v = this.ctx && this.ctx.vida;
+    return !!(v && v.visitante && !v.visitante.userData.dentro);
+  }
+
+  async subirRepartidor(p) {
+    const { sala, vida } = this.ctx;
+    this.ocupado = true;
+    p.estado = 'subiendo';
+    const caja = crearPaquete();
+    await sala.usarAscensor(async () => {
+      if (!this.presente()) {
+        p.estado = 'puerta';
+        this.apilar(p, caja);
+        this.eventos.alLlegar(p, true);
+        return;
+      }
+      await sala.puertasAsc(false);
+      await sala.moverCabina(-3, 1.2);
+      const rep = crearPersonaje('repartidor');
+      ponerGorra(rep);
+      const c = sala.posAscensor(false);
+      rep.position.set(c.x - 0.05, -3, c.z + 0.16);
+      rep.rotation.y = Math.PI / 2;
+      caja.position.set(0, 0.44, 0.3);
+      caja.scale.setScalar(ESCALA_PAQ);
+      rep.add(caja);
+      this.escena.add(rep);
+      animarPersonaje(rep, 'holding-both');
+      this.eventos.alClaxon && this.eventos.alClaxon();
+      await sala.moverCabina(0, 1.9, [rep]);
+      await sala.esperarAsc(0.2);
+      await sala.puertasAsc(true);
+      const destino = this.sitioPila(this.pila.length);
+      const dw = sala.cabina.localToWorld(destino.clone());
+      const ang = Math.atan2(dw.x - rep.position.x, dw.z - rep.position.z);
+      for (let k = 0; k < 10; k++) {
+        rep.rotation.y += (ang - rep.rotation.y) * 0.35;
+        await sala.esperarAsc(0.03);
+      }
+      animarPersonaje(rep, 'pick-up');
+      await sala.esperarAsc(0.35);
+      p.estado = 'puerta';
+      const ini = caja.getWorldPosition(new THREE.Vector3());
+      sala.cabina.attach(caja);
+      const iniL = sala.cabina.worldToLocal(ini);
+      const fin = destino.clone();
+      for (let k = 1; k <= 12; k++) {
+        const u = k / 12;
+        caja.position.lerpVectors(iniL, fin, u);
+        caja.position.y += Math.sin(u * Math.PI) * 0.08;
+        await sala.esperarAsc(0.03);
+      }
+      this.apilar(p, caja);
+      this.eventos.alLlegar(p, false);
+      await sala.esperarAsc(0.25);
+      for (let k = 0; k < 10; k++) {
+        rep.rotation.y += (Math.PI / 2 - rep.rotation.y) * 0.35;
+        await sala.esperarAsc(0.03);
+      }
+      animarPersonaje(rep, 'emote-yes');
+      if (this.eventos.alSaludo) this.eventos.alSaludo(rep);
+      await sala.esperarAsc(1.1);
+      animarPersonaje(rep, 'idle');
+      await sala.puertasAsc(false);
+      await sala.moverCabina(-3, 1.7, [rep]);
+      if (rep.parent) rep.parent.remove(rep);
+      await sala.esperarAsc(0.5);
+      await sala.moverCabina(0, 1.5);
+    });
+    if (p.estado === 'subiendo') {
+      p.estado = 'puerta';
+      this.apilar(p, caja);
+    }
+    this.ocupado = false;
+    void vida;
   }
 
   actualizar(dt) {
     this.t += dt;
     const ahora = Date.now();
-    if (!this.drones.some(d => d.fase === 'llegar')) {
+    const s = this.ctx && this.ctx.sala;
+    if (s && !this.ocupado && s.ascensorLibre() && !this.visitaEnCabina()) {
       const listo = this.pedidos.find(p => p.estado === 'camino' && p.llega <= ahora);
-      if (listo) this.empezarReparto(listo);
+      if (listo) this.subirRepartidor(listo);
     }
-
-    for (const obj of [...this.escena.children]) {
-      const ud = obj.userData;
-      if (ud.abriendo !== undefined) {
-        ud.abriendo += dt;
-        const k = ud.abriendo / 0.45;
-        obj.scale.setScalar((ud.base || 1) * (k < 0.4 ? 1 + k * 0.6 : Math.max(0.01, 1.24 * (1 - (k - 0.4) / 0.6))));
-        obj.rotation.y += dt * 10;
-        if (k >= 1) {
-          this.escena.remove(obj);
-          liberar(obj);
-        }
-      }
+    if (s && s.cabina) for (const g of this.pila) if (g.parent !== s.cabina) s.cabina.add(g);
+    for (const g of this.pila) {
+      const d = g.userData.destino;
+      if (d) g.position.lerp(d, Math.min(1, dt * 8));
+      const e = g.userData.excl;
+      if (e) e.position.y = 0.75 + Math.sin(this.t * 4) * 0.06;
     }
-
-    let k = 0;
-    for (const d of [...this.drones]) {
-      const dron = d.dron;
-      d.t += dt;
-      dron.userData.helices.forEach((h, i) => { h.rotation.y += dt * (i % 2 ? -38 : 38); });
-      const antes = dron.position.clone();
-      if (d.fase === 'llegar') {
-        const destino = this.espera(d.slot ?? k);
-        const u = Math.min(1, d.t / 3.2);
-        const e = 1 - Math.pow(1 - u, 3);
-        dron.position.lerpVectors(d.desde, destino, e);
-        dron.position.y += Math.sin(u * PI) * 0.8;
-        if (u >= 1) {
-          d.fase = 'esperar';
-          d.t = 0;
-          d.p.estado = 'puerta';
-          this.recolocar();
-          this.eventos.alLlegar(d.p);
-        }
-        k++;
-      } else if (d.fase === 'esperar') {
-        const destino = this.espera(d.slot ?? k);
-        destino.y += Math.sin(this.t * 2.2 + d.fasePulso) * 0.06;
-        dron.position.lerp(destino, Math.min(1, dt * 2.5));
-        if (d.p.paquete) {
-          d.p.paquete.rotation.z = Math.sin(this.t * 1.7 + d.fasePulso) * 0.08;
-          d.p.paquete.rotation.y += dt * 0.6;
-        }
-        k++;
-      } else {
-        const u = Math.min(1, d.t / 2.4);
-        dron.userData.cable.visible = false;
-        dron.userData.gancho.visible = false;
-        const fuera = d.desde.clone().setY(0);
-        if (fuera.lengthSq() < 0.01) fuera.set(0, 0, 1);
-        fuera.normalize();
-        dron.position.copy(d.desde).addScaledVector(fuera, u * u * 12);
-        dron.position.y += u * u * 9;
-        if (u >= 1) {
-          this.raiz.remove(dron);
-          liberar(dron);
-          this.drones = this.drones.filter(x => x !== d);
-        }
+    for (const g of [...this.volando]) {
+      g.userData.abriendo += dt;
+      const k = g.userData.abriendo / 0.35;
+      g.scale.setScalar(g.userData.base * Math.max(0.01, k < 0.4 ? 1 + k * 0.5 : 1.2 * (1 - (k - 0.4) / 0.6)));
+      g.rotation.y += dt * 10;
+      if (k >= 1) {
+        if (g.parent) g.parent.remove(g);
+        liberar(g);
+        this.volando.splice(this.volando.indexOf(g), 1);
       }
-      d.vel.subVectors(dron.position, antes).divideScalar(Math.max(dt, 1e-3));
-      dron.rotation.z += (THREE.MathUtils.clamp(-d.vel.x * 0.12, -0.4, 0.4) - dron.rotation.z) * Math.min(1, dt * 5);
-      dron.rotation.x += (THREE.MathUtils.clamp(d.vel.z * 0.12, -0.4, 0.4) - dron.rotation.x) * Math.min(1, dt * 5);
     }
   }
 }

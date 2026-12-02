@@ -255,6 +255,7 @@ class Mascota {
     this.trucos = datos.trucos || {};
     this.ultimaCria = datos.ultimaCria || 0;
     this.sucia = datos.sucia || 0;
+    this.hab = datos.hab ?? null;
     this.e = ESPECIES[this.especie];
     this.partes = crearModeloMascota(this.especie);
     this.grupo = this.partes.raiz;
@@ -277,7 +278,7 @@ class Mascota {
       hambre: Math.round(this.hambre), felicidad: Math.round(this.felicidad), energia: Math.round(this.energia),
       x: +p.x.toFixed(2), z: +p.z.toFixed(2),
       personalidad: this.personalidad, nacida: this.nacida, accesorio: this.accesorio,
-      trucos: this.trucos, ultimaCria: this.ultimaCria, sucia: +this.sucia.toFixed(2)
+      trucos: this.trucos, ultimaCria: this.ultimaCria, sucia: +this.sucia.toFixed(2), hab: this.hab
     };
   }
 
@@ -353,7 +354,57 @@ export class GestorMascotas {
     this.muebles = gestorMuebles;
     this.eventos = eventos;
     this.lista = [];
+    this.ausentes = [];
+    this.habActual = null;
     this.pelotas = [];
+  }
+
+  celdaEn(x, z) {
+    usarRejilla(this.muebles);
+    return celdaDe(x, z);
+  }
+
+  todas() {
+    return [...this.lista, ...this.ausentes];
+  }
+
+  ponerPlanta(hab) {
+    this.habActual = hab;
+    for (const m of [...this.lista]) {
+      if (m.hab === null || m.hab === undefined) m.hab = hab;
+      if (m.hab !== hab && !m.viajando) this.ausentar(m);
+    }
+    for (const m of [...this.ausentes]) {
+      if (m.hab === hab) this.presentar(m);
+    }
+  }
+
+  ausentar(m) {
+    this.lista = this.lista.filter(x => x !== m);
+    if (!this.ausentes.includes(m)) this.ausentes.push(m);
+    if (m.grupo.parent) m.grupo.parent.remove(m.grupo);
+    m.ruta = [];
+    m.alLlegar = null;
+    m.encima = null;
+    m.salto = null;
+    m.estado = 'quieto';
+    m.alturaBase = 0;
+    m.grupo.position.y = 0;
+  }
+
+  presentar(m, pos = null) {
+    this.ausentes = this.ausentes.filter(x => x !== m);
+    if (!this.lista.includes(m)) this.lista.push(m);
+    this.escena.add(m.grupo);
+    m.grupo.visible = true;
+    if (pos) m.grupo.position.copy(pos);
+    else {
+      usarRejilla(this.muebles);
+      const c = this.celdaLibreAlAzar(this.bloqueadas());
+      if (c) m.grupo.position.copy(centroCelda(c[0], c[1]));
+    }
+    m.estado = 'quieto';
+    m.tEstado = 1;
   }
 
   bloqueadas() {
@@ -458,6 +509,7 @@ export class GestorMascotas {
   anadir(m) {
     this.escena.add(m.grupo);
     this.lista.push(m);
+    if ((m.hab === null || m.hab === undefined) && this.habActual !== null) m.hab = this.habActual;
     m.tTrastada = 300 + Math.random() * 600;
   }
 
@@ -767,7 +819,7 @@ export class GestorMascotas {
   }
 
   serializar() {
-    return [...this.lista.map(m => m.serializar()), ...(this.aparcadas || [])];
+    return [...this.lista.map(m => m.serializar()), ...this.ausentes.map(m => m.serializar()), ...(this.aparcadas || [])];
   }
 
   sincronizarAccesorios() {
@@ -784,18 +836,20 @@ export class GestorMascotas {
     this.aparcadas = lista.filter(d => ESPECIES[ESPECIE_ANTIGUA[d.especie] || d.especie] && !activa(ESPECIE_ANTIGUA[d.especie] || d.especie));
     lista = lista.filter(d => !this.aparcadas.includes(d));
     const ids = new Set(lista.map(d => d.id));
-    for (const m of [...this.lista]) if (!ids.has(m.id)) this.quitar(m);
+    for (const m of this.todas()) if (!ids.has(m.id)) this.quitar(m);
     for (const d of lista) {
-      const m = this.lista.find(x => x.id === d.id);
+      const m = this.todas().find(x => x.id === d.id);
       if (!m) {
         this.cargar([d]);
         continue;
       }
       for (const k of Object.keys(d)) {
         if (k === 'x' || k === 'z' || k === 'id' || k === 'especie') continue;
+        if (k === 'hab' && m.viajando) continue;
         m[k] = d[k];
       }
     }
+    if (this.habActual !== null) this.ponerPlanta(this.habActual);
   }
 
   intersectar(raycaster) {
@@ -1627,9 +1681,10 @@ export class GestorMascotas {
   }
 
   quitar(m) {
-    this.escena.remove(m.grupo);
+    if (m.grupo.parent) m.grupo.parent.remove(m.grupo);
     liberar(m.grupo);
     this.lista = this.lista.filter(x => x !== m);
+    this.ausentes = this.ausentes.filter(x => x !== m);
   }
 
   actualizar(dt) {
@@ -1648,8 +1703,21 @@ export class GestorMascotas {
     }
     this.actualizarEmpujes(dt);
     this.actualizarBichos(dt);
+    for (const m of this.ausentes) {
+      m.hambre = Math.max(0, m.hambre - dt * 4 / 3600);
+      m.felicidad = Math.max(0, m.felicidad - dt * 2 / 3600);
+      m.energia = Math.min(100, m.energia + dt / 60);
+    }
 
     for (const m of this.lista) {
+      if (m.viajando) {
+        m.t += dt;
+        if (m.partes && m.partes.mixer) {
+          ponerClip(m.partes, m.viajando.clip || 'walk', 0.2);
+          m.partes.mixer.update(dt);
+        }
+        continue;
+      }
       m.t += dt;
       const pers = m.personalidad;
       m.hambre = Math.max(0, m.hambre - dt * (pers === 'glotona' ? 5.6 : 4) / 3600);

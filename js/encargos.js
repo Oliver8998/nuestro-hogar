@@ -156,24 +156,29 @@ export class Encargos {
     if (d.activos.length >= MAX_ACTIVOS || ahora < (d.proximo || 0)) return;
     const atrasadas = 1 + Math.floor((ahora - (d.proximo || ahora)) / (1.4 * HORA));
     const cuantas = Math.max(1, Math.min(atrasadas, MAX_ACTIVOS - d.activos.length));
+    const perdidas = ahora - (d.proximo || ahora) > 4 * 60000;
     const nuevas = [];
     for (let i = 0; i < cuantas; i++) {
       const e = this.crear();
       if (!e) break;
-      if (cuantas > 1) {
-        const hace = Math.min(ahora - d.proximo, (cuantas - i) * 1.4 * HORA) * Math.random();
-        e.inicio = ahora - hace;
+      if (perdidas) {
+        const tramo = (ahora - d.proximo) / cuantas;
+        e.inicio = d.proximo + tramo * i + tramo * Math.random() * 0.8;
+        e.fin = e.inicio + (this.tipo(e).horas || 24) * HORA;
+        if (e.fin < ahora + HORA) e.fin = ahora + HORA;
         e.id = `e${ahora}-${i}`;
+        e.perdida = true;
       }
       nuevas.push(e);
     }
     d.proximo = ahora + (0.75 + Math.random() * 1.25) * HORA;
     if (d.activos.length < MAX_ACTIVOS && this.ctx.programarLlamada) this.ctx.programarLlamada(d.proximo);
     if (!nuevas.length) return;
-    if (nuevas.length === 1) this.anunciar(nuevas[0]);
+    if (!perdidas) this.anunciar(nuevas[0]);
     else {
-      this.anunciar(nuevas[0]);
-      setTimeout(() => this.ctx.ui.aviso(`📵 Mientras no estabais os han llamado ${nuevas.length} veces. Mirad el teléfono`), 2500);
+      const quienes = [...new Set(nuevas.map(e => CLIENTES[e.quien].nombre))].join(', ');
+      this.ctx.ui.aviso(`📵 Llamadas perdidas de ${quienes}. Mirad el teléfono ☎️`);
+      this.ctx.chip();
     }
     this.ctx.guardar();
   }
@@ -214,7 +219,9 @@ export class Encargos {
     return this.datos().activos.map(e => {
       const c = CLIENTES[e.quien];
       const t = this.tipo(e);
-      return { id: `enc-${e.id}`, texto: `📞 ${c.icono} ${c.nombre}: ${t.titulo(this.receta(e))}`, encargo: true, accion: () => this.abrir(e) };
+      const hace = Date.now() - e.inicio;
+      const cuando = hace < 10 * 60000 ? '' : hace < HORA ? ` · hace ${Math.round(hace / 60000)} min` : ` · hace ${Math.round(hace / HORA)} h`;
+      return { id: `enc-${e.id}`, texto: `${e.perdida && !e.visto ? '📵' : '📞'} ${c.icono} ${c.nombre}: ${t.titulo(this.receta(e))} · 🪙 ${e.pago}${cuando}`, encargo: true, accion: () => this.abrir(e) };
     });
   }
 
@@ -304,6 +311,7 @@ export class Encargos {
     if (!this.datos().activos.some(x => x.id === e.id)) { ui.aviso('Ese encargo ya está hecho', true); return; }
     ui.cerrarHojas();
     let puntos;
+    juegos.ponerPremio(`hasta 🪙 ${e.pago} · ⭐ ${(window.xpDe ? window.xpDe('encargo') : 5)} · ❤️ confianza`);
     if (r) {
       puntos = await this.ctx.cocinar(r);
     } else {

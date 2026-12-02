@@ -210,16 +210,16 @@ export class Controles {
 
     if (this.punteros.size === 1) {
       const rayo = this.rayo(e.clientX, e.clientY);
-      const mundo = this.eventos.mundo ? this.eventos.mundo(rayo) : null;
-      if (mundo) {
-        this.mundoTocado = mundo;
-        this.modo = 'mundo';
-        return;
-      }
       const paquete = this.entregas.intersectar(rayo);
       if (paquete) {
         this.paqueteTocado = paquete;
         this.modo = 'paquete';
+        return;
+      }
+      const mundo = this.eventos.mundo ? this.eventos.mundo(rayo) : null;
+      if (mundo) {
+        this.mundoTocado = mundo;
+        this.modo = 'mundo';
         return;
       }
       const mascota = this.mascotas.intersectar(rayo);

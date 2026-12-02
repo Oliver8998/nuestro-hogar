@@ -13,7 +13,9 @@ import { GestorMascotas, ESPECIES, PERSONALIDADES, ACCESORIOS, activa } from './
 import { infoItem, precioVenta, RAREZAS } from './catalogo.js';
 import { elegirSegmento, resolverPremio, COSTE_TIRADA, PIEZAS_PREMIO, ICONO_RULETA } from './ruleta.js';
 import { sonido } from './sonido.js';
-import { Entregas } from './entregas.js';
+import { Entregas, MAX_PEDIDOS } from './entregas.js';
+import { Paloma } from './paloma.js';
+import { Viajes } from './viajes.js';
 import { Suciedad, TIPOS as TIPOS_SUCIEDAD } from './suciedad.js';
 import { HISTORIA, EVENTOS, puntuacion, nuevasDiarias, infoDiaria, textoPremio } from './misiones.js';
 import { poolDe } from './ruleta.js';
@@ -51,7 +53,7 @@ import { Encargos, CLIENTES } from './encargos.js';
 
 let guia = null;
 import { CASAS, COLECCIONES, LOGROS, EXTERIORES, OBRAS, calcularAcogedor, coleccionesCompletas } from './progreso.js';
-import { Experiencia, NIVEL_OBJETO } from './experiencia.js';
+import { Experiencia, NIVEL_OBJETO, XP_EVENTO, MULT_XP } from './experiencia.js';
 import { abrirBano } from './bano.js';
 import { Album } from './album.js';
 import { Duo, JUEGOS_DUO } from './duo.js';
@@ -124,7 +126,8 @@ const estado = {
   limpiadoraHasta: 0,
   diarias: null,
   historia: 0,
-  evento: null
+  evento: null,
+  gemas: 15
 };
 
 let mascotaSel = null;
@@ -181,28 +184,18 @@ const entregas = new Entregas(escena, {
     sonido.ruido(1.4, { volumen: 0.035, freq: 520, q: 6 });
     setTimeout(() => sonido.ruido(1.2, { volumen: 0.03, freq: 560, q: 6 }), 1300);
   },
-  alLlegar() {
-    if (document.hidden) avisos.avisoLocal('📦 ¡Ha llegado vuestro paquete!', 'El dron os espera en la ventana');
+  alLlegar(p, silencioso) {
+    if (document.hidden) avisos.avisoLocal('📦 ¡Ha llegado vuestro paquete!', 'El repartidor os lo ha dejado en el ascensor');
     sonido.pop();
-    ui.aviso('🛸 ¡Ha llegado el dron con un paquete! Tocad el paquete para cogerlo');
+    if (!silencioso) ui.aviso('📦 ¡El repartidor os ha dejado un paquete en el ascensor! Tocadlo para cogerlo');
+    else ui.avisoSuave('📦 Tenéis paquetes esperando en el ascensor');
     guardar();
+  },
+  alSaludo(rep) {
+    const p = pantalla(rep.position.clone().add(new THREE.Vector3(0, 1.3, 0)));
+    ui.bocadillo('📦 ¡Su pedido!', p.x, p.y);
   }
 });
-entregas.puntoEspera = k => {
-  const v = sala.ventana;
-  const pared = sala.paredes[0];
-  if (!v || !pared) return new THREE.Vector3(0, 1.75, -sala.fondo() / 2 - 0.9);
-  pared.updateMatrixWorld(true);
-  const rota = sala.ventanaRota();
-  const centro = v.getWorldPosition(new THREE.Vector3());
-  const n = new THREE.Vector3(0, 0, 1).transformDirection(pared.matrixWorld);
-  if (n.dot(centro) < 0) n.negate();
-  n.y = 0;
-  n.normalize();
-  const lado = new THREE.Vector3(-n.z, 0, n.x);
-  const desp = [0, 1.4, -1.4, 2.8, -2.8][k % 5];
-  return centro.addScaledVector(n, rota ? 0.75 : 0.65 + Math.floor(k / 5) * 0.5).addScaledVector(lado, desp).setY((rota ? 3.45 : centro.y - 0.05) + Math.floor(k / 5) * 1.05);
-};
 
 const suciedad = new Suciedad(escena, {
   mascotas,
@@ -246,6 +239,7 @@ let pareja = null;
 let casa2 = null;
 let mascotas2 = null;
 let social = null;
+let viajes = null;
 let sorpresas = null;
 let trabajos = null;
 let visitando = false;
@@ -285,7 +279,7 @@ function todasHabitaciones() {
 
 function habsCasa(e = estado) {
   const n = (e.casa && e.casa.nivel) || 0;
-  const lista = [...CASAS[n].habitaciones];
+  const lista = CASAS[n].habitaciones.filter(h => h !== 'Terraza');
   for (const nombre of [...(e.ampliaciones || []), ...(e.obras || []).map(id => OBRAS.find(o => o.id === id)).filter(o => o && !o.filas).map(o => o.nombre)]) {
     if (nombre && !lista.includes(nombre)) lista.push(nombre);
   }
@@ -316,8 +310,9 @@ function migrarTam(e, tenia) {
 }
 
 function tamHab(i = estado.habActual || 0, e = estado) {
-  if (i === 0) return TAM_SALON[Math.min(TAM_SALON.length - 1, e.salonFilas || 0)];
+  if (i === 0) return e.tamSalon || TAM_SALON[Math.min(TAM_SALON.length - 1, e.salonFilas || 0)];
   const nombre = habsCasa(e)[i];
+  if (nombre && e.tamPlantasDim && e.tamPlantasDim[nombre]) return e.tamPlantasDim[nombre];
   const paso = e.tamPlantas && nombre ? e.tamPlantas[nombre] : undefined;
   return paso === undefined ? [6, 6] : TAM_PLANTA[Math.min(TAM_PLANTA.length - 1, paso)];
 }
@@ -445,6 +440,34 @@ function aplicarTam() {
   suciedad.jardin = !!estado.jardin || !!estado.patio;
   entregas.desplazarZ(fondo / 2 - 3);
   if (casa2) casa2.tiras.forEach((t, i) => { t.scale.x = (sala.largoPared(i) + 0.2) / 6.2; });
+}
+
+function sacarDelAscensor() {
+  if (!gestor.vetadas || !gestor.vetadas.size || visitando || gestor.rejilla.visible || arrastre) return;
+  const malos = gestor.muebles.filter(m => {
+    const d = m.userData;
+    if (!d.def || d.tmp) return false;
+    const [w, dd] = gestor.medidas(d.def, d.rot);
+    return gestor.vetado(d.x0, d.z0, w, dd);
+  }).sort((a, b) => a.userData.base - b.userData.base);
+  let movido = false;
+  for (const m of malos) {
+    const d = m.userData;
+    const cands = [];
+    for (let rot = 0; rot < 4; rot++) {
+      const [w, dd] = gestor.medidas(d.def, rot);
+      for (let x = -gestor.lx; x + w <= gestor.lx; x++) for (let z = -gestor.lz; z + dd <= gestor.lz; z++) cands.push({ x, z, rot, dist: Math.hypot(x - d.x0, z - d.z0) + (rot === d.rot ? 0 : 0.3) });
+    }
+    cands.sort((a, b) => a.dist - b.dist);
+    for (const c of cands) {
+      const a = gestor.apoyo(m, c.x, c.z, c.rot);
+      if (!a.valido || a.base > 0.01) continue;
+      gestor.colocar(m, c.x, c.z, c.rot, a.base);
+      movido = true;
+      break;
+    }
+  }
+  if (movido) guardar();
 }
 
 function vetarAscensor() {
@@ -790,7 +813,7 @@ async function jugarMinijuego(d) {
   d.reclamando = false;
   if (!mio) return;
   ui.cerrarInventario();
-  const ok = await minijuegos.jugar(d.tipo === 'pis' ? 'barro' : d.tipo);
+  const ok = await minijuegos.jugar(d.tipo === 'pis' ? 'barro' : d.tipo, null, `🪙 ${paga(6)} · ⭐ ${xpDe('limpiar')}`);
   if (turnoPerdido(clave)) return;
   if (!ok) {
     soltarTurno(clave);
@@ -802,7 +825,7 @@ async function jugarMinijuego(d) {
   ui.pintarInventario(inventario);
   suciedad.eventos.particula('✨', d.grupo.position, 5);
   suciedad.limpiar(d, 'yo');
-  ui.aviso('✨ ¡Limpio!');
+  ganar(6, null, '✨', false, 'Limpieza');
 }
 
 const JUEGO_ARREGLO = { cucarachas: 'cucas', mancha: 'mancha', tabla: 'clavos', ventana: 'cristal', grietas: 'masilla', humedad: 'antihumedad' };
@@ -813,7 +836,7 @@ async function jugarReparacion(a, obj) {
   if (!(await turnoUnico(clave))) return;
   ui.cerrarInventario();
   if (tipo) {
-    const ok = await minijuegos.jugar(tipo);
+    const ok = await minijuegos.jugar(tipo, null, `🪙 ${paga(20)} · ⭐ ${xpDe('reformar')}`);
     if (turnoPerdido(clave)) return;
     if (!ok) {
       soltarTurno(clave);
@@ -826,6 +849,7 @@ async function jugarReparacion(a, obj) {
   inventario.usar(a.item.id, a.item.color, a.info.usos || 1);
   sonido.arreglo();
   ui.aviso(`✨ ${obj.d.mensaje}`);
+  if (tipo) setTimeout(() => ganar(20, null, '🔨', false, 'Reparación'), 1400);
   if (guia) guia.evento('arreglar');
   guardar();
   ui.pintarInventario(inventario);
@@ -869,7 +893,7 @@ function ofrecerAvisos() {
     }
     ui.dialogo({
       titulo: '🔔 ¿Os avisamos cuando llegue?',
-      texto: 'Activad los avisos y os llegará una notificación al móvil cuando el dron traiga el paquete, aunque tengáis el juego cerrado.',
+      texto: 'Activad los avisos y os llegará una notificación al móvil cuando el repartidor traiga el paquete, aunque tengáis el juego cerrado.',
       botones: [
         { texto: 'Ahora no', tipo: 'secundario' },
         { texto: '🔔 Activar avisos', tipo: 'primario', accion: async () => {
@@ -897,13 +921,159 @@ function textoTiempo(s) {
   return `${m} min`;
 }
 
+function costeLimpiar() {
+  return Math.max(2, Math.ceil(suciedad.lista.length / 2));
+}
+
+function gastarGemas(n, motivo) {
+  if ((estado.gemas || 0) < n) {
+    sonido.error();
+    ui.dialogo({
+      titulo: '💎 No tenéis gemas suficientes',
+      texto: `Hacen falta ${n} 💎 para ${motivo} y tenéis ${estado.gemas || 0}. Las gemas se ganan con logros, misiones, subiendo de nivel y con el zarpazo del gato.`,
+      botones: [{ texto: 'Vale', tipo: 'primario' }]
+    });
+    return false;
+  }
+  estado.gemas -= n;
+  refrescarHud();
+  guardar();
+  return true;
+}
+
+function ganarGemas(n, motivo = '') {
+  if (!n) return;
+  estado.gemas = (estado.gemas || 0) + n;
+  refrescarHud();
+  guardar();
+  if (motivo) ui.avisoSuave(`💎 +${n} gema${n > 1 ? 's' : ''} · ${motivo}`);
+}
+window.ganarGemas = ganarGemas;
+
+function limpiarConGemas() {
+  const coste = costeLimpiar();
+  if (!suciedad.lista.length || !gastarGemas(coste, 'limpiar al instante')) return;
+  for (const d of [...suciedad.lista]) suciedad.limpiar(d, 'expres');
+  sonido.premio();
+  ui.confeti();
+  ui.aviso('✨ ¡Casa reluciente en un abrir y cerrar de ojos!');
+  refrescarHud();
+  guardar();
+}
+
+function costeAcelerar(p) {
+  const min = Math.max(0, (p.llega - Date.now()) / 60000);
+  return Math.max(1, Math.ceil(min / 3));
+}
+
+const PACKS_GEMAS = [
+  { gemas: 5, monedas: 300 },
+  { gemas: 15, monedas: 1000 },
+  { gemas: 40, monedas: 2900 }
+];
+
+function abrirGemas() {
+  sonido.tocar();
+  const cuerpo = ui.abrirGen('💎 Gemas', `
+    <p class="gemas-info">Tenéis <b>💎 ${estado.gemas || 0}</b>. Las gemas sirven para ir más rápido: que un pedido llegue ya, limpiar la casa al instante o cambiarlas por monedas.<br><small>Se ganan con logros, misiones del día, subiendo de nivel y en el zarpazo del gato.</small></p>
+    <div class="gemas-tienda">${PACKS_GEMAS.map((p, i) => `<button data-i="${i}"><b>🪙 ${p.monedas}</b><span>💎 ${p.gemas}</span></button>`).join('')}</div>
+    <div class="dialogo-botones" style="margin-top:14px"><button class="secundario" id="gem-pedidos">📦 Mis pedidos</button><button class="secundario" id="gem-limpiar">🧹 Limpiar ya</button></div>`);
+  cuerpo.querySelectorAll('.gemas-tienda button').forEach(b => b.addEventListener('click', () => {
+    const pk = PACKS_GEMAS[Number(b.dataset.i)];
+    if (!gastarGemas(pk.gemas, `cambiar por ${pk.monedas} monedas`)) return;
+    const antes = estado.monedas;
+    estado.monedas += pk.monedas;
+    ui.monedas(antes);
+    sonido.premio();
+    refrescarHud();
+    guardar();
+    ui.cerrarHojas();
+    ui.aviso(`🪙 +${pk.monedas} monedas`);
+  }));
+  cuerpo.querySelector('#gem-pedidos').addEventListener('click', () => { ui.cerrarHojas(); setTimeout(() => abrirPedidos(), 200); });
+  cuerpo.querySelector('#gem-limpiar').addEventListener('click', () => {
+    ui.cerrarHojas();
+    if (!suciedad.lista.length) ui.aviso('✨ La casa ya está limpia');
+    else setTimeout(() => limpiarConGemas(), 200);
+  });
+}
+
+let tPedidos = null;
+function abrirPedidos() {
+  sonido.tocar();
+  const cuerpo = ui.abrirGen('📦 Vuestros pedidos', '<div class="pedidos-cupo"></div><div class="pedidos-lista"></div>');
+  cuerpo.dataset.vista = 'pedidos';
+  const pintar = () => {
+    if (cuerpo.dataset.vista !== 'pedidos' || ui.hojaAbierta !== 'hoja-gen') {
+      clearInterval(tPedidos);
+      return;
+    }
+    const lista = [...entregas.enPuerta(), ...entregas.enCamino()];
+    cuerpo.querySelector('.pedidos-cupo').textContent = `${lista.length}/${MAX_PEDIDOS} pedidos · como mucho caben ${MAX_PEDIDOS} en el ascensor`;
+    const el = cuerpo.querySelector('.pedidos-lista');
+    if (!lista.length) {
+      el.innerHTML = '<p class="vacio">No tenéis nada pedido. Lo que compréis en la tienda os lo traerá el repartidor al ascensor.</p>';
+      return;
+    }
+    el.innerHTML = lista.map(p => {
+      const it = p.items[0];
+      const info = String(it.id).startsWith('reforma:') ? { nombre: it.nombre || 'Reforma' } : (infoItem(it.id) || { nombre: it.id });
+      const img = String(it.id).startsWith('reforma:') ? '' : miniaturas.item(it.id, it.color ?? 0);
+      const nombre = `${it.cantidad > 1 ? `${it.cantidad} × ` : ''}${info.nombre}${p.items.length > 1 ? ` y ${p.items.length - 1} más` : ''}`;
+      if (p.estado === 'puerta') return `<div class="pedido-fila listo">${img ? `<img src="${img}" alt="">` : '<span style="font-size:36px;text-align:center">🪵</span>'}<div><b>${nombre}</b><small>✅ Esperando en el ascensor</small></div><button class="primario" data-coger="${p.id}">Coger</button></div>`;
+      if (p.estado === 'subiendo') return `<div class="pedido-fila">${img ? `<img src="${img}" alt="">` : '<span style="font-size:36px;text-align:center">🪵</span>'}<div><b>${nombre}</b><small>🛗 El repartidor está subiendo…</small></div><span></span></div>`;
+      const s = Math.max(0, Math.ceil((p.llega - Date.now()) / 1000));
+      if (s === 0) return `<div class="pedido-fila">${img ? `<img src="${img}" alt="">` : '<span style="font-size:36px;text-align:center">🪵</span>'}<div><b>${nombre}</b><small>${entregas.visitaEnCabina() ? '🛗 Hay una visita en el ascensor: el repartidor sube cuando quede libre' : '🛗 El repartidor está a punto de subir'}</small></div><span></span></div>`;
+      const total = Math.max(1, p.llega - (p.pedido || p.llega - 60000));
+      const hecho = Math.min(1, Math.max(0, 1 - (p.llega - Date.now()) / total));
+      return `<div class="pedido-fila">${img ? `<img src="${img}" alt="">` : '<span style="font-size:36px;text-align:center">🪵</span>'}<div><b>${nombre}</b><small>🚚 Llega en ${textoTiempo(s)}</small><div class="barra-pedido"><i style="width:${Math.round(hecho * 100)}%"></i></div></div><button class="primario" data-ya="${p.id}">Ya · 💎 ${costeAcelerar(p)}</button></div>`;
+    }).join('');
+    el.querySelectorAll('[data-ya]').forEach(b => b.addEventListener('click', () => {
+      const p = entregas.pedidos.find(x => x.id === b.dataset.ya);
+      if (!p || p.estado !== 'camino') return;
+      if (!gastarGemas(costeAcelerar(p), 'que llegue ya')) return;
+      entregas.acelerar(p);
+      sonido.premio();
+      ui.aviso('🚀 ¡El repartidor ya está subiendo!');
+      guardar();
+      if (sync && sync.activo) sync.marcarCambio();
+      ui.cerrarHojas();
+    }));
+    el.querySelectorAll('[data-coger]').forEach(b => b.addEventListener('click', () => {
+      const p = entregas.pedidos.find(x => x.id === b.dataset.coger);
+      ui.cerrarHojas();
+      if (p) setTimeout(() => abrirPaquete(p), 250);
+    }));
+  };
+  pintar();
+  clearInterval(tPedidos);
+  tPedidos = setInterval(pintar, 1000);
+}
+window.abrirPedidos = () => abrirPedidos();
+
+function xpDe(e) {
+  return Math.max(1, Math.round((XP_EVENTO[e] || 0) * MULT_XP));
+}
+window.xpDe = xpDe;
+
+function pedidosLlenos() {
+  if (!entregas.lleno()) return false;
+  sonido.error();
+  ui.dialogo({
+    titulo: '📦 El ascensor está lleno',
+    texto: `Como mucho podéis tener ${MAX_PEDIDOS} pedidos a la vez (de camino o esperando en el ascensor). Recoged algún paquete del ascensor antes de pedir más.`,
+    botones: [{ texto: '📦 Ver pedidos', tipo: 'secundario', accion: () => setTimeout(() => abrirPedidos(), 220) }, { texto: 'Vale', tipo: 'primario' }]
+  });
+  return true;
+}
+
 function pedirReforma(cat, id, nombre, precio, clave) {
   const segundos = tiempoEntrega(precio);
   entregas.pedir([{ id: `reforma:${cat}:${id}:${clave}`, nombre, color: null, cantidad: 1 }], segundos);
   avisarLlegada(segundos, nombre);
   sonido.comprar();
   refrescarHud();
-  ui.aviso(`🛸 ¡Pedido! ${nombre} llega en ${textoTiempo(segundos)}. Cuando llegue el dron, abrid el paquete y se pondrá solo`);
+  ui.aviso(`📦 ¡Pedido! ${nombre} llega en ${textoTiempo(segundos)}. Cuando el repartidor lo deje en el ascensor, cogedlo y se pondrá solo`);
   guardar();
 }
 
@@ -913,7 +1083,7 @@ async function abrirPaquete(p) {
   const mio = await turnoUnico(`paq:${p.id}`);
   p.reclamando = false;
   if (!mio || p.estado === 'abierto' || !entregas.pedidos.includes(p)) return;
-  const pos = p.paquete ? pantalla(p.paquete.position.clone().add(new THREE.Vector3(0, 0.3, 0))) : null;
+  const pos = p.paquete ? pantalla(p.paquete.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.15, 0))) : null;
   const todos = entregas.abrir(p);
   const reformas = todos.filter(it => String(it.id).startsWith('reforma:'));
   const items = todos.filter(it => !reformas.includes(it));
@@ -931,10 +1101,10 @@ async function abrirPaquete(p) {
   if (reformas.length) ui.aviso(`✨ ¡${reformas.map(it => it.nombre || 'Reforma').join(', ')} puesto!`);
   if (items.length) {
     const nombres = items.map(it => `${it.cantidad > 1 ? `${it.cantidad} × ` : ''}${(infoItem(it.id) || {}).nombre || it.id}`).join(', ');
-    setTimeout(() => ui.aviso(`🎁 ${nombres} al inventario`), reformas.length ? 1500 : 0);
+    setTimeout(() => ui.aviso(`🎒 ${nombres} a la mochila`), reformas.length ? 1500 : 0);
     ui.pintarInventario(inventario);
-    ui.abrirInventario();
-    ui.avisarInventarioNuevo();
+    if (pos) items.slice(0, 3).forEach((it, i) => setTimeout(() => ui.volarAMochila(miniaturas.item(it.id, it.color ?? 0), pos.x, pos.y), i * 160));
+    setTimeout(() => ui.avisarInventarioNuevo(), 750);
   }
   registrar('paquete');
   guardar();
@@ -975,7 +1145,7 @@ function cargar() {
   if (!datos) {
     estado.tamV = 2;
     aplicarTam();
-    gestor.anadir('colchon', -4, -4, 0);
+    gestor.anadir('colchon', -4, 0, 0);
     gestor.anadir('caja', 2, -3, 0);
     gestor.anadir('caja', 3, -3, 0);
     gestor.anadir('caja', 2, -2, 0);
@@ -997,6 +1167,7 @@ function cargar() {
   estado.diarias = datos.diarias ?? null;
   estado.historia = datos.historia ?? 0;
   estado.evento = datos.evento ?? null;
+  estado.gemas = datos.gemas ?? 15;
   const MUNDO = ['muebles', 'inventario', 'sala', 'mascotas', 'pedidos', 'suciedad', 't', 'reparaciones'];
   for (const [k, v] of Object.entries(datos)) if (!MUNDO.includes(k) && !(k in estado)) estado[k] = v;
   migrarTam(estado, datos.tamV);
@@ -1009,6 +1180,7 @@ function cargar() {
     paredes: [0, 1, 2, 3].map(i => antiguas.includes(`pintura-${i}`) ? 0xf3eadb : null)
   });
   mascotas.cargar(datos.mascotas, datos.t ? (Date.now() - datos.t) / 1000 : 0);
+  mascotas.ponerPlanta(estado.habActual || 0);
   entregas.cargar(datos.pedidos);
   if (estado.jardin) ponerJardin();
   suciedad.limpiadoraHasta = estado.limpiadoraHasta;
@@ -1124,6 +1296,7 @@ function refrescarHud() {
   if (experiencia) experiencia.pintarPill();
   ui.monedas(estado.monedas);
   ui.tickets(estado.tickets);
+  ui.gemas(estado.gemas || 0);
   ui.tiradaGratis(estado.gratis);
   const enPrincipal = (estado.habActual || 0) === 0 && nivelCasa() === 0;
   if (enPrincipal) estado.reforma = sala.progreso();
@@ -1164,6 +1337,7 @@ function comprarDirecto(id, color = null, precio = null, cantidad = 1) {
     ui.aviso('Ya tenéis jardín 🌳');
     return false;
   }
+  if (!info.servicio && pedidosLlenos()) return false;
   estado.monedas -= coste;
   pista('🛒', `Tienda: ${info.nombre}`);
   if (info.servicio) {
@@ -1189,7 +1363,7 @@ function comprarDirecto(id, color = null, precio = null, cantidad = 1) {
   avisarLlegada(segundos, `${cantidad > 1 ? `${cantidad} × ` : ''}${info.nombre}`);
   sonido.comprar();
   refrescarHud();
-  ui.aviso(`🛸 ¡Pedido! ${cantidad > 1 ? `${cantidad} × ` : ''}${info.nombre} llega en ${textoTiempo(segundos)}${ambiente.clima === 'lluvia' || ambiente.clima === 'nieve' ? ' (con este tiempo el dron va más despacio)' : ''}`);
+  ui.aviso(`📦 ¡Pedido! ${cantidad > 1 ? `${cantidad} × ` : ''}${info.nombre} llega en ${textoTiempo(segundos)}${ambiente.clima === 'lluvia' ? ' (con lluvia el repartidor va más lento)' : ''}`);
   guardar();
   return true;
 }
@@ -1199,7 +1373,7 @@ function ofrecerCompra(id, titulo) {
   ui.dialogo({
     imagen: miniaturas.item(id),
     titulo: titulo || `No tenéis ${info.nombre.toLowerCase()}`,
-    texto: '¿Lo pedimos? Un dron os lo trae a la ventana en un momento.',
+    texto: '¿Lo pedimos? El repartidor os lo sube en el ascensor en un momento.',
     botones: [
       { texto: 'Ahora no', tipo: 'secundario' },
       { texto: `Comprar · 🪙 ${info.precio}`, tipo: 'primario', desactivado: estado.monedas < info.precio, accion: () => comprarDirecto(id) }
@@ -1607,6 +1781,9 @@ const ui = new UI(miniaturas, {
   alHabitaciones() {
     abrirHabitaciones();
   },
+  alMascotasFuera() {
+    return mascotas.ausentes.map(m => ({ nombre: m.nombre, especie: m.especie, donde: viajes ? viajes.textoPlanta(m.hab) : '', llamar: () => viajes && viajes.llamar(m) }));
+  },
   alAcogedor() {
     abrirAcogedor();
   },
@@ -1637,6 +1814,24 @@ const ui = new UI(miniaturas, {
     const prox = mas.proximaFecha();
     ui.aviso(`${ambiente.icono()} ${ambiente.textoHora()} · ${climas[ambiente.clima] || ''}${t ? ` · ${NOMBRE_TEMPORADA[t]}` : ''}${prox && prox.dias <= 30 ? ` · Faltan ${prox.dias} días para ${prox.texto}` : ''}`);
   },
+  alEncargoMedida(id, color, precio) {
+    const info = infoItem(id);
+    if (estado.monedas < precio) {
+      sonido.error();
+      ui.aviso('No os llega el dinero', true);
+      return false;
+    }
+    if (pedidosLlenos()) return false;
+    estado.monedas -= precio;
+    entregas.pedir([{ id, color, cantidad: 1 }], 86400);
+    avisarLlegada(86400, info.nombre);
+    sonido.comprar();
+    refrescarHud();
+    ui.aviso(`🧵 ¡Encargado! ${info.nombre} a medida llega mañana. Si tenéis prisa, en 📦 Pedidos podéis traerlo ya con 💎`);
+    pareja.recordar('medida', '🧵', `Nuestro primer mueble a medida: ${info.nombre.toLowerCase()}`);
+    guardar();
+    return true;
+  },
   alComprar(info, color, precio, cantidad = 1) {
     return comprarDirecto(info.id, color, precio, cantidad);
   },
@@ -1649,7 +1844,22 @@ const ui = new UI(miniaturas, {
   alInfoLimpieza() {
     const pct = suciedad.limpieza();
     const n = suciedad.lista.length;
-    ui.aviso(n ? `🧹 Limpieza ${pct}% · ${n} cosa${n > 1 ? 's' : ''} por limpiar. ¡Tocadlas!` : '✨ ¡La casa está reluciente!');
+    if (!n) {
+      ui.aviso('✨ ¡La casa está reluciente!');
+      return;
+    }
+    const coste = costeLimpiar();
+    ui.dialogo({
+      titulo: `🧹 Limpieza ${pct}%`,
+      texto: `Hay ${n} cosa${n > 1 ? 's' : ''} por limpiar. Tocadlas para limpiarlas vosotros, o dejadlo todo reluciente al instante con gemas.`,
+      botones: [
+        { texto: 'Lo limpiamos nosotros', tipo: 'secundario' },
+        { texto: `✨ Limpiar ya · 💎 ${coste}`, tipo: 'primario', accion: () => limpiarConGemas() }
+      ]
+    });
+  },
+  alGemas() {
+    abrirGemas();
   },
   alAdoptar(especie) {
     adoptar(especie);
@@ -1773,13 +1983,9 @@ const ui = new UI(miniaturas, {
     ui.aviso(info.tipo === 'material' ? info.pista : `Arrastra ${info.nombre.toLowerCase()} hasta la habitación`);
   },
   alChipReparto() {
-    const enPuerta = entregas.enPuerta();
-    if (enPuerta.length) {
-      for (const p of enPuerta) abrirPaquete(p);
-      return;
-    }
     const s = entregas.segundosProximo();
-    if (s !== null) ui.aviso(`🛸 El próximo paquete llega en ${textoTiempo(s)}`);
+    void s;
+    abrirPedidos();
   },
   alEmpezarArrastre(item, info) {
     arrastre = { item, info };
@@ -1840,7 +2046,7 @@ controles = new Controles(canvas, camaraIso, gestor, sala, mascotas, entregas, {
     if (paredObjs && paredObjs.tocar(r)) return true;
     return mas && !visitando ? mas.cuadros.tocar(r) : false;
   },
-  mundo: r => (visitando ? null : (tocarIcono(r) || mascotas.tocarBicho(r) || vida.tocable(r) || (sorpresas && sorpresas.tocable(r)))),
+  mundo: r => (visitando ? null : (tocarPaloma(r) || tocarIcono(r) || mascotas.tocarBicho(r) || vida.tocable(r) || (sorpresas && sorpresas.tocable(r)))),
   paredSeleccionada: r => !!(paredObjs && paredObjs.esSeleccionado(r)),
   agarrarPared: r => !!(paredObjs && paredObjs.agarrar(r)),
   moverPared: r => paredObjs && paredObjs.arrastrar(r),
@@ -1917,14 +2123,14 @@ controles = new Controles(canvas, camaraIso, gestor, sala, mascotas, entregas, {
     const linea = tiene
       ? `Tenéis ${tiene}. Arrastradlo desde el inventario hasta aquí.`
       : pedido
-        ? 'Ya lo habéis pedido. Lo traerá un dron a la ventana.'
+        ? 'Ya lo habéis pedido. Lo subirá el repartidor en el ascensor.'
         : `Cuesta 🪙 ${mat.precio} en la tienda.`;
     ui.dialogo({
       imagen: miniaturas.item(d.material),
       titulo: d.nombre,
       texto: d.descripcion,
       html: `<div class="necesita${tiene || pedido ? ' tienes-ya' : ''}">
-        <div><b>${tiene ? '✅' : pedido ? '🛸' : '🛠️'} Necesitas: ${mat.nombre}</b>
+        <div><b>${tiene ? '✅' : pedido ? '📦' : '🛠️'} Necesitas: ${mat.nombre}</b>
         <small>${linea}</small></div></div>`,
       botones: tiene || pedido
         ? [{ texto: '¡Entendido!', tipo: 'primario' }]
@@ -1973,7 +2179,7 @@ function tocarSuciedad(d) {
     imagen: miniaturas.item(info.producto),
     titulo: info.nombre,
     texto: d.tipo === 'caca' ? info.descripcion + ' 💩' : info.descripcion,
-    html: `<div class="necesita${tiene || pedido ? ' tienes-ya' : ''}"><div><b>${tiene ? '✅' : pedido ? '🛸' : '🧽'} A mano: ${prod.nombre}</b>
+    html: `<div class="necesita${tiene || pedido ? ' tienes-ya' : ''}"><div><b>${tiene ? '✅' : pedido ? '📦' : '🧽'} A mano: ${prod.nombre}</b>
       <small>${tiene ? 'Limpiad a mano con un minijuego, o arrastradlo encima.' : pedido ? 'Ya está pedido, llegará a la ventana.' : `Cuesta 🪙 ${prod.precio}.`}</small></div></div>
       <div class="solucion">💡 ${soluciones[d.tipo]}</div>`,
     botones,
@@ -1986,7 +2192,7 @@ function contexto() {
   return {
     arreglado: id => est.arreglos.includes(id),
     tieneMueble: id => gestor.muebles.some(m => m.userData.def.id === id),
-    paredesPintadas: () => est.paredes.filter(p => p !== null && p !== undefined).length,
+    paredesPintadas: () => Math.max(est.paredes.filter(p => p !== null && p !== undefined).length, sala.paredesPintadas()),
     numMascotas: () => mascotas.lista.length,
     numMuebles: () => idsEnCasa().filter(id => id !== 'colchon' && id !== 'caja').length,
     limpieza: () => suciedad.limpieza(),
@@ -2040,7 +2246,7 @@ function acogedor() {
   return calcularAcogedor({
     muebles: gestor.muebles,
     limpieza: suciedad.limpieza(),
-    paredesPintadas: sala.estado().paredes.filter(p => p !== null && p !== undefined).length,
+    paredesPintadas: sala.paredesPintadas(),
     fotos: mas ? mas.cuadros.enEstaHab().length : 0,
     mascotas: mascotas.lista.length,
     noche: ambiente.esNoche(),
@@ -2095,6 +2301,7 @@ function cambiarHabitacion(i) {
   const pDespues = plantaDe(i);
   if (pAntes !== pDespues) {
     animarPlanta = true;
+    camaraIso.desfaseY = (pAntes - pDespues) * 3;
     efectoAscensor(pDespues > pAntes ? '▲' : '▼', `${nombrePlanta(pDespues)} · ${habsCasa()[i] || ''}`);
   }
   estado.habActual = i;
@@ -2112,12 +2319,14 @@ function cambiarHabitacion(i) {
     sala.pintarParedes(h.paredes, CASAS[nivelCasa()].pared);
   }
   aplicarEstiloCasa();
+  mascotas.ponerPlanta(i);
   for (const m of mascotas.lista) {
     const c = mascotas.celdaLibreAlAzar(mascotas.bloqueadas());
     if (c) m.grupo.position.copy(mascotas.posCelda(c));
     m.ruta = [];
     m.estado = 'quieto';
   }
+  if (viajes) viajes.alCambiarPlanta();
   sonido.pop();
   ui.aviso(i === INV ? nombreHab(INV) : `${CASAS[nivelCasa()].icono} ${habsCasa()[i]}`);
   refrescarHud();
@@ -2200,33 +2409,183 @@ function confirmarPlanta(n, nombre, precio) {
   setTimeout(pintarFlechas, 1600);
 }
 
-function ampliarPlanta(i) {
+const AREA_NIVEL = [[16, 1], [20, 2], [25, 4], [36, 7], [49, 11], [64, 16], [81, 22]];
+function nivelArea(area) {
+  for (const [a, n] of AREA_NIVEL) if (area <= a) return n;
+  return 99;
+}
+
+function maxLado(i) {
+  return i === 0 ? 9 : 8;
+}
+
+function precioAmpliacion(i, a, f, na, nf) {
+  const extra = na * nf - a * f;
+  const base = i === 0 ? 300 : 260;
+  return Math.max(500, Math.round((base + 12 * Math.max(0, na * nf - 16)) * extra * multOferta('ampliar') / 50) * 50);
+}
+
+function ponerTamHab(i, a, f) {
+  if (i === 0) {
+    estado.tamSalon = [a, f];
+    let k = 0;
+    TAM_SALON.forEach(([x, y], j) => { if (x * y <= a * f) k = j; });
+    estado.salonFilas = Math.max(estado.salonFilas || 0, k);
+    return;
+  }
   const nombre = habsCasa()[i];
-  if (!nombre || i === 0) return;
-  if (!estado.tamPlantas) estado.tamPlantas = {};
-  const paso = estado.tamPlantas[nombre] ?? 1;
-  if (paso >= TAM_PLANTA.length - 1) return;
-  const precio = precioAmpliar(paso);
-  const [a, f] = TAM_PLANTA[paso + 1];
+  if (!estado.tamPlantasDim) estado.tamPlantasDim = {};
+  estado.tamPlantasDim[nombre] = [a, f];
+}
+
+let modoAmpliar = null;
+const LADOS_AMPLIAR = {
+  izq: { eje: 0, celdas: [1, 0], pared: [0.5, 0], flecha: '◀' },
+  der: { eje: 0, celdas: [-1, 0], pared: [-0.5, 0], flecha: '▶' },
+  fondo: { eje: 1, celdas: [0, 1], pared: [0, 0.5], flecha: '▲' },
+  frente: { eje: 1, celdas: [0, -1], pared: [0, -0.5], flecha: '▼' }
+};
+
+function puedeAmpliarAqui() {
+  const i = estado.habActual || 0;
+  const nombre = habsCasa()[i];
+  return !visitando && i !== INV && !!nombre && !EXTERIORES[nombre] && nombre !== 'Azotea' && (i === 0 || tienePlanta(i));
+}
+
+function ampliarPlanta() {
+  abrirAmpliar();
+}
+
+function abrirAmpliar() {
+  if (!puedeAmpliarAqui()) {
+    ui.aviso('Aquí no se puede ampliar', true);
+    return;
+  }
+  ui.cerrarHojas();
+  cerrarAmpliar();
+  const capa = document.createElement('div');
+  capa.id = 'modo-ampliar';
+  capa.innerHTML = `<div class="amp-cab"><b></b><small>Tocad una flecha para ampliar hacia ese lado</small><button class="primario amp-hecho">Hecho</button></div>${Object.entries(LADOS_AMPLIAR).map(([k, l]) => `<button class="amp-flecha" data-lado="${k}"><b>${l.flecha}</b><small></small></button>`).join('')}`;
+  document.body.appendChild(capa);
+  modoAmpliar = { capa, i: estado.habActual || 0 };
+  camaraIso.reiniciar();
+  capa.querySelector('.amp-hecho').addEventListener('click', () => { sonido.tocar(); cerrarAmpliar(); });
+  capa.querySelectorAll('.amp-flecha').forEach(b => b.addEventListener('click', () => pedirAmpliar(b.dataset.lado)));
+  pintarAmpliar();
+}
+
+function cerrarAmpliar() {
+  if (modoAmpliar && modoAmpliar.capa) modoAmpliar.capa.remove();
+  modoAmpliar = null;
+}
+
+function datosLado(lado) {
+  const i = modoAmpliar.i;
+  const [a, f] = tamHab(i);
+  const l = LADOS_AMPLIAR[lado];
+  const na = l.eje === 0 ? a + 1 : a;
+  const nf = l.eje === 1 ? f + 1 : f;
+  const patio = i === 0 && patioActual();
+  let bloqueo = null;
+  if ((l.eje === 0 ? na : nf) > maxLado(i)) bloqueo = 'Máximo';
+  else if (lado === 'der' && patio) bloqueo = 'Jardín';
+  else if (i === 0 && nivelXp() < nivelArea(na * nf)) bloqueo = `🔒 Nivel ${nivelArea(na * nf)}`;
+  return { i, a, f, na, nf, bloqueo, precio: precioAmpliacion(i, a, f, na, nf) };
+}
+
+function pintarAmpliar() {
+  if (!modoAmpliar) return;
+  const { capa, i } = modoAmpliar;
+  const [a, f] = tamHab(i);
+  capa.querySelector('.amp-cab b').textContent = `📐 Ampliar ${nombreHab(i)} · ${a}×${f} m`;
+  for (const b of capa.querySelectorAll('.amp-flecha')) {
+    const d = datosLado(b.dataset.lado);
+    b.classList.toggle('bloqueada', !!d.bloqueo);
+    b.querySelector('small').textContent = d.bloqueo || `+1 m · 🪙 ${d.precio}`;
+  }
+}
+
+function moverAmpliar() {
+  if (!modoAmpliar) return;
+  if ((estado.habActual || 0) !== modoAmpliar.i || visitando || enMenu()) { cerrarAmpliar(); return; }
+  const W = sala.ancho() / 2;
+  const D = sala.fondo() / 2;
+  const pts = { izq: [-W - 0.55, 0], der: [W + 0.55, 0], fondo: [0, -D - 0.55], frente: [0, D + 0.55] };
+  for (const b of modoAmpliar.capa.querySelectorAll('.amp-flecha')) {
+    const [x, z] = pts[b.dataset.lado];
+    const p = pantalla(new THREE.Vector3(x, 0.4, z));
+    b.style.left = `${p.x}px`;
+    b.style.top = `${p.y}px`;
+  }
+}
+
+function pedirAmpliar(lado) {
+  if (!modoAmpliar) return;
+  sonido.tocar();
+  const d = datosLado(lado);
+  if (d.bloqueo) {
+    sonido.error();
+    ui.aviso(d.bloqueo === 'Máximo' ? `No se puede ampliar más hacia ese lado (máximo ${maxLado(d.i)} m)` : d.bloqueo === 'Jardín' ? 'Por ese lado está el jardín' : `Para ampliar más hace falta el nivel ${nivelArea(d.na * d.nf)}`, true);
+    return;
+  }
   ui.dialogo({
-    titulo: `📐 Ampliar ${nombre}`,
-    texto: `Pasará a medir ${a}×${f}. Cuesta 🪙 ${precio}.`,
+    prisa: true,
+    titulo: `📐 Ampliar ${nombreHab(d.i)}`,
+    texto: `Pasará de ${d.a}×${d.f} a ${d.na}×${d.nf} m, ganando sitio por ${({ izq: 'la izquierda', der: 'la derecha', fondo: 'el fondo', frente: 'delante' })[lado]}. Cuesta 🪙 ${d.precio}.`,
     botones: [
-      { texto: `Ampliar · 🪙 ${precio}`, tipo: 'primario', accion: () => {
-        if (estado.monedas < precio) { sonido.error(); ui.aviso(`Os faltan 🪙 ${precio - estado.monedas}`, true); return; }
-        estado.monedas -= precio;
-        pista('📐', `Ampliar ${nombre}`);
-        estado.tamPlantas[nombre] = paso + 1;
-        registrar('obra');
-        if ((estado.habActual || 0) === i) aplicarTam();
-        sonido.premio();
-        ui.aviso(`📐 ¡${nombre} ahora mide ${a}×${f}!`);
-        refrescarHud();
-        guardar();
-      } },
-      { texto: 'Ahora no', tipo: 'secundario' }
+      { texto: 'Ahora no', tipo: 'secundario' },
+      { texto: `📐 Ampliar · 🪙 ${d.precio}`, tipo: 'primario', accion: () => hacerAmpliar(lado) }
     ]
   });
+}
+
+function hacerAmpliar(lado) {
+  if (!modoAmpliar) return;
+  const d = datosLado(lado);
+  if (d.bloqueo) return;
+  if (estado.monedas < d.precio) {
+    sonido.error();
+    ui.aviso(`Os faltan 🪙 ${d.precio - estado.monedas}`, true);
+    return;
+  }
+  const l = LADOS_AMPLIAR[lado];
+  estado.monedas -= d.precio;
+  pista('📐', `Ampliar ${nombreHab(d.i)}`);
+  ponerTamHab(d.i, d.na, d.nf);
+  aplicarTam();
+  const [cx, cz] = l.celdas;
+  for (const m of gestor.muebles) {
+    const u = m.userData;
+    gestor.colocar(m, u.x0 + cx, u.z0 + cz, u.rot, u.base);
+  }
+  const [dx, dz] = l.pared;
+  for (const m of mascotas.lista) {
+    m.grupo.position.x += dx;
+    m.grupo.position.z += dz;
+  }
+  const k = `${nivelCasa()}-${estado.habActual || 0}`;
+  const moverPared = o => {
+    if (o.hab !== k) return;
+    if (o.pared === 0) o.x += dx;
+    else if (o.pared === 1) o.x -= dx;
+    else if (o.pared === 2) o.x -= dz;
+    else if (o.pared === 3) o.x += dz;
+  };
+  (estado.paredObjs || []).forEach(moverPared);
+  (estado.cuadros || []).forEach(moverPared);
+  for (const s2 of suciedad.lista) {
+    if (!s2.grupo) continue;
+    s2.grupo.position.x += dx;
+    s2.grupo.position.z += dz;
+  }
+  registrar('obra');
+  sonido.premio();
+  ui.confeti();
+  ui.aviso(`📐 ¡${nombreHab(d.i)} ahora mide ${d.na}×${d.nf} m!`);
+  refrescarHud();
+  guardar();
+  pintarAmpliar();
+  sacarDelAscensor();
 }
 
 function abrirHabitaciones() {
@@ -2262,13 +2621,13 @@ function abrirHabitaciones() {
   ];
   const nombreAct = habs[actual];
   const paso = estado.tamPlantas && nombreAct ? estado.tamPlantas[nombreAct] ?? 1 : 1;
-  const ampliable = actual !== 0 && actual !== INV && nombreAct && !EXTERIORES[nombreAct] && paso < TAM_PLANTA.length - 1;
+  const ampliable = puedeAmpliarAqui();
   const renombrable = actual !== 0 && actual !== INV && nombreAct && nombreAct !== 'Azotea' && (estado.ampliaciones || []).includes(nombreAct) && tienePlanta(actual);
   ui.abrirGen('🛗 Ascensor', `
     <p class="gen-intro">Cada planta del edificio es una habitación. Tocad una para ir, o comprad las que están a la venta.</p>
     <div class="ascensor">${filas.join('')}</div>
     ${extra.length ? `<h4 class="gen-sub">Otros sitios</h4><div class="asc-extras">${extra.join('')}</div>` : ''}
-    ${ampliable ? `<button class="boton secundario asc-ampliar">📐 Ampliar ${nombreAct} · 🪙 ${precioAmpliar(paso)}</button>` : ''}
+    ${ampliable ? `<button class="boton secundario asc-ampliar">📐 Ampliar ${nombreHab(actual)} (${tamHab(actual).join('×')} m)</button>` : ''}
     ${renombrable ? `<button class="boton secundario asc-nombre">✏️ Ponerle nombre a «${nombreAct}»</button>` : ''}`);
   const caja = document.getElementById('gen-cuerpo') || document;
   caja.querySelectorAll('.asc-planta.mia, .asc-extra').forEach(b => b.addEventListener('click', () => {
@@ -2283,7 +2642,7 @@ function abrirHabitaciones() {
     setTimeout(() => comprarPlanta(Number(b.dataset.n)), 200);
   }));
   const amp = caja.querySelector('.asc-ampliar');
-  if (amp) amp.addEventListener('click', () => { sonido.tocar(); ui.cerrarHojas(); setTimeout(() => ampliarPlanta(actual), 200); });
+  if (amp) amp.addEventListener('click', () => { sonido.tocar(); ui.cerrarHojas(); setTimeout(() => abrirAmpliar(), 250); });
   const ren = caja.querySelector('.asc-nombre');
   if (ren) ren.addEventListener('click', () => { sonido.tocar(); ui.cerrarHojas(); setTimeout(() => renombrarPlanta(actual), 200); });
 }
@@ -2363,7 +2722,7 @@ function pintarFlechas() {
 }
 setInterval(() => {
   const caja = document.getElementById('flechas-planta');
-  if (caja) caja.classList.toggle('escondida', UI.ocupado() || !!document.getElementById('modo-foto') || !!document.querySelector('.hoja.abierta, #dialogo.abierto') || (camaraIso && camaraIso.lejos));
+  if (caja) caja.classList.toggle('escondida', UI.ocupado() || !!document.getElementById('modo-foto') || !!document.querySelector('.hoja.abierta, .pantalla.abierta, #dialogo.abierto, #modo-ampliar') || (camaraIso && camaraIso.lejos));
   if (caja && Date.now() > resaltarFlechas) caja.classList.remove('resalta');
 }, 500);
 
@@ -2394,7 +2753,7 @@ function abrirAcogedor() {
   });
 }
 
-const OBRAS_VISIBLES = OBRAS.filter(o => o.filas || o.patioFilas || o.exterior);
+const OBRAS_VISIBLES = OBRAS.filter(o => o.exterior && o.id !== 'terraza');
 
 function plantaLibre() {
   asegurarPlantas();
@@ -2421,10 +2780,10 @@ function abrirObras(atras = null) {
     ${reformada ? '' : '<p class="gen-intro obra-aviso">🔨 Primero terminad de reformar el piso.</p>'}
     <div class="casas-lista">${(() => {
       const libre = plantaLibre();
-      if (libre === null) return '<div class="casa-fila pasada"><span>🏢</span><div><b>Todo el edificio es vuestro</b><small>No quedan plantas a la venta</small></div><em>✅</em></div>';
+      if (libre === null) return `<div class="casa-fila siguiente"><span>📐</span><div><b>Ampliar el salón</b><small>Elegid hacia qué lado crece con las flechas · ahora ${tamHab(0).join('×')} m</small><button class="primario amp-salon">📐 Ampliar</button></div><em></em></div><div class="casa-fila pasada"><span>🏢</span><div><b>Todo el edificio es vuestro</b><small>No quedan plantas a la venta</small></div><em>✅</em></div>`;
       const precio = libre === PLANTA_AZOTEA ? PRECIO_AZOTEA : precioPlanta();
       const pie = !reformada ? '<small class="falta">Terminad antes la reforma</small>' : estado.monedas < precio ? `<small class="falta">Os faltan 🪙 ${precio - estado.monedas}</small>` : `<button class="primario comprar-planta">🔑 Comprar planta · 🪙 ${precio}</button>`;
-      return `<div class="casa-fila siguiente"><span>🏢</span><div><b>${libre === PLANTA_AZOTEA ? 'Comprar la azotea' : 'Comprar una planta'}</b><small>${libre === PLANTA_AZOTEA ? 'Lo más alto del edificio, al aire libre' : 'Una planta vacía del edificio para lo que queráis. Luego le ponéis nombre desde el ascensor'} · 🪙 ${precio}</small>${pie}</div><em></em></div>`;
+      return `<div class="casa-fila siguiente"><span>📐</span><div><b>Ampliar el salón</b><small>Elegid hacia qué lado crece con las flechas · ahora ${tamHab(0).join('×')} m</small><button class="primario amp-salon">📐 Ampliar</button></div><em></em></div><div class="casa-fila siguiente"><span>🏢</span><div><b>${libre === PLANTA_AZOTEA ? 'Comprar la azotea' : 'Comprar una planta'}</b><small>${libre === PLANTA_AZOTEA ? 'Lo más alto del edificio, al aire libre' : 'Una planta vacía del edificio para lo que queráis. Luego le ponéis nombre desde el ascensor'} · 🪙 ${precio}</small>${pie}</div><em></em></div>`;
     })()}${OBRAS_VISIBLES.map(o => {
       const hecha = obraHecha(o);
       const bloqueada = n < o.nivel;
@@ -2438,6 +2797,13 @@ function abrirObras(atras = null) {
       else pie = `<button class="primario obra" data-id="${o.id}">🏗️ Hacer obra · 🪙 ${o.precio}</button>`;
       return `<div class="casa-fila ${hecha ? 'pasada' : bloqueada ? 'bloqueada' : 'siguiente'}"><span>${o.icono}</span><div><b>${o.nombre}</b><small>${o.texto} · 🪙 ${o.precio}</small>${pie}</div><em>${hecha ? '✅' : bloqueada ? `🔒 ${o.nivel}` : ''}</em></div>`;
     }).join('')}</div>`, atras);
+  const ampS = cuerpo.querySelector('.amp-salon');
+  if (ampS) ampS.addEventListener('click', () => {
+    sonido.tocar();
+    ui.cerrarHojas();
+    if ((estado.habActual || 0) !== 0) cambiarHabitacion(0);
+    setTimeout(() => abrirAmpliar(), 700);
+  });
   const bp = cuerpo.querySelector('.comprar-planta');
   if (bp) bp.addEventListener('click', () => { const libre = plantaLibre(); if (libre !== null) comprarPlanta(libre); });
   cuerpo.querySelectorAll('.obra').forEach(b => b.addEventListener('click', () => {
@@ -2614,8 +2980,9 @@ function revisarProgreso() {
     estado.monedas += extraM;
     if (l.premio && l.premio.tickets) estado.tickets = (estado.tickets || 0) + l.premio.tickets;
     if (experiencia) experiencia.ganar(50);
+    estado.gemas = (estado.gemas || 0) + 2;
     sonido.premio();
-    ui.aviso(l.secreto ? `🤫 ¡Logro secreto! ${l.icono} ${l.nombre} (+40 🪙)` : `🏆 Logro: ${l.nombre} (+${extraM} 🪙${l.premio && l.premio.tickets ? ` +${l.premio.tickets} 🎟️` : ''})`);
+    ui.aviso(l.secreto ? `🤫 ¡Logro secreto! ${l.icono} ${l.nombre} (+40 🪙 +2 💎)` : `🏆 Logro: ${l.nombre} (+${extraM} 🪙 +2 💎${l.premio && l.premio.tickets ? ` +${l.premio.tickets} 🎟️` : ''})`);
     refrescarHud();
     guardar();
     return;
@@ -2707,7 +3074,7 @@ function polvoVentana() {
 
 async function limpiarVentana() {
   if (!(await turnoUnico(`ventanal:${estado.habActual || 0}`))) return;
-  const ok = await minijuegos.jugar('ventanal');
+  const ok = await minijuegos.jugar('ventanal', null, `🪙 ${paga(10)} · ⭐ ${xpDe('limpiar')}`);
   if (turnoPerdido(`ventanal:${estado.habActual || 0}`)) return;
   if (!ok) {
     soltarTurno(`ventanal:${estado.habActual || 0}`);
@@ -2716,7 +3083,7 @@ async function limpiarVentana() {
   estado.cristalLimpio = Date.now();
   sala.ponerPolvoVentana(0);
   sonido.arreglo();
-  ui.aviso('🪟 ¡Cristal como nuevo!');
+  ganar(10, null, '🪟', false, 'Cristal limpio');
   registrar('limpiar');
   guardar();
 }
@@ -2826,7 +3193,7 @@ function evitarChoques(dt) {
 }
 
 function dialogoAbierto() {
-  return enMenu() || UI.ocupado() || !!(ui.dialogosPendientes && ui.dialogosPendientes.some(d => !d.cancelado)) || document.body.classList.contains('modo-foto') || document.getElementById('dialogo').classList.contains('abierto') || !document.getElementById('juego').classList.contains('oculto') || !!document.getElementById('foto-editor') || visitando;
+  return enMenu() || UI.ocupado() || !!(ui.dialogosPendientes && ui.dialogosPendientes.some(d => !d.cancelado)) || !!(ui.colaAuto && ui.colaAuto.some(d => !d.cancelado)) || document.body.classList.contains('modo-foto') || document.getElementById('dialogo').classList.contains('abierto') || !document.getElementById('juego').classList.contains('oculto') || !!document.getElementById('foto-editor') || visitando;
 }
 
 function comprobarEvento() {
@@ -2907,14 +3274,15 @@ function datosMisiones() {
     const lista = d.progreso >= info.meta;
     return {
       icono: iconos[d.id] || '⭐', texto: info.texto, progreso: d.progreso, meta: info.meta,
-      premioTexto: textoPremio(info.premio),
+      premioTexto: `${textoPremio(info.premio)} · 💎 1`,
       estado: d.reclamada ? 'hecha' : lista ? 'lista' : 'curso',
       accion: () => {
         d.reclamada = true;
         sonido.premio();
         darPremio(info.premio);
+        estado.gemas = (estado.gemas || 0) + 1;
         experiencia.ganar(20);
-        ui.aviso(`🎉 ${textoPremio(info.premio)}`);
+        ui.aviso(`🎉 ${textoPremio(info.premio)} · +1 💎`);
       }
     };
   });
@@ -3015,7 +3383,7 @@ async function regarConRegadera() {
     return false;
   }
   controles.seleccionar(null);
-  const ok = await minijuegos.jugar('regar', { agua: estado.regadera || 0 });
+  const ok = await minijuegos.jugar('regar', { agua: estado.regadera || 0 }, `🌱 Planta feliz · ⭐ ${xpDe('regar')}`);
   if (typeof minijuegos.aguaRestante === 'number') estado.regadera = Math.max(0, minijuegos.aguaRestante);
   guardar();
   if (!ok && estado.regadera < 0.08) ui.aviso('💧 Se acabó el agua. Llenad la regadera en un grifo', true);
@@ -3024,7 +3392,7 @@ async function regarConRegadera() {
 
 async function llenarRegadera() {
   controles.seleccionar(null);
-  const ok = await minijuegos.jugar('llenar');
+  const ok = await minijuegos.jugar('llenar', null, '💧 Regadera llena');
   if (!ok) return;
   estado.regadera = 1;
   sonido.arreglo();
@@ -3136,7 +3504,8 @@ function abrirJuegos() {
     ui.cerrarHojas();
     let imagen = null;
     if (j.id === 'puzzle') imagen = mas.fotos.length && Math.random() < 0.7 ? mas.fotos[Math.floor(Math.random() * mas.fotos.length)].data : mas.capturar(600).toDataURL('image/jpeg', 0.85);
-    const puntos = await juegos.jugar(j.id, { imagen });
+    const ya = partidasHoy()[j.id] || 0;
+    const puntos = await juegos.jugar(j.id, { imagen, premio: `hasta 🪙 ${Math.round(j.premio * (ya < PARTIDAS_PREMIADAS ? 1 : 0.3))} · ⭐ ${xpDe('minijuego')}` });
     if (puntos === null || puntos === undefined) return;
     const veces = partidasHoy();
     veces[j.id] = (veces[j.id] || 0) + 1;
@@ -3545,10 +3914,12 @@ window.extrasMenu = () => {
     { id: 'casas', icono: '🏗️', texto: 'Obras', sub: subObras(), accion: () => abrirObras(() => mas.abrir()) },
     { id: 'inmobiliaria', icono: '🔑', texto: 'Inmobiliaria', sub: estado.inversion ? `${estado.inversion.calle}${estado.inversion.inquilino ? ' · alquilado' : ''}` : 'Pisos para reformar y vender o alquilar', insignia: inmobiliaria && inmobiliaria.chips().length ? '!' : null, bloqueo: bloqueoSi(nivelXp() >= NIVEL_INMOBILIARIA && contexto().reformaCompleta(), `Llegad al nivel ${NIVEL_INMOBILIARIA}`), accion: () => inmobiliaria.abrir(() => mas.abrir()) },
     { id: 'nivel', icono: '⭐', texto: `Nivel ${nivelXp()}`, sub: 'Experiencia y desbloqueos', accion: () => experiencia.abrir(() => mas.abrir()) },
+    { id: 'acogedor', icono: '🕯️', texto: `Acogedor: ${acogedor().total}`, sub: 'Qué hace la casa más acogedora', accion: () => { ui.cerrarHojas(); setTimeout(() => abrirAcogedor(), 220); } },
+    { id: 'pedidos', icono: '📦', texto: 'Pedidos', sub: entregas.pedidos.length ? `${entregas.pedidos.length}/${MAX_PEDIDOS} · ${entregas.enPuerta().length} en el ascensor` : 'Lo que habéis pedido a la tienda', accion: () => abrirPedidos() },
+    { id: 'gemas', icono: '💎', texto: `Gemas: ${estado.gemas || 0}`, sub: 'Para ir más rápido', accion: () => abrirGemas() },
     { id: 'reformas', icono: '🪵', texto: 'Reformas', sub: 'Suelos, papel pintado, ventanas y luces LED', bloqueo: bloqueoSi(nivel >= 1 || h >= 4, 'Arreglad las grietas y la humedad'), accion: () => casa2.abrirReformas() },
     { id: 'cocina', icono: '🍳', texto: 'Cocina', sub: `${Object.values(estado.despensa || {}).reduce((a, b) => a + b, 0)} ingredientes · ${casa2.totalPlatos()} platos`, bloqueo: bloqueoSi(nivel >= 2 || tieneCocina || habsCasa().includes('Cocina'), 'Comprad un mueble de cocina o haced la obra de la cocina'), accion: () => casa2.abrirCocina(null) },
-    { id: 'amigos', icono: '🏘️', texto: 'Amigos', sub: 'Visitad casas, ranking y fiestas', bloqueo: bloqueoSi(nivel >= 1 || h >= 6, 'Avanzad en la historia (6/10)'), accion: () => social.abrir() },
-    { id: 'taller', icono: '🔨', texto: 'Taller', sub: 'Reciclar, fabricar y encargos a medida', bloqueo: bloqueoSi(nivel >= 1 || h >= 8, 'Avanzad en la historia (8/10)'), accion: () => economia.abrirTaller() }
+    { id: 'amigos', icono: '🏘️', texto: 'Amigos', sub: 'Visitad casas, ranking y fiestas', bloqueo: bloqueoSi(nivel >= 1 || h >= 6, 'Avanzad en la historia (6/10)'), accion: () => social.abrir() }
   ];
 };
 
@@ -3569,6 +3940,18 @@ const vida = new Vida({
   abrirMas: () => mas.abrir(),
   encargos: () => encargos,
   chip: () => pintarChipsVida()
+});
+entregas.ctx = { sala, vida, escena, presente: () => !enMenu() && !visitando && !juegoTapando() };
+function habsDisponibles() {
+  return habsCasa().map((h, i) => i).filter(i => i !== INV && (i === 0 || (tienePlanta(i) && !(EXTERIORES[habsCasa()[i]] && habsCasa()[i] !== 'Azotea'))));
+}
+viajes = new Viajes({
+  mascotas, sala, vida, entregas, ui, sonido, escena,
+  habActual: () => estado.habActual || 0,
+  habsDisponibles,
+  nombreSitio: i => (i === 0 ? 'el salón' : habsCasa()[i] === 'Azotea' ? 'la azotea' : `${nombrePlanta(plantaDe(i))} (${habsCasa()[i]})`),
+  presente: () => !enMenu() && !visitando && !juegoTapando() && !document.hidden && !enPiso(),
+  guardar: () => guardar()
 });
 
 const economia = new Economia({
@@ -3627,7 +4010,7 @@ inmobiliaria = new Inmobiliaria({
     if (Array.isArray(estado.cuadros)) estado.cuadros = estado.cuadros.filter(c => c.hab !== clave);
     if (estado.decor && estado.decor.salas) delete estado.decor.salas[clave];
   },
-  jugar: id => juegos.jugar(id),
+  jugar: id => juegos.jugar(id, { premio: `😊 +15 satisfacción · ⭐ ${xpDe('averia')}` }),
   ganarXp: n => experiencia.ganar(n),
   registrar: e => registrar(e),
   recordar: (icono, texto) => pareja.recordar(null, icono, texto),
@@ -3751,6 +4134,7 @@ casa2 = new Casa2({
   nombreHabitacion: () => nombreHab(estado.habActual || 0),
   aplicarEstilo: () => aplicarEstiloCasa(),
   pedirReforma: (...a) => pedirReforma(...a),
+  pedidosLlenos: () => pedidosLlenos(),
   reformaEnCamino: clave => entregas.pedidos.some(p => p.items.some(it => String(it.id).startsWith(`reforma:${clave}:`))),
   idsEnCasa: () => idsEnCasa(),
   genera: () => soyGenerador(),
@@ -3779,7 +4163,8 @@ mascotas2 = new Mascotas2({
 });
 
 social = new Social({
-  estado, ui, sonido, sync, gestor, mascotas, miniaturas, escena, casa2,
+  estado, ui, sonido, sync, gestor, mascotas, miniaturas, escena, casa2, sala,
+  noFiestaAqui: () => (visitando ? 'Estáis de visita: la fiesta se hace en vuestra casa' : enPiso() ? 'Las fiestas se hacen en vuestro piso, no en el de inversión' : (estado.habActual || 0) === INV ? 'Las fiestas se hacen en vuestro piso' : sala.esExterior() ? 'Montadla dentro de casa' : null),
   pantalla: v => pantalla(v),
   acogedor: () => acogedor().total,
   habitacionesDe: datos => habsCasa(datos.estado),
@@ -4021,7 +4406,7 @@ function pintarChipsVida() {
   const urgentes = chips.filter(c => URGENTES.includes(c.id));
   mensajesTelefono = chips.filter(c => !URGENTES.includes(c.id) && c.id !== 'animo');
   const nuevas = noticiasNuevas();
-  if (nuevas.length) mensajesTelefono.unshift({ id: 'noticias', titulo: `📰 Noticias${nuevas.length > 1 ? ` (${nuevas.length} nuevas)` : ''}`, texto: `${nuevas[0].icono} ${nuevas[0].titulo === '¿Sabíais que…?' || nuevas[0].titulo === 'Noticias del barrio' ? nuevas[0].texto : nuevas[0].titulo}`, accion: () => abrirNoticias() });
+  if (nuevas.length && !paloma.activa() && false) mensajesTelefono.unshift({ id: 'noticias', titulo: `📰 Noticias${nuevas.length > 1 ? ` (${nuevas.length} nuevas)` : ''}`, texto: `${nuevas[0].icono} ${nuevas[0].titulo === '¿Sabíais que…?' || nuevas[0].titulo === 'Noticias del barrio' ? nuevas[0].texto : nuevas[0].titulo}`, accion: () => abrirNoticias() });
   const vistos = vistosTelefono();
   telefono.marcar(mensajesTelefono.some(c => !vistos.includes(firmaMensaje(c))));
   if (telefonoAbierto) pintarTelefono();
@@ -4078,7 +4463,7 @@ function abrirTelefono() {
     titulo: '☎️ Teléfono',
     html: '<div class="tel-lista"></div>',
     botones: [
-      { texto: '📰 Noticias', tipo: 'secundario', accion: () => { telefonoAbierto = null; setTimeout(() => abrirNoticias(), 250); } },
+      { texto: '📰 Periódico de hoy', tipo: 'secundario', accion: () => { telefonoAbierto = null; setTimeout(() => abrirNoticias(), 250); } },
       { texto: '📬 Cartas anteriores', tipo: 'secundario', accion: () => { telefonoAbierto = null; setTimeout(() => vida.abrirCorreo(), 250); } },
       { texto: 'Colgar', tipo: 'secundario', accion: () => { telefonoAbierto = null; } }
     ]
@@ -4134,7 +4519,39 @@ function noticiasNuevas() {
     vistas = Date.now() - 6 * 3600000;
     try { localStorage.setItem('hogar-noticias-vistas', String(vistas)); } catch {}
   }
-  return listaNoticias().filter(n => n.t > vistas);
+  return listaNoticias(Date.now(), 1).filter(n => n.t > vistas);
+}
+
+const paloma = new Paloma(escena);
+function ventanaPaloma() {
+  if (visitando || enMenu() || sala.esExterior() || sala.ventanaRota()) return null;
+  const v = sala.ventana;
+  if (!v || !v.parent || !v.parent.visible) return null;
+  return v;
+}
+
+function tocarPaloma(r) {
+  if (!paloma.tocar(r)) return null;
+  return () => {
+    sonido.pop();
+    paloma.irse();
+    setTimeout(() => abrirNoticias(), 350);
+  };
+}
+
+let tPaloma = 8;
+function revisarPaloma(dt) {
+  const v = ventanaPaloma();
+  paloma.actualizar(dt, !!v && sala.paredes[0].visible);
+  tPaloma -= dt;
+  if (tPaloma > 0) return;
+  tPaloma = 5;
+  if (paloma.activa() || !v || dialogoAbierto() || ui.hojaAbierta || (guia && guia.activa())) return;
+  if (!noticiasNuevas().length) return;
+  if (paloma.llegar(v)) {
+    sonido.tono && [0, 0.18].forEach(t => sonido.tono(660, t, 0.12, { tipo: 'sine', volumen: 0.03 }));
+    setTimeout(() => ui.avisoSuave('🕊️ Una paloma os ha traído el periódico de hoy a la ventana. ¡Tocadla!'), 2800);
+  }
 }
 
 function irNoticia(ir) {
@@ -4146,8 +4563,9 @@ function irNoticia(ir) {
 
 function abrirNoticias() {
   sonido.tocar();
+  if (paloma.posado()) paloma.irse();
   const vistas = noticiasVistas();
-  const lista = listaNoticias(Date.now(), 4);
+  const lista = listaNoticias(Date.now(), 1);
   try { localStorage.setItem('hogar-noticias-vistas', String(Date.now())); } catch {}
   const dia = t => {
     const d = new Date(t);
@@ -4166,7 +4584,7 @@ function abrirNoticias() {
     const hoyOferta = n.tipo === 'oferta' && cab === 'Hoy';
     return `${sep}<div class="noticia not-${n.tipo}${n.t > vistas ? ' not-nueva' : ''}"><span class="not-ico">${n.icono}</span><div><small>${n.tipo === 'oferta' ? (hoyOferta ? '🏷️ Oferta de hoy' : '🏷️ Oferta (ya pasó)') : n.titulo} · ${hora}</small><p>${n.tipo === 'oferta' ? `<b>${(t => t.charAt(0).toUpperCase() + t.slice(1))(n.titulo.replace(/^Oferta de hoy: /, ''))}</b><br>` : ''}${n.texto}</p>${n.ir && (n.tipo !== 'oferta' || hoyOferta) ? `<button class="boton secundario not-ir" data-k="${k}">${n.boton || 'Ver'}</button>` : ''}</div></div>`;
   }).join('');
-  const cuerpo = ui.abrirGen('📰 Noticias', `<div class="noticias">${html || '<p class="vacio">Todavía no hay noticias.</p>'}</div>`, () => { ui.cerrarHojas(); setTimeout(() => abrirTelefono(), 200); });
+  const cuerpo = ui.abrirGen('📰 El periódico de hoy', `<div class="noticias">${html || '<p class="vacio">Hoy todavía no ha salido nada. La paloma trae el periódico cuando hay noticias.</p>'}</div>`);
   cuerpo.querySelectorAll('.not-ir').forEach(b => b.addEventListener('click', () => {
     const n = lista[Number(b.dataset.k)];
     sonido.tocar();
@@ -4186,7 +4604,7 @@ setInterval(() => {
   if (!ultimaNoticiaAvisada) { ultimaNoticiaAvisada = n.t; pintarChipsVida(); return; }
   ultimaNoticiaAvisada = n.t;
   pintarChipsVida();
-  if (!dialogoAbierto()) ui.avisoSuave(`☎️ ${n.tipo === 'oferta' ? n.titulo : n.tipo === 'truco' ? '¿Sabíais que…? Mirad el teléfono' : 'Noticias del barrio en el teléfono'}`);
+
 }, 30000);
 
 function programarRecordatorios() {
@@ -4235,7 +4653,7 @@ function programarRecordatorios() {
   const racha = new Date(ahora + 86400000);
   racha.setHours(20, 45, 0, 0);
   const rp = estado.rachaPareja && estado.rachaPareja.n > 1 ? estado.rachaPareja.n : 0;
-  P(`r-racha-${sync.yo}`, racha.getTime(), rp ? `🔥 ¡No perdáis la racha de ${rp} días!` : '🏡 Vuestra casa os echa de menos', rp ? 'Entrad hoy los dos para que siga subiendo. Hay premio esperando.' : 'Pasad a ver cómo está todo: hay zarpazo gratis y noticias en el teléfono.', 'racha', sync.yo);
+  P(`r-racha-${sync.yo}`, racha.getTime(), rp ? `🔥 ¡No perdáis la racha de ${rp} días!` : '🏡 Vuestra casa os echa de menos', rp ? 'Entrad hoy los dos para que siga subiendo. Hay premio esperando.' : 'Pasad a ver cómo está todo: hay zarpazo gratis y la paloma con el periódico.', 'racha', sync.yo);
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -4248,7 +4666,7 @@ function ordenarHud() {
   const enReforma = nivelCasa() === 0 && prog.hechos < prog.total;
   document.querySelector('#hud .pastilla.casa').classList.toggle('oculto', !enReforma);
   document.getElementById('pill-nivel').classList.toggle('oculto', enReforma);
-  document.getElementById('pill-acogedor').classList.toggle('oculto', enReforma);
+  document.getElementById('pill-acogedor').classList.add('oculto');
   document.getElementById('pill-limpieza').classList.toggle('oculto', suciedad.limpieza() >= 100);
 }
 
@@ -4403,6 +4821,37 @@ if (nuevoDia) {
   estado.rachaMax = Math.max(estado.rachaMax || 0, estado.racha.n);
 }
 
+function quitarTerraza() {
+  if (estado.patio !== 'terraza') return;
+  const a = tamHab(0)[0];
+  let n = 0;
+  if ((estado.habActual || 0) === 0 && !enPiso()) {
+    for (const m of [...gestor.muebles]) {
+      const u = m.userData;
+      const [w] = gestor.medidas(u.def, u.rot);
+      if (u.x0 + w <= a) continue;
+      inventario.anadir(u.def.id, u.color ?? null);
+      gestor.quitar(m);
+      n++;
+    }
+  } else if (estado.habs && estado.habs[0] && Array.isArray(estado.habs[0].muebles)) {
+    estado.habs[0].muebles = estado.habs[0].muebles.filter(m => {
+      const def = gestor.def(m.id);
+      const w = def ? (m.rot % 2 === 0 ? def.ancho : def.fondo) : 1;
+      if (m.x0 + w <= a) return true;
+      inventario.anadir(m.id, m.color ?? null);
+      n++;
+      return false;
+    });
+  }
+  delete estado.patio;
+  delete estado.patioFilas;
+  aplicarTam();
+  guardar();
+  if (n) setTimeout(() => ui.aviso(`🌇 La terraza ya no existe: lo que había en ella (${n}) está en el inventario`), 4000);
+}
+quitarTerraza();
+
 aplicarTemporada();
 pintarClima();
 if (enPiso() && estado.inversion) sala.pintarParedes(estado.inversion.hab.paredes, null);
@@ -4438,7 +4887,7 @@ function pendientesCasa() {
   const sed = gestor.muebles.filter(m => m.userData.datos && m.userData.datos.sed).length;
   if (sed) l.push(`💧 ${sed} planta${sed > 1 ? 's' : ''} con sed`);
   const paquetes = entregas.enPuerta().filter(p => p.paquete).length;
-  if (paquetes) l.push(`🛸 ${paquetes} paquete${paquetes > 1 ? 's' : ''} en la ventana`);
+  if (paquetes) l.push(`📦 ${paquetes} paquete${paquetes > 1 ? 's' : ''} en el ascensor`);
   if (inmobiliaria) for (const c of inmobiliaria.chips().slice(0, 2)) l.push(c.texto);
   const enc = encargos ? encargos.datos().activos.length : 0;
   if (enc) l.push(`📞 ${enc} ${enc === 1 ? 'encargo pendiente' : 'encargos pendientes'}`);
@@ -4482,9 +4931,10 @@ setTimeout(function alEntrar() {
     guardar();
     revisarRachaPareja();
     ui.dialogo({
+      prisa: true,
       imagen: miniaturas.personaje('lola'), personaje: true,
       titulo: '¡Bienvenidos a casa!',
-      texto: 'Soy Pilar, la de la tienda. Este piso está hecho un desastre… Tocad lo que esté roto y os diré qué hace falta. Lo que pidáis os lo traerá un dron a la ventana. ¡Os regalo un ticket para el zarpazo del gato!',
+      texto: 'Soy Pilar, la de la tienda. Este piso está hecho un desastre… Tocad lo que esté roto y os diré qué hace falta. Lo que pidáis os lo subirá el repartidor en el ascensor. ¡Os regalo un ticket para el zarpazo del gato!',
       botones: [{ texto: '¡Vamos allá!', tipo: 'primario' }]
     });
     return;
@@ -4516,6 +4966,8 @@ setTimeout(function alEntrar() {
         const partes = [];
         if (premio.monedas) partes.push(`+${premio.monedas} 🪙`);
         if (premio.tickets) partes.push(`+${premio.tickets} 🎟️`);
+        estado.gemas = (estado.gemas || 0) + 2;
+        partes.push('+2 💎');
         partes.push(...premio.cosas);
         sonido.premio();
         refrescarHud();
@@ -4597,7 +5049,7 @@ function colocarMenu(dt) {
   ui.posicionarMenu(s.x, s.y);
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.__h = { hacerObra, ambienteObj: ambiente, inventario, minijuegos, encargos, THREE, sala, paredObjs, interacciones, controles, guia, telefono, entregas, trabajos, estado, gestor, mascotas, casa2, mascotas2, social, sorpresas, controles, sala, opcionesMueble, opcionesMascota, sync, lofi, mas, ui, aplicarEstiloCasa, acogedor, pintarChipsVida, experiencia, suciedad, vida, inmobiliaria: () => inmobiliaria, registrar, abrirObras, refrescarHud, inicio, camaraIso, duo, album, usos, renderer, escena, guardar, sueno, juegos, edificio, aplicarRemoto, instantanea, arcade };
+if (new URLSearchParams(location.search).has('debug')) window.__h = { viajes: () => viajes, cambiarHabitacion: i => cambiarHabitacion(i), habsCasa: () => habsCasa(), paloma: () => paloma, abrirObras: () => abrirObras(), abrirPedidos, hacerObra, ambienteObj: ambiente, inventario, minijuegos, encargos, THREE, sala, paredObjs, interacciones, controles, guia, telefono, entregas, trabajos, estado, gestor, mascotas, casa2, mascotas2, social, sorpresas, controles, sala, opcionesMueble, opcionesMascota, sync, lofi, mas, ui, aplicarEstiloCasa, acogedor, pintarChipsVida, experiencia, suciedad, vida, inmobiliaria: () => inmobiliaria, registrar, abrirObras, refrescarHud, inicio, camaraIso, duo, album, usos, renderer, escena, guardar, sueno, juegos, edificio, aplicarRemoto, instantanea, arcade };
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(reloj.getDelta(), 0.1);
@@ -4632,6 +5084,7 @@ renderer.setAnimationLoop(() => {
     medirMargenes();
   }
   actualizarFlecha(dt);
+  moverAmpliar();
   if (!camaraIso.lejos && (edificio.torreVisible || edificio.verTodas)) salirVistaEdificio();
   vecinosReaccionan(dt);
   tPolvo -= dt;
@@ -4639,14 +5092,16 @@ renderer.setAnimationLoop(() => {
     tPolvo = 3;
     sala.ponerPolvoVentana(polvoVentana());
   }
-  entregas.ponerCapa(sala.paredes[0].visible && !sala.esExterior() && !sala.ventanaRota() ? 2 : 0);
   entregas.actualizar(dt);
+  revisarPaloma(dt);
+  if (viajes && !visitando) viajes.actualizar(dt);
   suciedad.visibilidadParedes(sala.visibles());
   suciedad.actualizar(dt, hayTrampa());
   evitarChoques(dt);
   tMisiones += dt;
   if (tMisiones > 1) {
     tMisiones = 0;
+    sacarDelAscensor();
     comprobarEvento();
     pintarClima();
     pareja.revisar();
@@ -4678,9 +5133,12 @@ renderer.setAnimationLoop(() => {
     tChip = 0;
     const n = entregas.enPuerta().length;
     const s = entregas.segundosProximo();
-    if (s !== null) ui.chipReparto(`🛸 ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, false);
+    if (s === 0 && entregas.visitaEnCabina()) ui.chipReparto(`📦 ${n ? `${n} · ` : ''}🛗 ocupado`, false);
+    else if (s !== null) ui.chipReparto(`📦 ${n ? `${n} · ` : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, false);
+    else if (n) ui.chipReparto(`📦 ${n} en el ascensor`, true);
     else ui.chipReparto(null);
   }
+  aplicarLuzMaqueta(ambiente);
   estabilizarLuces();
   edificio.actualizar(dt, camaraIso, sala.visibles());
   edificio.renderizar(renderer, escena, camaraIso.camara, [sala.hemi, sala.sol]);

@@ -57,6 +57,9 @@ export function ofertaDelDia() {
 }
 
 export class UI {
+  static CALMA_ENTRADA = 20000;
+  static ESPACIO_DIALOGOS = 30000;
+
   constructor(miniaturas, eventos) {
     const $ = id => document.getElementById(id);
     this.$ = $;
@@ -76,6 +79,7 @@ export class UI {
     this.elParticulas = $('capa-particulas');
     this.elDialogo = $('dialogo');
     this.categoria = 'mostrador';
+    this.iniciarCalma();
     this.monedasActual = 0;
     this.ticketsActual = 0;
     this.inventario = null;
@@ -87,6 +91,7 @@ export class UI {
     this.anguloRuleta = 0;
 
     this.escena3d = new EscenaTienda($('tienda-escena'));
+    this.escena3d.bocadillo = document.querySelector('#tienda .tienda-bocadillo');
     this.sel = null;
     const pestanas = document.querySelector('#tienda .pestanas-v');
     for (const c of CATEGORIAS) {
@@ -129,6 +134,7 @@ export class UI {
     $('btn-inventario').addEventListener('click', () => this.alternarInventario());
     $('cerrar-inv').addEventListener('click', () => this.cerrarInventario());
     $('chip-reparto').addEventListener('click', () => this.ev.alChipReparto());
+    $('pill-gemas').addEventListener('click', () => this.ev.alGemas && this.ev.alGemas());
     $('btn-misiones').addEventListener('click', () => this.abrirMisiones());
     $('pill-evento').addEventListener('click', () => this.abrirMisiones());
     $('pill-limpieza').addEventListener('click', () => this.ev.alInfoLimpieza());
@@ -204,6 +210,7 @@ export class UI {
     const cuerpo = this.$('gen-cuerpo');
     cuerpo.innerHTML = html;
     cuerpo.scrollTop = 0;
+    cuerpo.dataset.vista = '';
     this.genAtras = atras;
     this.$('gen-atras').classList.toggle('oculto', !atras);
     if (this.hojaAbierta !== 'hoja-gen') this.abrirHoja('hoja-gen');
@@ -230,7 +237,7 @@ export class UI {
   entradasTienda() {
     const entradas = [];
     if (this.categoria === 'mostrador') {
-      const reserva = this.ev.alReserva ? this.ev.alReserva() : null;
+      const reserva = null;
       const m = mostradorActual({ puede: this.puedeItem || (d => !d.nivel), imprescindibles: this.ev.alImprescindibles ? this.ev.alImprescindibles() : [], reserva, hueco: this.ev.alHueco ? this.ev.alHueco() : null });
       this.mostradorInfo = m;
       m.items.forEach((x, slot) => {
@@ -270,7 +277,7 @@ export class UI {
       }
       if (d.enTienda === false) continue;
       if (this.categoria === 'reparar' && d.categoria !== 'reparar') continue;
-      if (this.categoria === 'basicos' && !(MATERIALES.includes(d) && (d.categoria === 'limpieza' || d.categoria === 'mascotas'))) continue;
+      if (this.categoria === 'basicos' && !(d.id === 'robot' || (MATERIALES.includes(d) && (d.categoria === 'limpieza' || d.categoria === 'mascotas')))) continue;
       entradas.push({ info: infoItem(d.id), precio: d.precio, oferta: false });
     }
     return entradas;
@@ -328,6 +335,7 @@ export class UI {
     if (!misma) {
       this.sel = {
         ...entrada,
+        medida: null,
         color: info.colores ? 0 : null,
         encendido: info.encendible ? true : false,
         cantidad: 1
@@ -379,14 +387,36 @@ export class UI {
     if (info.colores) {
       const fila = document.createElement('div');
       fila.className = 'opcion';
-      fila.innerHTML = `<span>Color</span><div class="muestras">${info.colores.paleta.map((p, i) => `<button data-i="${i}" style="background:${hex(p[0])}" class="${i === this.sel.color ? 'activa' : ''}"></button>`).join('')}</div>`;
+      const medida = info.tipo === 'mueble' && !this.sel.catalogo;
+      fila.innerHTML = `<span>Color</span><div class="muestras">${info.colores.paleta.map((p, i) => `<button data-i="${i}" style="background:${hex(p[0])}" class="${i === this.sel.color && !this.sel.medida ? 'activa' : ''}"></button>`).join('')}${medida ? `<label class="muestra-medida${this.sel.medida ? ' activa' : ''}" title="Color a medida" style="${this.sel.medida ? `background:${this.sel.medida}` : ''}">🎨<input type="color" value="${this.sel.medida || '#e58f9e'}"></label>` : ''}</div>`;
       fila.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
         this.sel.color = +b.dataset.i;
-        fila.querySelectorAll('button').forEach(x => x.classList.toggle('activa', x === b));
+        this.sel.medida = null;
+        fila.querySelectorAll('button, .muestra-medida').forEach(x => x.classList.toggle('activa', x === b));
+        const lab = fila.querySelector('.muestra-medida');
+        if (lab) lab.style.background = '';
         this.escena3d.ponerColor(this.sel.color);
         this.ev.alSonido('tocar');
+        this.pintarMedida();
+        this.refrescarTienda();
       }));
+      const entrada = fila.querySelector('.muestra-medida input');
+      if (entrada) entrada.addEventListener('input', () => {
+        this.sel.medida = entrada.value;
+        fila.querySelectorAll('button').forEach(x => x.classList.remove('activa'));
+        const lab = fila.querySelector('.muestra-medida');
+        lab.classList.add('activa');
+        lab.style.background = entrada.value;
+        this.escena3d.ponerColorHex(entrada.value);
+        this.pintarMedida();
+        this.refrescarTienda();
+      });
       opciones.appendChild(fila);
+      if (medida) {
+        const nota = document.createElement('div');
+        nota.className = 'nota-medida';
+        opciones.appendChild(nota);
+      }
     }
     if (info.encendible) {
       const fila = document.createElement('div');
@@ -431,8 +461,15 @@ export class UI {
     });
   }
 
+  pintarMedida() {
+    const n = document.querySelector('#det-opciones .nota-medida');
+    if (!n) return;
+    n.innerHTML = this.sel.medida ? `🧵 <b>Exclusivo a medida</b>: Pilar lo encarga en vuestro color. Cuesta un 40% más y llega mañana (con 💎 llega antes).` : '🎨 ¿Otro color? Tocad la paleta y Pilar os lo encarga a medida, exclusivo para vosotros.';
+  }
+
   refrescarTienda() {
     if (!this.sel) return;
+    this.pintarMedida();
     const total = this.sel.precio * this.sel.cantidad;
     const boton = this.$('det-comprar');
     if (this.sel.catalogo) {
@@ -453,8 +490,14 @@ export class UI {
       this.$('det-tienes').classList.add('oculto');
       return;
     }
-    boton.innerHTML = `Comprar${this.sel.cantidad > 1 ? ` ${this.sel.cantidad}` : ''} · 🪙 ${total}`;
-    boton.disabled = total > this.monedasActual;
+    if (this.sel.medida) {
+      const pm = Math.round(this.sel.info.precio * 1.4);
+      boton.innerHTML = `🧵 Encargar a medida · 🪙 ${pm}`;
+      boton.disabled = pm > this.monedasActual;
+    } else {
+      boton.innerHTML = `Comprar${this.sel.cantidad > 1 ? ` ${this.sel.cantidad}` : ''} · 🪙 ${total}`;
+      boton.disabled = total > this.monedasActual;
+    }
     const pareja = this.ev.alHayPareja && this.ev.alHayPareja();
     const regalable = pareja && this.sel.info.tipo === 'mueble' && this.sel.cantidad === 1;
     this.$('det-regalar').classList.toggle('oculto', !regalable);
@@ -464,10 +507,7 @@ export class UI {
     const reservable = this.categoria === 'mostrador' && this.sel.slot !== undefined && !this.sel.mascota && !this.sel.carta && !this.sel.temporada && !this.sel.mercadillo;
     const r = this.ev.alReserva ? this.ev.alReserva() : null;
     const mio = !!(r && r.id === this.sel.info.id);
-    this.$('det-reservar').classList.toggle('oculto', !reservable);
-    this.$('det-reservar').classList.toggle('activo', mio);
-    this.$('det-reservar').textContent = mio ? '📍' : '📌';
-    this.$('det-reservar').title = mio ? 'Reservado (tocar para quitar)' : 'Reservar';
+    this.$('det-reservar').classList.add('oculto');
     const n = this.inventario ? this.inventario.cantidad(this.sel.info.id) : 0;
     const t = this.$('det-tienes');
     t.textContent = `Tienes ${n}`;
@@ -483,6 +523,15 @@ export class UI {
       return;
     }
     const { info, color, precio, cantidad } = this.sel;
+    if (this.sel.medida) {
+      if (!this.ev.alEncargoMedida || !this.ev.alEncargoMedida(info.id, this.sel.medida, Math.round(info.precio * 1.4))) {
+        this.escena3d.reaccionar('no');
+        return;
+      }
+      this.escena3d.reaccionar('feliz');
+      this.decirLola('¡Encargado! Mañana os llega en vuestro color. ¡Exclusivo!');
+      return;
+    }
     if (!this.ev.alComprar(info, color, precio, cantidad)) {
       this.escena3d.reaccionar('no');
       this.decirLola('Uy… no os llega. ¡Probad suerte con el zarpazo!');
@@ -550,6 +599,21 @@ export class UI {
       const m = propias[Number(b.dataset.k)];
       if (this.ev.alVerMascota) this.ev.alVerMascota(m);
     }));
+    const fuera = soloMias && this.ev.alMascotasFuera ? this.ev.alMascotasFuera() : [];
+    if (fuera.length) {
+      const bloque = document.createElement('div');
+      bloque.className = 'mascotas-fuera';
+      bloque.innerHTML = `<h4>📍 En otras plantas</h4>${fuera.map((f, k) => `<div class="fuera-fila"><span>${this.img(this.mini.mascota(f.especie))}</span><div><b>${escapar(f.nombre)}</b><small>Está en ${escapar(f.donde)}</small></div><button class="primario" data-k="${k}">📣 Llamar</button></div>`).join('')}`;
+      if (!propias.length) lista.innerHTML = '';
+      lista.appendChild(bloque);
+      bloque.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+        const f = fuera[Number(b.dataset.k)];
+        this.ev.alSonido('tocar');
+        f.llamar();
+        b.disabled = true;
+        b.textContent = '¡Ya viene!';
+      }));
+    }
     const rejilla = document.querySelector('#refugio .rejilla');
     rejilla.classList.add('adopta-rejilla');
     if (soloMias) {
@@ -787,6 +851,44 @@ export class UI {
     this.refrescarTienda();
   }
 
+  gemas(n) {
+    const el = this.$('gemas-valor');
+    if (!el) return;
+    const antes = Number(el.textContent) || 0;
+    el.textContent = n;
+    if (n !== antes) {
+      const p = this.$('pill-gemas');
+      p.classList.remove('salto');
+      void p.offsetWidth;
+      p.classList.add('salto');
+    }
+  }
+
+  volarAMochila(src, x, y) {
+    const destino = this.$('btn-inventario').getBoundingClientRect();
+    const el = document.createElement('img');
+    el.className = 'vuela-mochila';
+    el.src = src;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    document.body.appendChild(el);
+    const dx = destino.left + destino.width / 2 - x;
+    const dy = destino.top + destino.height / 2 - y;
+    const anim = el.animate([
+      { transform: 'translate(-50%,-50%) scale(.4)', opacity: 0.2 },
+      { transform: `translate(calc(-50% + ${dx * 0.25}px), calc(-50% + ${dy * 0.25 - 90}px)) scale(1.25)`, opacity: 1, offset: 0.3 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.35)`, opacity: 0.9 }
+    ], { duration: 850, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'forwards' });
+    anim.onfinish = () => {
+      el.remove();
+      const b = this.$('btn-inventario');
+      b.classList.remove('recibe');
+      void b.offsetWidth;
+      b.classList.add('recibe');
+      this.ev.alSonido('pop');
+    };
+  }
+
   tickets(n) {
     this.ticketsActual = n;
     this.elTickets.textContent = n;
@@ -807,7 +909,7 @@ export class UI {
     this.inventario = inventario;
     this.elInventario.innerHTML = '';
     if (!inventario.items.length) {
-      this.elInventario.innerHTML = '<div class="vacio">Vacío. Lo que pidáis os lo traerá un dron a la ventana 📦</div>';
+      this.elInventario.innerHTML = '<div class="vacio">Vacío. Lo que pidáis os lo subirá el repartidor en el ascensor 📦</div>';
     }
     const total = inventario.items.reduce((n, i) => n + i.cantidad, 0);
     const contador = this.$('btn-inventario').querySelector('.contador-inv');
@@ -1081,6 +1183,59 @@ export class UI {
     this.elMenu.style.top = `${abajo}px`;
   }
 
+  iniciarCalma() {
+    this.tToque = 0;
+    this.tOcupado = 0;
+    this.tEntrada = Date.now();
+    this.tFinAuto = 0;
+    this.colaAuto = [];
+    this.colaAvisosAuto = [];
+    const toque = () => { this.tToque = Date.now(); };
+    document.addEventListener('pointerdown', toque, true);
+    document.addEventListener('keydown', toque, true);
+    setInterval(() => this.revisarCalma(), 500);
+  }
+
+  enInicio() {
+    const i = document.getElementById('inicio');
+    return !!i && i.style.display !== 'none' && !i.classList.contains('fuera');
+  }
+
+  esAuto() {
+    const ahora = Date.now();
+    return ahora - Math.max(this.tToque, this.tOcupado) > 3000;
+  }
+
+  calmado(minimo = UI.ESPACIO_DIALOGOS) {
+    const ahora = Date.now();
+    return ahora - this.tEntrada > UI.CALMA_ENTRADA && ahora - this.tFinAuto > minimo && ahora - this.tToque > 1500;
+  }
+
+  revisarCalma() {
+    const ahora = Date.now();
+    if (this.enInicio()) this.tEntrada = ahora;
+    if (UI.ocupado() || document.querySelector('.hoja.abierta')) this.tOcupado = ahora;
+    if (this.elDialogo.classList.contains('abierto')) {
+      if (this.autoAbierto) this.tFinAuto = ahora;
+      return;
+    }
+    this.autoAbierto = false;
+    if (this.enInicio() || UI.ocupado() || document.querySelector('.hoja.abierta')) return;
+    this.colaAuto = this.colaAuto.filter(d => !d.cancelado);
+    if (this.colaAuto.length && this.calmado() && !(this.dialogosPendientes && this.dialogosPendientes.some(d => !d.cancelado))) {
+      const d = this.colaAuto.shift();
+      this.autoAbierto = true;
+      this.tFinAuto = ahora;
+      d.mostrar();
+      return;
+    }
+    if (this.colaAvisosAuto.length && ahora - this.tEntrada > 6000 && ahora - (this.tAvisoAuto || 0) > 4500) {
+      this.tAvisoAuto = ahora;
+      const [t, e] = this.colaAvisosAuto.shift();
+      this.aviso(t, e, true);
+    }
+  }
+
   static ocupado() {
     return !!document.querySelector('#juego.abierto:not(.oculto), #minijuego.abierto:not(.oculto), #intro-juego, #arcade');
   }
@@ -1103,8 +1258,13 @@ export class UI {
     }, 600);
   }
 
-  aviso(texto, error = false) {
+  aviso(texto, error = false, prisa = false) {
     if (!texto) return;
+    if (!prisa && !error && this.colaAvisosAuto && this.esAuto() && (Date.now() - this.tEntrada < 6000 || this.colaAvisosAuto.length || this.enInicio())) {
+      if (!this.colaAvisosAuto.some(([t]) => t === texto)) this.colaAvisosAuto.push([texto, error]);
+      if (this.colaAvisosAuto.length > 6) this.colaAvisosAuto.shift();
+      return;
+    }
     if (UI.ocupado()) {
       if (!this.avisosPendientes) this.avisosPendientes = [];
       if (!this.avisosPendientes.some(([t]) => t === texto)) this.avisosPendientes.push([texto, error]);
@@ -1194,8 +1354,16 @@ export class UI {
     }
   }
 
-  dialogo({ imagen = '', titulo = '', etiqueta = null, texto = '', html = '', botones = [{ texto: 'Vale', tipo: 'primario' }], confeti = false, personaje = false, columna = false }) {
-    const diferido = UI.ocupado() || !!(this.dialogosPendientes && this.dialogosPendientes.length);
+  dialogo(opciones) {
+    const { prisa = false } = opciones;
+    const auto = !prisa && this.colaAuto && this.esAuto();
+    if (auto && (this.elDialogo.classList.contains('abierto') || !this.calmado() || this.colaAuto.some(d => !d.cancelado) || this.enInicio() || UI.ocupado())) return this.dialogoYa(opciones, true);
+    if (auto) this.autoAbierto = true;
+    return this.dialogoYa(opciones);
+  }
+
+  dialogoYa({ imagen = '', titulo = '', etiqueta = null, texto = '', html = '', botones = [{ texto: 'Vale', tipo: 'primario' }], confeti = false, personaje = false, columna = false }, retener = false) {
+    const diferido = retener || UI.ocupado() || !!(this.dialogosPendientes && this.dialogosPendientes.length);
     let caja = this.elDialogo.querySelector('.dialogo-caja');
     if (diferido) {
       caja = document.createElement('div');
@@ -1244,7 +1412,10 @@ export class UI {
       this.elDialogo.classList.add('abierto');
       if (confeti) this.confeti();
     };
-    if (diferido) {
+    if (retener) {
+      pendiente.mostrar = mostrar;
+      this.colaAuto.push(pendiente);
+    } else if (diferido) {
       pendiente.mostrar = mostrar;
       if (!this.dialogosPendientes) this.dialogosPendientes = [];
       this.dialogosPendientes.push(pendiente);

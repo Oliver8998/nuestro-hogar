@@ -1,4 +1,4 @@
-const CACHE = 'hogar-v189';
+const CACHE = 'hogar-v190';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -44,6 +44,9 @@ const ARCHIVOS = [
   './js/sonido.js',
   './js/tienda3d.js',
   './js/entregas.js',
+  './js/drones.js',
+  './js/paloma.js',
+  './js/viajes.js',
   './js/suciedad.js',
   './js/misiones.js',
   './js/minijuegos.js',
@@ -90,7 +93,8 @@ const ARCHIVOS = [
   './js/sol.js',
   './js/i18n.js',
   './js/i18n_en.js',
-  './assets/modelos.glb'
+  './assets/modelos.glb',
+  './assets/modelos2.glb'
 ];
 
 self.addEventListener('install', e => {

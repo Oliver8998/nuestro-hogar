@@ -20,7 +20,7 @@ const CARTAS_PILAR = [
   'Un truco: las plantas y las lámparas hacen la casa mucho más acogedora. ¡Y las fotos vuestras también!',
   'Si regáis las plantas cada día, crecen preciosas. Si no, se ponen mustias…',
   'Los fines de semana monto el mercadillo con cosas que no veréis en la tienda normal.',
-  '¿Sabíais que en el taller podéis convertir muebles repetidos en piezas para fabricar exclusivos?',
+  '¿Sabíais que os puedo encargar cualquier mueble en el color que queráis? Tocad la paleta 🎨 en la tienda.',
   'Las mascotas con buen humor no hacen trastadas. ¡Dadles mimos!',
   'Si el sofá se ve viejo, se puede tapizar. Queda como nuevo.'
 ];
@@ -129,7 +129,7 @@ export class Vida {
     if (v && Date.now() > v.hasta) {
       const nombre = VISITANTES[v.quien] ? VISITANTES[v.quien].nombre : 'La visita';
       this.estado.visita = null;
-      this.quitarVisitante();
+      this.salirVisitante();
       this.ctx.chip();
       if (!v.dentro) this.ctx.ui.aviso(`😤 ${nombre} se ha cansado de esperar en el ascensor y se ha ido`);
       return;
@@ -157,7 +157,7 @@ export class Vida {
     this.estado.ultimaVisita = Date.now();
     this.estado.ultimoVisitante = quien;
     this.ctx.guardar();
-    if (this.puedeVisitar()) this.ponerVisitante(quien);
+    if (this.puedeVisitar()) this.ponerVisitante(quien, true);
     this.ctx.sonido.mascota();
     this.ctx.ui.aviso(`🛗 ${VISITANTES[quien].nombre} está en el ascensor esperando · Tocadle para que pase`);
     if (this.ctx.avisarPareja) this.ctx.avisarPareja('visita', `🛗 ${VISITANTES[quien].nombre} está esperando en el ascensor. ¡Abridle!`);
@@ -190,14 +190,68 @@ export class Vida {
 
   terminarVisita() {
     this.estado.visita = null;
-    this.quitarVisitante();
+    this.salirVisitante();
     this.ctx.registrar('visita');
     this.ctx.refrescarHud();
     this.ctx.guardar();
     this.ctx.chip();
   }
 
-  ponerVisitante(quien) {
+  puntosAsc() {
+    const sala = this.ctx.sala;
+    const c = sala.posAscensor(false);
+    const l = sala.posAscensor(true);
+    const t = new THREE.Vector3(c.x + sala.ASC.D / 2 + 0.05 + sala.ASC.GROSOR / 2, 0, c.z);
+    return { cabina: c, umbral: t, dentro: l };
+  }
+
+  caminar(p, puntos, vel = 1.15) {
+    return new Promise(res => {
+      if (!p || !puntos.length) return res();
+      this.paseos = (this.paseos || []).filter(x => x.p !== p);
+      this.paseos.push({ p, puntos: puntos.map(v => v.clone()), i: 0, vel, res });
+    });
+  }
+
+  moverPaseos(dt) {
+    if (!this.paseos || !this.paseos.length) return;
+    for (const w of [...this.paseos]) {
+      const p = w.p;
+      const obj = w.puntos[w.i];
+      if (!p.parent || !obj) {
+        this.paseos.splice(this.paseos.indexOf(w), 1);
+        if (p.userData.kenney) animarPersonaje(p, 'idle');
+        w.res();
+        continue;
+      }
+      const dx = obj.x - p.position.x;
+      const dz = obj.z - p.position.z;
+      const d = Math.hypot(dx, dz);
+      const paso = w.vel * dt;
+      if (d > 0.001) {
+        const ang = Math.atan2(dx, dz);
+        let dif = ang - p.rotation.y;
+        dif = Math.atan2(Math.sin(dif), Math.cos(dif));
+        p.rotation.y += dif * Math.min(1, dt * 12);
+      }
+      if (p.userData.kenney) animarPersonaje(p, 'walk');
+      if (d <= paso) {
+        p.position.x = obj.x;
+        p.position.z = obj.z;
+        w.i++;
+        if (w.i >= w.puntos.length) {
+          this.paseos.splice(this.paseos.indexOf(w), 1);
+          if (p.userData.kenney) animarPersonaje(p, 'idle');
+          w.res();
+        }
+      } else {
+        p.position.x += dx / d * paso;
+        p.position.z += dz / d * paso;
+      }
+    }
+  }
+
+  ponerVisitante(quien, llegar = false) {
     this.quitarVisitante();
     const p = crearPersonaje(quien);
     const sala = this.ctx.sala;
@@ -217,7 +271,24 @@ export class Vida {
     this.ctx.escena.add(p);
     this.visitante = p;
     if (sala && sala.puertaAscensor) sala.puertaAscensor(false);
-    if (v && v.dentro) this.colocarDentro();
+    if (v && v.dentro) {
+      this.colocarDentro();
+      return;
+    }
+    if (llegar && fuera && sala.usarAscensor && sala.ascensor.visible) {
+      p.visible = false;
+      p.userData.viajando = true;
+      sala.usarAscensor(async () => {
+        await sala.puertasAsc(false);
+        await sala.moverCabina(-3, 1.3);
+        if (this.visitante !== p) return;
+        p.position.y = -3;
+        p.visible = true;
+        await sala.moverCabina(0, 1.9, [p]);
+        p.userData.viajando = false;
+        this.ctx.sonido.tono && this.ctx.sonido.tono(1175, 0, 0.25, { tipo: 'sine', volumen: 0.05 });
+      });
+    }
   }
 
   sitioDentro() {
@@ -240,6 +311,8 @@ export class Vida {
     this.visitante.position.copy(this.sitioDentro());
     this.visitante.rotation.y = Math.PI / 2;
     this.visitante.userData.dentro = true;
+    this.visitante.userData.viajando = false;
+    this.visitante.visible = true;
   }
 
   entrarVisitante() {
@@ -247,24 +320,62 @@ export class Vida {
     const p = this.visitante;
     if (!p || !sala || !sala.posAscensor || p.userData.dentro) return Promise.resolve();
     if (this.entrando) return this.entrando;
-    sala.puertaAscensor(true);
-    this.ctx.sonido.tono && this.ctx.sonido.tono(988, 0, 0.18, { tipo: 'sine', volumen: 0.05 });
-    const desde = p.position.clone();
-    const hasta = this.sitioDentro();
-    this.entrando = new Promise(res => {
-      this.animEntrar = { t: -0.55, desde, hasta, res };
-    });
+    this.entrando = (async () => {
+      const espera = Date.now();
+      while (p.userData.viajando && Date.now() - espera < 6000) await sala.esperarAsc(0.1);
+      p.userData.viajando = false;
+      p.visible = true;
+      p.position.y = 0;
+      sala.puertaAscensor(true);
+      this.ctx.sonido.tono && this.ctx.sonido.tono(988, 0, 0.18, { tipo: 'sine', volumen: 0.05 });
+      await sala.esperarAsc(0.55);
+      const { umbral, dentro } = this.puntosAsc();
+      const hasta = this.sitioDentro();
+      await this.caminar(p, [umbral, dentro, hasta]);
+      p.userData.dentro = true;
+      this.entrando = null;
+      setTimeout(() => sala.puertaAscensor && sala.puertaAscensor(false), 300);
+    })();
     return this.entrando;
+  }
+
+  salirVisitante() {
+    const p = this.visitante;
+    const sala = this.ctx.sala;
+    this.visitante = null;
+    this.entrando = null;
+    if (!p) return;
+    if (!p.parent || !sala || !sala.usarAscensor || !sala.ascensor.visible) {
+      if (p.parent) p.parent.remove(p);
+      return;
+    }
+    if (p.userData.exclamacion) p.userData.exclamacion.visible = false;
+    p.userData.saliendo = true;
+    this.saliente = p;
+    const { cabina, umbral, dentro } = this.puntosAsc();
+    const fuera = p.userData.dentro;
+    sala.usarAscensor(async () => {
+      if (fuera) {
+        await this.caminar(p, [dentro], 1.2);
+        sala.puertaAscensor(true);
+        await sala.esperarAsc(0.6);
+        await this.caminar(p, [umbral, cabina], 1.2);
+        await this.caminar(p, [new THREE.Vector3(cabina.x + 0.05, 0, cabina.z)], 0.4);
+      }
+      await sala.puertasAsc(false);
+      this.ctx.sonido.tono && this.ctx.sonido.tono(784, 0, 0.2, { tipo: 'sine', volumen: 0.04 });
+      await sala.moverCabina(-3, 1.8, [p]);
+      if (p.parent) p.parent.remove(p);
+      if (this.saliente === p) this.saliente = null;
+      await sala.esperarAsc(0.6);
+      await sala.moverCabina(0, 1.6);
+    });
   }
 
   quitarVisitante() {
     if (this.visitante) {
-      this.ctx.escena.remove(this.visitante);
+      if (this.visitante.parent) this.visitante.parent.remove(this.visitante);
       this.visitante = null;
-    }
-    if (this.animEntrar) {
-      this.animEntrar.res();
-      this.animEntrar = null;
     }
     this.entrando = null;
     if (this.ctx.sala && this.ctx.sala.puertaAscensor) this.ctx.sala.puertaAscensor(false);
@@ -314,7 +425,7 @@ export class Vida {
             this.ctx.ui.pintarInventario(this.ctx.inventario);
           } else this.estado.monedas += monedas;
           this.estado.visita = null;
-          this.quitarVisitante();
+          this.salirVisitante();
           this.ctx.registrar('visita');
           this.ctx.refrescarHud();
           this.ctx.guardar();
@@ -426,7 +537,7 @@ export class Vida {
     if (!a) return;
     const clave = `ave:${a.tipo}:${a.desde || 0}`;
     if (window.turnoUnico && !(await window.turnoUnico(clave))) return;
-    const ok = await this.ctx.juegos.jugar(a.tipo === 'gotera' ? 'gotera' : 'luz');
+    const ok = await this.ctx.juegos.jugar(a.tipo === 'gotera' ? 'gotera' : 'luz', { premio: `🪙 13 · ⭐ ${(window.xpDe ? window.xpDe('averia') : 5)}` });
     if (window.turnoPerdido && window.turnoPerdido(clave)) return;
     if (!ok) { if (window.soltarTurno) window.soltarTurno(clave); return; }
     if (!this.estado.averia) return;
@@ -552,24 +663,9 @@ export class Vida {
 
   actualizar(dt) {
     this.t += dt;
-    const ae = this.animEntrar;
-    if (ae && this.visitante) {
-      ae.t += dt;
-      const u = Math.max(0, Math.min(1, ae.t / 1.5));
-      const e = u * u * (3 - 2 * u);
-      this.visitante.position.lerpVectors(ae.desde, ae.hasta, e);
-      if (u > 0 && u < 1 && this.visitante.userData.kenney) animarPersonaje(this.visitante, 'walk');
-      if (u >= 1) {
-        this.visitante.userData.dentro = true;
-        if (this.visitante.userData.kenney) animarPersonaje(this.visitante, 'idle');
-        this.animEntrar = null;
-        this.entrando = null;
-        setTimeout(() => this.ctx.sala && this.ctx.sala.puertaAscensor && this.ctx.sala.puertaAscensor(false), 300);
-        ae.res();
-      }
-    }
+    this.moverPaseos(dt);
     if (this.cuadroLuz && this.cuadroLuz.parent) this.cuadroLuz.position.x = this.xCuadroLuz();
-    if (this.visitante && !ae) this.visitante.position.y = Math.abs(Math.sin(this.t * 2)) * 0.03;
+    if (this.visitante && !this.visitante.userData.viajando && !this.visitante.userData.kenney) this.visitante.position.y = Math.abs(Math.sin(this.t * 2)) * 0.03;
     for (const o of [this.visitante, this.gotera, this.cuadroLuz]) {
       const e = o && o.userData.exclamacion;
       if (e) e.position.y = (e.userData.y0 ?? (e.userData.y0 = e.position.y)) + Math.sin(this.t * 4) * 0.05;

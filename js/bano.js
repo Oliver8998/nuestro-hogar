@@ -2,6 +2,7 @@ const limitar = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 export function abrirBano(ctx, m) {
   const { juegos, sonido, miniaturas } = ctx;
+  juegos.ponerPremio(`🛁 ${m.nombre} limpito · ⭐ ${(window.xpDe ? window.xpDe('banar') : 5)}`);
   return juegos.custom('🛁', `Bañar a ${m.nombre}`, j => {
     j.info('🧽 Frota las manchas de barro hasta que no quede ninguna. Luego aclara toda la espuma con la ducha 🚿');
     j.cuerpo.innerHTML = `<div class="t2 t2-bano"><div class="t2-marcador"></div>

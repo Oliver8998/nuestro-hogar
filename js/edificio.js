@@ -1046,7 +1046,8 @@ export class Edificio {
   }
 
   ponerPlanta(p, info, animar = false, muebles = null) {
-    if (p !== this.planta) this.animar = animar;
+    if (p !== this.planta) this.animar = false;
+    void animar;
     this.planta = p;
     this.infoPlantas = info || {};
     this.mueblesPlantas = muebles || {};

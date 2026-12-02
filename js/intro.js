@@ -30,7 +30,7 @@ export function hayIntro(clave) {
   return !!(clave && INTROS[clave]);
 }
 
-export function mostrarIntro({ clave, icono, nombre, que = '', como = '', extra = '', sonido = null, boton = '▶ ¡A jugar!' }) {
+export function mostrarIntro({ clave, icono, nombre, que = '', como = '', extra = '', premio = '', sonido = null, boton = '▶ ¡A jugar!' }) {
   const datos = INTROS[clave] || {};
   que = que || datos.que || '';
   como = como || datos.como || '';
@@ -44,6 +44,7 @@ export function mostrarIntro({ clave, icono, nombre, que = '', como = '', extra 
           ${datos.video !== false ? `<video src="${typeof datos.video === 'string' ? `assets/videos/${datos.video}.mp4` : rutaVideo(clave)}" autoplay muted loop playsinline preload="auto"></video>` : ''}
           <span class="in-icono">${icono}</span>
         </div>
+        ${premio ? `<div class="in-premio">🎁 Recompensa: <b>${premio}</b></div>` : ''}
         <button class="in-jugar primario">${boton}</button>
         <div class="in-texto">
           ${que ? `<h4>¿De qué va?</h4><p>${que}</p>` : ''}

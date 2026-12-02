@@ -4,7 +4,7 @@ import { construirPiezas, liberar } from './modelos.js';
 import { infoItem } from './catalogo.js';
 import { crearPersonaje, animarPersonaje } from './personajes.js';
 import { crearModeloMascota } from './mascotas.js';
-import { crearDron } from './entregas.js';
+import { crearDron } from './drones.js';
 
 const ALTO = 2.5;
 const GROSOR = 0.15;

@@ -234,6 +234,9 @@ export class Duo {
     ui.cerrarHojas && ui.cerrarHojas();
     this.oyentes = [];
     const g = JUEGOS_DUO[ses.juego];
+    const est0 = this.ctx.estado;
+    const yaHoy = est0.duoHoy && est0.duoHoy.dia === new Date().toDateString() ? est0.duoHoy.n : 0;
+    juegos.ponerPremio(`hasta 🪙 ${Math.round(paga(250) * (yaHoy < 3 ? 1 : 0.3))} para la casa`);
     const p = await juegos.custom(g.icono, `${g.nombre} · a dúo`, j => {
       this.j = j;
       const previo = j.alTerminar;

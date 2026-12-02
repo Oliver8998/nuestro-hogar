@@ -397,13 +397,13 @@ export class Zarpazo {
     const boton = malla(new THREE.SphereGeometry(0.03, 10, 8), mat(0xe0607f), false);
     boton.position.y = 0.33;
     pouf.add(cuerpo, tapa, boton);
-    pouf.position.set(-0.5, 0, 0);
+    pouf.position.set(-0.5, 0, -0.165);
     e.add(pouf);
     this.pouf = pouf;
-    this.colisores.push({ t: 'cil', x: -0.5, z: 0, r: 0.22, y0: 0, y1: 0.32, e: 1.15, obj: pouf });
+    this.colisores.push({ t: 'cil', x: -0.5, z: -0.165, r: 0.22, y0: 0, y1: 0.32, e: 1.15, obj: pouf });
 
     this.rebotadores = [pouf];
-    for (const [x, z, color] of [[0.3, 0.38, 0xe0604f], [-0.22, 0.3, 0x7fb2ec], [0.12, 0.98, 0x8fcfa6], [0.72, -0.42, 0xb07ee0]]) this.crearMuelle(x, z, color);
+    for (const [x, z] of [[0.5, -0.165], [-0.5, 0.745], [0, 0.29], [0, 1.16]]) this.crearMuelle(x, z);
     const cama = new THREE.Group();
     const lona = malla(new THREE.CylinderGeometry(0.21, 0.21, 0.02, 28), mat(0x3b3f4a, { roughness: 0.6 }));
     lona.position.y = 0.13;
@@ -417,10 +417,10 @@ export class Zarpazo {
       pata.position.set(Math.cos(a) * 0.19, 0.065, Math.sin(a) * 0.19);
       cama.add(pata);
     }
-    cama.position.set(-0.7, 0, 0.72);
+    cama.position.set(0.36, 0, -0.8);
     e.add(cama);
     this.rebotadores.push(cama);
-    this.colisores.push({ t: 'cil', x: -0.7, z: 0.72, r: 0.22, y0: 0, y1: 0.14, e: 1.5, kick: 0.7, obj: cama });
+    this.colisores.push({ t: 'cil', x: 0.36, z: -0.8, r: 0.22, y0: 0, y1: 0.14, e: 1.5, kick: 0.7, obj: cama });
     const repisa = new THREE.Group();
     const tablaR = malla(new THREE.BoxGeometry(0.6, 0.05, 0.3), mat(0xc99467, { roughness: 0.7 }));
     repisa.add(tablaR);
@@ -433,7 +433,7 @@ export class Zarpazo {
     this.rebotadores.push(repisa);
     this.colisores.push({ t: 'caja', c: new THREE.Vector3(0.55, 2.15, -0.82), h: new THREE.Vector3(0.3, 0.035, 0.15), rot: 0.32, e: 1.1, obj: repisa });
 
-    for (const [x, z, color] of [[-0.18, 0.8, 0xffffff], [0.62, -0.18, 0x8fcfa6]]) {
+    for (const [x, z, color] of [[0.5, 0.745, 0xffffff]]) {
       const taza = new THREE.Group();
       const cuerpoT = malla(new THREE.CylinderGeometry(0.09, 0.075, 0.15, 18), mat(color, { roughness: 0.35 }));
       cuerpoT.position.y = 0.075;
@@ -460,30 +460,39 @@ export class Zarpazo {
     const luz = new THREE.PointLight(0xffd59a, 1.6, 3.5, 1.6);
     luz.position.y = 1.3;
     lampara.add(pie, poste, pantalla, bombilla, luz);
-    lampara.position.set(0.8, 0, 0.3);
+    lampara.position.set(0.8, 0, -0.82);
     e.add(lampara);
     this.lampara = lampara;
-    this.colisores.push({ t: 'cil', x: 0.8, z: 0.3, r: 0.035, y0: 0, y1: 1.25, e: 0.5 });
-    this.colisores.push({ t: 'cil', x: 0.8, z: 0.3, r: 0.2, y0: 1.25, y1: 1.5, e: 0.45, obj: lampara });
+    this.colisores.push({ t: 'cil', x: 0.8, z: -0.82, r: 0.035, y0: 0, y1: 1.25, e: 0.5 });
+    this.colisores.push({ t: 'cil', x: 0.8, z: -0.82, r: 0.2, y0: 1.25, y1: 1.5, e: 0.45, obj: lampara });
 
   }
 
-  crearMuelle(x, z, color) {
+  crearMuelle(x, z) {
     const muelle = new THREE.Group();
-    const metal = mat(0xd5dbe3, { metalness: 0.7, roughness: 0.3 });
-    for (let i = 0; i < 6; i++) {
-      const anillo = malla(new THREE.TorusGeometry(0.085, 0.013, 8, 22), metal, false);
-      anillo.rotation.x = Math.PI / 2;
-      anillo.position.y = 0.03 + i * 0.033;
-      muelle.add(anillo);
+    const acero = mat(0xc9d0d8, { metalness: 0.85, roughness: 0.28 });
+    const R = 0.088;
+    const ALTO = 0.255;
+    const VUELTAS = 6.5;
+    class Helice extends THREE.Curve {
+      getPoint(t, v = new THREE.Vector3()) {
+        const a = t * VUELTAS * Math.PI * 2;
+        const cierre = 0.07;
+        let h;
+        if (t < cierre) h = t / cierre * 0.012;
+        else if (t > 1 - cierre) h = ALTO - 0.012 + (t - (1 - cierre)) / cierre * 0.012;
+        else h = 0.012 + (t - cierre) / (1 - 2 * cierre) * (ALTO - 0.024);
+        return v.set(Math.cos(a) * R, h + 0.012, Math.sin(a) * R);
+      }
     }
-    const base = malla(new THREE.CylinderGeometry(0.12, 0.13, 0.03, 20), mat(0x4f5660), true);
-    base.position.y = 0.015;
-    const cabeza = malla(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 20), mat(color, { roughness: 0.4 }), true);
-    cabeza.position.y = 0.23;
-    const estrella = malla(new THREE.SphereGeometry(0.035, 10, 8), mat(0xffd24a, { emissive: 0xffa020, emissiveIntensity: 0.4 }), false);
-    estrella.position.y = 0.27;
-    muelle.add(base, cabeza, estrella);
+    const hilo = malla(new THREE.TubeGeometry(new Helice(), 260, 0.0115, 8, false), acero, true);
+    muelle.add(hilo);
+    for (const y of [0.012, ALTO + 0.012]) {
+      const tope = malla(new THREE.SphereGeometry(0.0115, 8, 6), acero, false);
+      const a = y < 0.1 ? 0 : VUELTAS * Math.PI * 2;
+      tope.position.set(Math.cos(a) * R, y, Math.sin(a) * R);
+      muelle.add(tope);
+    }
     muelle.position.set(x, 0, z);
     this.escena.add(muelle);
     this.rebotadores.push(muelle);
@@ -963,7 +972,14 @@ export class Zarpazo {
     this.tVuelo = -0.38;
     this.evento = 0;
     this.refrescarCoste();
-    if (this.gato && this.gato.mixer) ponerClip(this.gato, 'swat', 0.1);
+    if (this.gato && this.gato.mixer) {
+      ponerClip(this.gato, 'swat', 0.1);
+      const acc = this.gato.acciones && this.gato.acciones.swat;
+      const dur = acc && acc.getClip ? acc.getClip().duration / Math.max(0.1, acc.getEffectiveTimeScale ? acc.getEffectiveTimeScale() : 1) : 0.9;
+      const g = this.gato;
+      clearTimeout(this.tSwat);
+      this.tSwat = setTimeout(() => { if (this.gato === g && g.clip === 'swat') ponerClip(g, 'sit', 0.25); }, Math.min(1400, Math.max(450, dur * 1000 * 0.92)));
+    }
     if (this.ev.alSonido) setTimeout(() => this.ev.alSonido('maullido'), 120);
   }
 

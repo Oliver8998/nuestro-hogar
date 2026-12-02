@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { crearRepisa } from './paloma.js';
 import { modeloSuelto } from './modelos.js';
 
 const TAM = 6;
@@ -295,6 +296,9 @@ export function crearSala(escena) {
     carton.add(cinta);
   });
 
+  const repisaFuera = crearRepisa();
+  repisaFuera.position.set(0, -0.64, -GROSOR / 2 - cara);
+  ventana.add(repisaFuera);
   paredes[0].add(ventana);
   paredes[0].userData.desperfectos.push(nuevoDesperfecto(
     { id: 'ventana', descripcion: 'El cristal está roto y alguien lo tapó con un cartón.', mensaje: '¡Cristal nuevo!', nombre: 'Ventana rota', material: 'cristal', pared: 0 },
@@ -384,22 +388,38 @@ export function crearSala(escena) {
     const madera = new THREE.MeshStandardMaterial({ color: terraza ? 0x6a6f75 : 0xf2efe9, roughness: terraza ? 0.4 : 0.8, metalness: terraza ? 0.5 : 0 });
     const cristal = new THREE.MeshStandardMaterial({ color: 0xcfe8f2, transparent: true, opacity: 0.35, roughness: 0.1 });
     const lado = TAM / 2;
-    for (const [x, z, ry] of [[0, -lado, 0], [-lado, 0, Math.PI / 2], [lado, 0, Math.PI / 2], [0, lado, 0]]) {
+    const mx = anchoActual / 2;
+    const mz = fondoActual / 2;
+    const conAsc = terraza && ascActivo;
+    for (const [x, z, ry, L, idx] of [[0, -mz, 0, anchoActual, 0], [-mx, 0, Math.PI / 2, fondoActual, 2], [mx, 0, Math.PI / 2, fondoActual, 3], [0, mz, 0, anchoActual, 1]]) {
       const tramo = new THREE.Group();
       tramo.position.set(x, 0, z);
       tramo.rotation.y = ry;
+      tramo.userData.lado = idx;
       if (terraza) {
-        const panel = new THREE.Mesh(new THREE.BoxGeometry(TAM, 0.55, 0.02), cristal);
-        panel.position.y = 0.4;
-        const barandilla = new THREE.Mesh(new THREE.BoxGeometry(TAM, 0.04, 0.06), madera);
-        barandilla.position.y = 0.7;
-        tramo.add(panel, barandilla);
-        for (let k = 0; k <= 6; k++) {
-          const poste = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.7, 0.04), madera);
-          poste.position.set(-lado + k * TAM / 6, 0.35, 0);
-          tramo.add(poste);
+        const cortes = [];
+        if (conAsc && idx === 2) {
+          const c = -zPuerta();
+          cortes.push([-L / 2, c - 0.55], [c + 0.55, L / 2]);
+        } else cortes.push([-L / 2, L / 2]);
+        for (const [a0, a1] of cortes) {
+          const largo = a1 - a0;
+          if (largo < 0.05) continue;
+          const cx = (a0 + a1) / 2;
+          const panel = new THREE.Mesh(new THREE.BoxGeometry(largo, 0.55, 0.02), cristal);
+          panel.position.set(cx, 0.4, 0);
+          const barandilla = new THREE.Mesh(new THREE.BoxGeometry(largo, 0.04, 0.06), madera);
+          barandilla.position.set(cx, 0.7, 0);
+          tramo.add(panel, barandilla);
+          const n = Math.max(1, Math.round(largo / 1));
+          for (let k = 0; k <= n; k++) {
+            const poste = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.7, 0.04), madera);
+            poste.position.set(a0 + k * largo / n, 0.35, 0);
+            tramo.add(poste);
+          }
         }
       } else {
+        tramo.scale.x = L / TAM;
         for (let k = 0; k < 24; k++) {
           const tabla = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.03), madera);
           tabla.position.set(-lado + 0.125 + k * 0.25, 0.25, 0);
@@ -427,9 +447,10 @@ export function crearSala(escena) {
   function actualizarParedes(direccion) {
     if (exterior) {
       if (valla) {
-        valla.children.forEach((t, i) => {
-          const normales = [[0, 0, 1], [1, 0, 0], [-1, 0, 0], [0, 0, -1]][i];
-          t.visible = normales[0] * direccion.x + normales[2] * direccion.z < 0.3;
+        valla.children.forEach(t => {
+          const n = paredes[t.userData.lado].userData.normal;
+          t.visible = n.x * direccion.x + n.z * direccion.z < 0.3;
+          if (t.userData.lado === 2) ascAlto.visible = t.visible;
         });
       }
       return;
@@ -598,7 +619,7 @@ export function crearSala(escena) {
   }
 
   function progreso() {
-    const hechos = desperfectos.filter(d => d.hecho).length + paredes.filter(p => p.userData.pintura !== null).length;
+    const hechos = desperfectos.filter(d => d.hecho).length + paredesPintadas();
     return { hechos, total: desperfectos.length + paredes.length };
   }
 
@@ -611,6 +632,9 @@ export function crearSala(escena) {
   const ascAlto = new THREE.Group();
   ascensor.add(ascAlto);
   const ascBajo = new THREE.Group();
+  const cabina = new THREE.Group();
+  cabina.name = 'cabina';
+  ascensor.add(cabina);
   const ascBandas = [];
   const ascPuertas = [];
   let ascAbierto = 0;
@@ -637,17 +661,17 @@ export function crearSala(escena) {
     const ext = ASC_W / 2 + 0.1;
     const abajo = -9.3;
     const arriba = ALTO + 0.3;
-    pieza(ASC_D + 0.14, 0.44, ASC_W + 0.28, new THREE.MeshStandardMaterial({ color: 0xb9a48c, roughness: 0.9 }), xm - 0.02, -0.223, 0, ascensor, true);
-    const alfombra = pieza(ASC_D - 0.24, 0.012, ASC_W - 0.24, new THREE.MeshStandardMaterial({ color: 0x9c3f45, roughness: 1 }), xm, 0.006, 0, ascensor);
+    pieza(ASC_D + 0.14, 0.44, ASC_W + 0.28, new THREE.MeshStandardMaterial({ color: 0xb9a48c, roughness: 0.9 }), xm - 0.02, -0.223, 0, cabina, true);
+    const alfombra = pieza(ASC_D - 0.24, 0.012, ASC_W - 0.24, new THREE.MeshStandardMaterial({ color: 0x9c3f45, roughness: 1 }), xm, 0.006, 0, cabina);
     alfombra.receiveShadow = true;
-    pieza(0.04, ALTO - 0.002, ASC_W - 0.082, madera, xf + 0.021, ALTO / 2, 0);
-    for (const sz of [-1, 1]) pieza(ASC_D, ALTO, 0.04, madera, xm, ALTO / 2, sz * (ASC_W / 2 - 0.02));
-    pieza(ASC_D - 0.004, 0.034, ASC_W + 0.006, madera, xm, ALTO - 0.012, 0);
-    const luz = pieza(ASC_D * 0.55, 0.015, ASC_W * 0.55, new THREE.MeshStandardMaterial({ color: 0xfff6da, emissive: 0xfff0c0, emissiveIntensity: 1 }), xm, ALTO - 0.035, 0);
+    pieza(0.04, ALTO - 0.002, ASC_W - 0.082, madera, xf + 0.021, ALTO / 2, 0, cabina);
+    for (const sz of [-1, 1]) pieza(ASC_D, ALTO, 0.04, madera, xm, ALTO / 2, sz * (ASC_W / 2 - 0.02), cabina);
+    pieza(ASC_D - 0.004, 0.034, ASC_W + 0.006, madera, xm, ALTO - 0.012, 0, cabina);
+    const luz = pieza(ASC_D * 0.55, 0.015, ASC_W * 0.55, new THREE.MeshStandardMaterial({ color: 0xfff6da, emissive: 0xfff0c0, emissiveIntensity: 1 }), xm, ALTO - 0.035, 0, cabina);
     luz.receiveShadow = false;
-    pieza(0.012, ALTO * 0.45, ASC_W * 0.7, new THREE.MeshStandardMaterial({ color: 0xdfe9ee, metalness: 0.8, roughness: 0.08 }), xf + 0.046, 1.35, 0);
-    pieza(0.03, 0.04, ASC_W - 0.1, dorado, xf + 0.06, 0.95, 0);
-    const panel = pieza(0.02, 0.36, 0.13, metal, xi - 0.06, 1.2, ASC_W / 2 - 0.045);
+    pieza(0.012, ALTO * 0.45, ASC_W * 0.7, new THREE.MeshStandardMaterial({ color: 0xdfe9ee, metalness: 0.8, roughness: 0.08 }), xf + 0.046, 1.35, 0, cabina);
+    pieza(0.03, 0.04, ASC_W - 0.1, dorado, xf + 0.06, 0.95, 0, cabina);
+    const panel = pieza(0.02, 0.36, 0.13, metal, xi - 0.06, 1.2, ASC_W / 2 - 0.045, cabina);
     panel.rotation.y = Math.PI / 2;
     for (let k = 0; k < 4; k++) {
       const b = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.012, 12), new THREE.MeshStandardMaterial({ color: k === 1 ? 0xf2c84b : 0xf4f4f4, emissive: k === 1 ? 0xf2a83b : 0x000000, emissiveIntensity: 0.7 }));
@@ -749,7 +773,7 @@ export function crearSala(escena) {
 
   function colocarAscensor() {
     const p = paredes[2];
-    const quiere = ascActivo && !exterior ? MEDIO_HUECO : 0;
+    const quiere = ascActivo && (!exterior || exterior === 'terraza') ? MEDIO_HUECO : 0;
     const c = quiere ? -zPuerta() : 0;
     if ((p.userData.hueco || 0) !== quiere || (p.userData.huecoX || 0) !== c) {
       p.userData.hueco = quiere;
@@ -800,11 +824,70 @@ export function crearSala(escena) {
     ascObjetivo = abrir ? 1 : 0;
   }
 
+  let colaAsc = Promise.resolve();
+  let usosAsc = 0;
+  let viajeAsc = null;
+  const esperasAsc = [];
+  function usarAscensor(fn) {
+    usosAsc++;
+    const p = colaAsc.then(() => fn()).catch(e => console.warn(e)).finally(() => { usosAsc--; });
+    colaAsc = p;
+    return p;
+  }
+  function ascensorLibre() {
+    return usosAsc === 0;
+  }
+  function esperarAsc(seg) {
+    return new Promise(res => esperasAsc.push({ t: seg, res }));
+  }
+  function puertasAsc(abrir) {
+    ascObjetivo = abrir ? 1 : 0;
+    if (!ascensor.visible) {
+      ascAbierto = ascObjetivo;
+      return Promise.resolve();
+    }
+    return esperarAsc(Math.abs(ascObjetivo - ascAbierto) / 1.6 + 0.05);
+  }
+  function moverCabina(y, seg = 1.7, pasajeros = []) {
+    if (!ascensor.visible || seg <= 0) {
+      cabina.position.y = y;
+      cabina.visible = y > -2.8;
+      for (const p of pasajeros) if (p) p.position.y = y;
+      return Promise.resolve();
+    }
+    if (viajeAsc) viajeAsc.res();
+    return new Promise(res => {
+      viajeAsc = { desde: cabina.position.y, hasta: y, t: 0, seg, pasajeros, res };
+      cabina.visible = true;
+    });
+  }
+  function cabinaAqui() {
+    return Math.abs(cabina.position.y) < 0.01;
+  }
+
   function posAscensor(dentro) {
     return dentro ? new THREE.Vector3(-anchoActual / 2 + 0.55, 0, zPuerta()) : new THREE.Vector3(-anchoActual / 2 - GROSOR - ASC_D / 2 - 0.05, 0, zPuerta());
   }
 
   function actualizar(dt) {
+    for (let i = esperasAsc.length - 1; i >= 0; i--) {
+      esperasAsc[i].t -= dt;
+      if (esperasAsc[i].t <= 0) esperasAsc.splice(i, 1)[0].res();
+    }
+    if (viajeAsc) {
+      const v = viajeAsc;
+      v.t += dt;
+      const u = Math.min(1, v.t / v.seg);
+      const e = u * u * (3 - 2 * u);
+      cabina.position.y = v.desde + (v.hasta - v.desde) * e;
+      for (const p of v.pasajeros) if (p) p.position.y = cabina.position.y;
+      if (u >= 1) {
+        viajeAsc = null;
+        cabina.visible = cabina.position.y > -2.8;
+        v.res();
+      }
+    }
+    if (!ascensor.visible) ascAbierto = ascObjetivo;
     if (ascensor.visible) {
       ascAbierto += Math.sign(ascObjetivo - ascAbierto) * Math.min(Math.abs(ascObjetivo - ascAbierto), dt * 1.6);
       const e = ascAbierto * ascAbierto * (3 - 2 * ascAbierto);
@@ -1121,6 +1204,10 @@ export function crearSala(escena) {
     });
   }
 
+  function paredesPintadas() {
+    return paredes.filter(p => (p.userData.pintura !== null && p.userData.pintura !== undefined) || !!p.userData.papel).length;
+  }
+
   function ponerPapel(tex) {
     paredes.forEach(p => {
       const mat = p.userData.muro.material;
@@ -1139,5 +1226,5 @@ export function crearSala(escena) {
     });
   }
 
-  return { paredes, cara, ponerAscensor, fondoAscensor, puertaAscensor, posAscensor, ascensor, zonaPuerta, marcarPuerta, redimensionar, ponerPatio, enHueco, ponerPolvoVentana, ponerClimaPatio, patio: () => (patioTipo ? { tipo: patioTipo, ancho: patioAncho } : null), largoPared, ancho: () => anchoActual, fondo: () => fondoActual, modoVisita, ponerPapel, decorSuelo, tablas, modoExterior, esExterior: () => exterior, pintarSuelo, mostrarDesperfectos, completarTodo, pintarParedes, conDesperfectos: () => conDesperfectos, ventana, ventanaRota: () => carton.parent === ventana, matCristal, hemi, sol, visibles: () => paredes.map(p => p.visible), actualizarParedes, actualizar, buscar, tocar, puedeAplicar, aplicar, resaltar, estado, restaurar, progreso };
+  return { paredes, cara, ponerAscensor, fondoAscensor, puertaAscensor, posAscensor, ascensor, cabina, usarAscensor, ascensorLibre, esperarAsc, puertasAsc, moverCabina, cabinaAqui, ASC: { W: ASC_W, D: ASC_D, GROSOR }, zonaPuerta, marcarPuerta, redimensionar, ponerPatio, enHueco, ponerPolvoVentana, ponerClimaPatio, patio: () => (patioTipo ? { tipo: patioTipo, ancho: patioAncho } : null), largoPared, ancho: () => anchoActual, fondo: () => fondoActual, modoVisita, ponerPapel, paredesPintadas, decorSuelo, tablas, modoExterior, esExterior: () => exterior, pintarSuelo, mostrarDesperfectos, completarTodo, pintarParedes, conDesperfectos: () => conDesperfectos, ventana, ventanaRota: () => carton.parent === ventana, matCristal, hemi, sol, visibles: () => paredes.map(p => p.visible), actualizarParedes, actualizar, buscar, tocar, puedeAplicar, aplicar, resaltar, estado, restaurar, progreso };
 }

@@ -27,7 +27,7 @@ export const XP_EVENTO = {
 
 const SIN_TOPE = new Set(['trabajar', 'trabajo-perfecto', 'encargo', 'reformar', 'reto', 'cria', 'fiesta', 'fiesta-perfecta', 'ranking-primero', 'mision', 'logro', 'obra', 'gastar', 'alquiler', 'venta', 'compra-piso']);
 const TOPE_DIA = 15;
-const MULT_XP = 0.5;
+export const MULT_XP = 0.5;
 
 export const NIVEL_OBJETO = { 2: 8, 3: 14, 4: 20 };
 
@@ -137,8 +137,10 @@ export class Experiencia {
     let tickets = 0;
     for (let n = antes + 1; n <= ahora; n++) if (n % 3 === 0) tickets++;
     e.tickets = (e.tickets || 0) + tickets;
+    const gemas = (ahora - antes) * 3;
+    e.gemas = (e.gemas || 0) + gemas;
     this.ctx.refrescarHud();
-    this.pendiente = { antes, ahora, monedas, tickets };
+    this.pendiente = { antes, ahora, monedas, tickets, gemas };
     this.mostrarSubida();
   }
 
@@ -159,7 +161,7 @@ export class Experiencia {
       this.tPendiente = setTimeout(() => this.mostrarSubida(), 1500);
       return;
     }
-    const { antes, ahora, monedas, tickets = 0 } = this.pendiente;
+    const { antes, ahora, monedas, tickets = 0, gemas = 0 } = this.pendiente;
     this.pendiente = null;
     this.estado.xpVisto = ahora;
     const nuevos = desbloqueos().filter(d => d.nivel > antes && d.nivel <= ahora);
@@ -167,7 +169,7 @@ export class Experiencia {
     this.ctx.sonido.premio();
     this.ctx.ui.dialogo({
       titulo: `⭐ ¡Nivel ${ahora}!`,
-      texto: `Os lleváis 🪙 ${monedas}${tickets ? ` y ${tickets > 1 ? `${tickets} tickets` : 'un ticket'} para el zarpazo` : ''}.`,
+      texto: `Os lleváis 🪙 ${monedas}${gemas ? `, 💎 ${gemas}` : ''}${tickets ? ` y ${tickets > 1 ? `${tickets} tickets` : 'un ticket'} para el zarpazo` : ''}.`,
       html: `${nuevos.length ? `<div class="xp-nuevos"><b>🔓 Desbloqueado</b>${nuevos.map(d => `<div>${d.icono} ${d.texto}</div>`).join('')}</div>` : ''}${proximo ? `<p class="xp-proximo">Siguiente desbloqueo en el nivel ${proximo.nivel}: <b>${proximo.icono} ${proximo.texto.split(' · ')[0]}</b></p>` : ''}`,
       confeti: true,
       botones: [

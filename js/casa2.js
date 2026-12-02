@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { encarecer } from './balance.js';
+import { encarecer, paga } from './balance.js';
 import { PRECIO_VENTANA } from './paredObjs.js';
 
 const MIN = 60000;
@@ -554,7 +554,7 @@ export class Casa2 {
           const tiene = compras.includes(`${cat}:${it.id}`);
           const puesto = this.enUso(cat, it.id);
           const camino = !tiene && this.ctx.reformaEnCamino && this.ctx.reformaEnCamino(`${cat}:${it.id}`);
-          return `<button class="reforma-item ${puesto ? 'puesto' : ''}" data-id="${it.id}"${camino ? ' data-camino="1"' : ''}>${this.muestra(cat, it)}<b>${it.nombre}</b><small>${puesto ? '✓ Puesto' : tiene ? 'Poner' : camino ? '🛸 En camino' : `🪙 ${this.precio(it)}${this.precio(it) < it.precio ? ' 🏷️' : ''}`}</small></button>`;
+          return `<button class="reforma-item ${puesto ? 'puesto' : ''}" data-id="${it.id}"${camino ? ' data-camino="1"' : ''}>${this.muestra(cat, it)}<b>${it.nombre}</b><small>${puesto ? '✓ Puesto' : tiene ? 'Poner' : camino ? '📦 En camino' : `🪙 ${this.precio(it)}${this.precio(it) < it.precio ? ' 🏷️' : ''}`}</small></button>`;
         }).join('')}
       </div>`, () => this.ctx.abrirMas());
     const otra = cuerpo.querySelector('.reforma-otra-ventana');
@@ -566,7 +566,7 @@ export class Casa2 {
         return;
       }
       if (b.dataset.camino) {
-        ui.aviso('🛸 Ya viene de camino en el dron', true);
+        ui.aviso('📦 Ya viene de camino con el repartidor', true);
         return;
       }
       this.elegir(cat, b.dataset.id || null);
@@ -585,6 +585,7 @@ export class Casa2 {
       this.ctx.aplicarEstilo();
       sonido.arreglo();
       this.ctx.registrar('reformar');
+      if (cat === 'papel' && id) this.ctx.registrar('pintar');
       this.ctx.guardar();
       this.abrirReformas(cat);
     };
@@ -607,6 +608,7 @@ export class Casa2 {
         { texto: 'Mejor no', tipo: 'secundario' },
         {
           texto: `Comprar · 🪙 ${precio}`, tipo: 'primario', accion: () => {
+            if (this.ctx.pedidosLlenos && this.ctx.pedidosLlenos()) return;
             this.estado.monedas -= precio;
             if (this.ctx.pedirReforma) {
               this.ctx.pedirReforma(cat, id, it.nombre, precio, k);
@@ -630,6 +632,7 @@ export class Casa2 {
     d.salas[k] = { ...(d.salas[k] || {}), [cat]: id };
     this.ctx.aplicarEstilo();
     this.ctx.registrar('reformar');
+    if (cat === 'papel') this.ctx.registrar('pintar');
     this.ctx.guardar();
   }
 
@@ -783,7 +786,7 @@ export class Casa2 {
     if (!this.puedeCocinar(r)) return null;
     const d = this.despensa();
     for (const [k, n] of Object.entries(r.ing)) d[k] -= n;
-    juegos.siguienteIntro = { clave: 'cocinar', que: `Vais a cocinar ${r.nombre.toLowerCase()} con lo que hay en la despensa.` };
+    juegos.siguienteIntro = { clave: 'cocinar', que: `Vais a cocinar ${r.nombre.toLowerCase()} con lo que hay en la despensa.`, premio: `${r.icono} ${r.nombre} · ⭐ ${(window.xpDe ? window.xpDe('cocinar') : 5)}` };
     const puntos = await juegos.custom(r.icono, r.nombre, j => {
       let ronda = 0;
       let aciertos = 0;
@@ -908,6 +911,7 @@ export class Casa2 {
     const d = m.userData.datos;
     const total = d.lavando.prendas;
     ui.cerrarMenu && ui.cerrarMenu();
+    juegos.ponerPremio(`hasta 🪙 ${paga(8 * total + 5)} · ⭐ ${(window.xpDe ? window.xpDe('tender') : 5)}`);
     const puntos = await juegos.custom('👕', 'Tender la ropa', j => {
       j.info('La cuerda se mueve: suelta cada prenda encima de una pinza libre');
       const huecos = [0.12, 0.31, 0.5, 0.69, 0.88].map(x => ({ x, prenda: null }));

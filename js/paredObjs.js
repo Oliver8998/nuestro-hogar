@@ -1,5 +1,6 @@
 import { COLORES_TELEFONO } from './telefono.js';
 import * as THREE from 'three';
+import { crearRepisa } from './paloma.js';
 import { MASCARA_VENTANA } from './ambiente.js';
 
 export const TAM_VENTANA = {
@@ -38,6 +39,9 @@ function crearVentana(colorMarco, cieloTex) {
   void cieloTex;
   cielo.position.z = 0.001;
   g.add(cielo);
+  const fuera = crearRepisa();
+  fuera.position.set(0, -0.64, -0.156);
+  g.add(fuera);
   g.userData.mat = mat;
   return g;
 }
@@ -69,7 +73,8 @@ export class ObjetosPared {
   deHab(k = this.ctx.claveHab()) {
     const l = this.lista();
     if (!l.some(o => o.hab === k && o.principal)) l.push({ id: `v0-${k}`, tipo: 'ventana', principal: true, hab: k, pared: 0, x: 1, y: 1.5 });
-    if (!l.some(o => o.hab === k && o.tipo === 'telefono')) l.push({ id: `t-${k}`, tipo: 'telefono', hab: k, pared: 0, x: -1.55, y: 1.3 });
+    if (!l.some(o => o.hab === k && o.tipo === 'telefono')) l.push({ id: `t-${k}`, tipo: 'telefono', hab: k, pared: 0, x: -0.05, y: 1.3 });
+    for (const o of l) if (o.tipo === 'telefono' && o.pared === 0 && o.x === -1.55 && o.y === 1.3) o.x = -0.05;
     if (!l.some(o => o.hab === k && o.tipo === 'cartel')) l.push({ id: `c-${k}`, tipo: 'cartel', hab: k, pared: 0, x: -1.0, y: 2.15 });
     return l.filter(o => o.hab === k);
   }
@@ -136,7 +141,7 @@ export class ObjetosPared {
       if (!o.principal && sala.enHueco && sala.enHueco(o.pared, o.x)) continue;
       if (o.tipo === 'telefono') {
         telefono.fijar(o.pared, o.x, o.y);
-        if (telefono.color !== (o.color || 'negro')) telefono.ponerColor(o.color || 'negro');
+        if (telefono.color !== (o.color || 'rojo')) telefono.ponerColor(o.color || 'rojo');
         continue;
       }
       if (o.tipo === 'cartel') {
@@ -577,7 +582,7 @@ export class ObjetosPared {
       return [{ icono: '✏️', texto: 'Cambiar texto', accion: () => { this.deseleccionar(); this.ctx.refrescarMenu && this.ctx.refrescarMenu(); this.ctx.abrirAjustes && this.ctx.abrirAjustes(); } }];
     }
     if (r.tipo === 'telefono') {
-      const actual = COLORES_TELEFONO.find(c => c.id === (r.color || 'negro')) || COLORES_TELEFONO[0];
+      const actual = COLORES_TELEFONO.find(c => c.id === (r.color || 'rojo')) || COLORES_TELEFONO[1];
       return [
         { icono: '☎️', texto: 'Mensajes', accion: () => { this.ctx.telefono.descolgado = 1.4; this.ctx.abrirTelefono(); } },
         {

@@ -27,12 +27,12 @@ const PASOS = [
   },
   {
     id: 'comprar', objetivo: () => '#det-comprar',
-    texto: 'Elige algo de la lista (el martillo para la tabla del suelo, por ejemplo) y dale a <b>Comprar</b>. Lo traerá un dron',
+    texto: 'Elige algo de la lista (el martillo para la tabla del suelo, por ejemplo) y dale a <b>Comprar</b>. Lo traerá el repartidor por el ascensor',
     avanza: ['pedido']
   },
   {
     id: 'paquete', objetivo: c => c.posPaquete(),
-    texto: c => (c.posPaquete() ? '¡Ya está aquí! Toca el <b>paquete</b> que cuelga del dron para cogerlo' : 'El dron viene de camino… 🛸'),
+    texto: c => (c.posPaquete() ? '¡Ya está aquí! Toca el <b>paquete</b> que ha dejado en el ascensor para cogerlo' : 'El repartidor viene de camino… 📦'),
     avanza: ['paquete']
   },
   {
