@@ -68,6 +68,7 @@ function ruido(duracion, { volumen = 0.08, freq = 1800, q = 1, inicio = 0, piso 
   const t = c.currentTime + inicio;
   const src = c.createBufferSource();
   src.buffer = bufRuido;
+  src.loop = true;
   const f = c.createBiquadFilter();
   f.type = 'bandpass';
   f.frequency.value = freq;
@@ -283,7 +284,7 @@ export const sonido = {
     src.loop = true;
     const f = c.createBiquadFilter();
     f.type = 'lowpass';
-    f.frequency.value = 180;
+    f.frequency.value = 260;
     const am = c.createGain();
     am.gain.value = 0;
     const lfo = c.createOscillator();

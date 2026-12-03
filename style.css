@@ -4666,3 +4666,18 @@ button:active, .pastilla:active { filter: brightness(.9); }
 #chat .chat-msg.suyo::after { content: ''; position: absolute; left: -5px; bottom: 0; border: 6px solid transparent; border-right-color: #fff; border-bottom-color: #fff; }
 #chat .chat-msg.emoji::after { display: none; }
 #chat .chat-lista { background: radial-gradient(rgba(201,96,122,.06) 1.5px, transparent 1.5px); background-size: 16px 16px; }
+
+/* v193: monedas, gemas y tickets sin fondo blanco en las interfaces */
+.pastilla.moneda, .pastilla.gema, .pastilla.ticket, .cabecera-acciones .pastilla { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+.tienda-cabecera .pastilla { color: #fff; font-size: 19px; text-shadow: 0 0 3px rgba(40, 26, 16, .95), 0 1px 3px rgba(40, 26, 16, .8), 0 0 8px rgba(40, 26, 16, .35); }
+.tienda-cabecera .pastilla span { color: #fff; }
+.gemas-tienda button.caro { opacity: .5; }
+.fila-camara { top: calc(env(safe-area-inset-top) + 20px) !important; }
+#menu-camara { top: calc(env(safe-area-inset-top) + 80px) !important; }
+#btn-centrar { position: fixed; top: calc(env(safe-area-inset-top) + 74px); left: 50%; transform: translateX(-50%); z-index: 4; pointer-events: auto; border: 0; font: inherit; font-weight: 900; font-size: 13px; color: #fff; padding: 6px 12px; border-radius: 16px; background: rgba(40, 26, 16, .42); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); white-space: nowrap; animation: aparecer-centrar .25s ease; }
+#btn-centrar.oculto { display: none; }
+#btn-centrar:active { transform: translateX(-50%) scale(.94); }
+@keyframes aparecer-centrar { from { opacity: 0; transform: translateX(-50%) translateY(-6px); } }
+#hud .hud-izquierda #pill-pareja { margin-top: 4px; pointer-events: auto; }
+#hud .pastilla.moneda, #hud #pill-gemas { pointer-events: auto; cursor: pointer; }
+body.con-centrar #aviso { top: calc(env(safe-area-inset-top) + 112px); }

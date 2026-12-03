@@ -94,6 +94,9 @@ export class Controles {
     if (!m || this.gestor.tieneEncima(m)) return false;
     const s = this.puntoColocacion(x, y, m);
     if (!s) return false;
+    const g = this.gestor;
+    const C = 0.5;
+    if (s.x < -g.lx * C - 0.1 || s.x > (g.lx + g.ex) * C + 0.1 || s.z < -g.lz * C - 0.1 || s.z > g.lz * C + 0.1) return false;
     this.gestor.arrastrar(m, s.x, s.z);
     const t = m.userData.tmp;
     if (t && t.valido) {

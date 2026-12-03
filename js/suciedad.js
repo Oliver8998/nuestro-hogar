@@ -2,13 +2,16 @@ import * as THREE from 'three';
 import { enSala } from './medidas.js';
 import { crearPersonaje, animarPersonaje } from './personajes.js';
 import { liberar, modeloSuelto } from './modelos.js';
+import { crearExclamacion } from './telefono.js';
+
+export const DEPOSITO_ROBOT = 16;
 
 export const TIPOS = {
   polvo: { nombre: 'Polvo', producto: 'atrapapolvo', descripcion: 'Bolas de polvo rodando por el suelo. ¡Achís!', cada: 1080, max: 2, peso: 6, robot: true },
   telarana: { nombre: 'Telaraña', producto: 'plumero', descripcion: 'Una araña se ha puesto muy cómoda en la esquina.', cada: 2700, max: 1, peso: 8 },
   bichos: { nombre: 'Hormigas', producto: 'insecticida', descripcion: 'Una fila de hormigas buscando migas.', cada: 3600, max: 1, peso: 12 },
   barro: { nombre: 'Mancha pegajosa', producto: 'limpiador', descripcion: 'Algo se ha derramado y el suelo se pega.', cada: 2400, max: 1, peso: 10, robot: true },
-  caca: { nombre: 'Caca', producto: 'bolsitas', descripcion: 'Alguien no ha llegado a tiempo…', peso: 15 },
+  caca: { nombre: 'Caca', producto: 'bolsitas', descripcion: 'Alguien no ha llegado a tiempo…', peso: 15, robot: true },
   pis: { nombre: 'Pis', producto: 'limpiador', descripcion: 'Un charquito sospechoso… ¡alguien no ha aguantado!', peso: 8, robot: true }
 };
 
@@ -550,6 +553,20 @@ export class Suciedad {
       this.robot = { base, malla, estado: 'casa', t: 8, objetivo: null };
     }
     const r = this.robot;
+    const datos = base.userData.datos || (base.userData.datos = {});
+    const lleno = (datos.deposito || 0) >= DEPOSITO_ROBOT;
+    if (lleno && r.estado === 'casa') {
+      if (!r.aviso) {
+        r.aviso = crearExclamacion(0.3);
+        r.aviso.userData.mueble = base;
+        r.aviso.userData.robotLleno = true;
+        this.escena.add(r.aviso);
+      }
+      r.aviso.position.set(base.position.x, 0.55 + Math.abs(Math.sin(this.t * 3)) * 0.06, base.position.z);
+    } else if (r.aviso) {
+      this.escena.remove(r.aviso);
+      r.aviso = null;
+    }
     const casa = base.position.clone().add(new THREE.Vector3(0, 0, 0.06).applyAxisAngle(new THREE.Vector3(0, 1, 0), base.rotation.y));
     const enCasa = r.estado === 'casa';
     base.userData.mallas.slice(3).forEach(m => { m.visible = enCasa; });
@@ -580,7 +597,8 @@ export class Suciedad {
 
     if (r.estado === 'casa') {
       r.t -= dt;
-      if (r.t <= 0) {
+      if (r.t <= 0 && lleno) r.t = 5;
+      else if (r.t <= 0) {
         r.t = 10;
         const objetivos = this.lista.filter(d => TIPOS[d.tipo].robot);
         if (objetivos.length) {
@@ -605,9 +623,11 @@ export class Suciedad {
       if (r.t <= 0) {
         if (!r.objetivo.limpia) {
           this.eventos.particula('✨', r.objetivo.grupo.position);
+          datos.deposito = Math.min(DEPOSITO_ROBOT, (datos.deposito || 0) + (r.objetivo.tipo === 'caca' ? 2 : 1));
           this.limpiar(r.objetivo, 'robot');
+          if (datos.deposito >= DEPOSITO_ROBOT && this.eventos.alRobotLleno) this.eventos.alRobotLleno(base);
         }
-        const siguiente = this.lista.filter(d => TIPOS[d.tipo].robot)[0];
+        const siguiente = (datos.deposito || 0) >= DEPOSITO_ROBOT ? null : this.lista.filter(d => TIPOS[d.tipo].robot)[0];
         if (siguiente) {
           r.objetivo = siguiente;
           r.estado = 'ir';
@@ -619,6 +639,20 @@ export class Suciedad {
         r.t = 10;
       });
     }
+  }
+
+  vaciarRobot() {
+    const base = this.robot && this.robot.base;
+    if (!base) return false;
+    const datos = base.userData.datos || (base.userData.datos = {});
+    if (!datos.deposito) return false;
+    datos.deposito = 0;
+    this.eventos.particula('🗑️', base.position, 3);
+    return true;
+  }
+
+  depositoRobot(base) {
+    return Math.min(DEPOSITO_ROBOT, ((base && base.userData.datos) || {}).deposito || 0);
   }
 
   actualizarLimpiadora(dt) {

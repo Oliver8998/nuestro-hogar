@@ -193,6 +193,15 @@ export class CamaraIso {
     this.objetivoObj.z = THREE.MathUtils.clamp(this.objetivoObj.z, -this.limZ, this.limZ + 1.2);
   }
 
+  movida() {
+    const paso = Math.PI * 2;
+    const da = Math.abs(((this.anguloObj - ANGULO_INICIAL) % paso + paso) % paso);
+    const giro = Math.min(da, paso - da) > 0.05;
+    const zoom = Math.abs(this.zoomObj - this.zoomFit) > 0.04;
+    const pan = Math.hypot(this.objetivoObj.x - this.centroX, this.objetivoObj.z) > 0.2;
+    return this.lejos || giro || zoom || pan;
+  }
+
   reiniciar() {
     const vueltas = Math.round((this.anguloObj - ANGULO_INICIAL) / (Math.PI * 2));
     this.anguloObj = ANGULO_INICIAL + vueltas * Math.PI * 2;

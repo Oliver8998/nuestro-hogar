@@ -387,6 +387,30 @@ export async function cargarMascotasKenney(especies) {
 }
 
 const PROPIOS = new Map();
+const TEX_OJOS = new Map();
+
+export function cerrarOjos(p, cerrar) {
+  if (!p.pieles || !p.pieles.length || !p.texOjos) return;
+  if (p.ojosCerrados === cerrar) return;
+  let t = TEX_OJOS.get(p.texOjos);
+  if (!t) {
+    const base = p.pieles[0].abierta;
+    t = new THREE.TextureLoader().load(p.texOjos, () => { t.listo = true; });
+    t.flipY = false;
+    t.colorSpace = base.colorSpace;
+    t.wrapS = base.wrapS;
+    t.wrapT = base.wrapT;
+    t.channel = base.channel;
+    t.anisotropy = base.anisotropy;
+    TEX_OJOS.set(p.texOjos, t);
+  }
+  if (cerrar && !t.listo) return;
+  p.ojosCerrados = cerrar;
+  for (const k of p.pieles) {
+    k.mat.map = cerrar ? t : k.abierta;
+    k.mat.needsUpdate = true;
+  }
+}
 let clonarSkin = null;
 
 function modeloPropio(e) {
@@ -396,8 +420,13 @@ function modeloPropio(e) {
   const cuerpo = new THREE.Group();
   raiz.add(cuerpo);
   const escena = clonarSkin(g.scene);
+  const pieles = [];
   escena.traverse(o => {
     if (o.isMesh) {
+      if (e.ojosCerrados && o.material && o.material.map) {
+        o.material = o.material.clone();
+        pieles.push({ mat: o.material, abierta: o.material.map });
+      }
       o.castShadow = true;
       o.receiveShadow = false;
       o.frustumCulled = false;
@@ -427,7 +456,7 @@ function modeloPropio(e) {
     const o = escena.getObjectByName(n);
     if (o) huesos[n] = o;
   }
-  const partes = { raiz, cuerpoGrupo: cuerpo, patas: [], ojos: [], alas: [], orejas: [], cola: null, colaPunta: null, cabeza: null, boca: null, lengua: null, mixer, acciones, clip: null, kenney: true, propio: true, nodos: {}, huesos };
+  const partes = { raiz, cuerpoGrupo: cuerpo, patas: [], ojos: [], alas: [], orejas: [], cola: null, colaPunta: null, cabeza: null, boca: null, lengua: null, mixer, acciones, clip: null, kenney: true, propio: true, nodos: {}, huesos, pieles, texOjos: e.ojosCerrados || null };
   ponerClip(partes, 'idle0', 0);
   mixer.update(0.01);
   raiz.scale.setScalar(e.tam * 1.5);

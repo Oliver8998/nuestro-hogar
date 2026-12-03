@@ -16,7 +16,7 @@ import { sonido } from './sonido.js';
 import { Entregas, MAX_PEDIDOS } from './entregas.js';
 import { Paloma } from './paloma.js';
 import { Viajes } from './viajes.js';
-import { Suciedad, TIPOS as TIPOS_SUCIEDAD } from './suciedad.js';
+import { DEPOSITO_ROBOT, Suciedad, TIPOS as TIPOS_SUCIEDAD } from './suciedad.js';
 import { HISTORIA, EVENTOS, puntuacion, nuevasDiarias, infoDiaria, textoPremio } from './misiones.js';
 import { poolDe } from './ruleta.js';
 import { Minijuegos } from './minijuegos.js';
@@ -174,8 +174,25 @@ const mascotas = new GestorMascotas(escena, gestor, {
   sonido(tipo, m) {
     if (tipo === 'pop') sonido.pop();
     else if (tipo === 'miau') sonido.maullido(m ? 1.25 - 0.25 * m.madurez() : 1, 0.8 + Math.random() * 0.5);
-    else if (tipo === 'ronroneo') sonido.ronroneo(1.8);
-    else if (tipo === 'ronroneo-dormido') sonido.ronroneo(3.2, 0.22);
+    else if (tipo === 'ronroneo') sonido.ronroneo(1.8, 0.7);
+    else if (tipo === 'ronroneo-dormido') sonido.ronroneo(3.2, 0.42);
+    else if (tipo === 'cotorreo') {
+      const base = m ? 1.35 - 0.25 * m.madurez() : 1.2;
+      for (let k = 0; k < 7; k++) setTimeout(() => sonido.maullido(base * (1.15 + Math.random() * 0.2), 0.13), k * 110 + Math.random() * 30);
+    }
+    else if (tipo === 'discusion') {
+      const t0 = m ? 1.2 - 0.25 * m.madurez() : 1;
+      const pasos = [
+        [0, () => sonido.ruido(0.9, { freq: 260, q: 4, volumen: 0.09, piso: true })],
+        [0.5, () => sonido.maullido(t0 * 0.72, 1.1)],
+        [1.5, () => sonido.ruido(0.5, { freq: 3200, q: 0.7, volumen: 0.07, piso: true })],
+        [1.9, () => sonido.maullido(t0 * 0.9, 0.7)],
+        [2.5, () => sonido.ruido(1.1, { freq: 240, q: 4, volumen: 0.1, piso: true })],
+        [2.9, () => sonido.maullido(t0 * 0.66, 1.3)],
+        [4.1, () => sonido.ruido(0.45, { freq: 3400, q: 0.7, volumen: 0.08, piso: true })]
+      ];
+      pasos.forEach(([t, f]) => setTimeout(f, t * 1000));
+    }
     else if (tipo === 'aranar') [0, 0.35, 0.7, 1.05, 1.4, 1.75, 2.1].forEach((t, k) => setTimeout(() => sonido.ruido(0.16, { freq: 2400 + (k % 2) * 900, q: 1.2, volumen: 0.035, piso: true }), (0.35 + t) * 1000));
     else if (tipo === 'bufido') sonido.ruido(0.55, { freq: 3200, q: 0.7, volumen: 0.06, piso: true });
     else sonido.tic();
@@ -207,6 +224,12 @@ const suciedad = new Suciedad(escena, {
     particula(emoji, pos, n = 2) {
       const p = pantalla(new THREE.Vector3(pos.x, (pos.y || 0) + 0.3, pos.z));
       ui.particula(emoji, p.x, p.y, n);
+    },
+    alRobotLleno() {
+      sonido.tono(880, 0, 0.12, { tipo: 'square', volumen: 0.03 });
+      sonido.tono(660, 0.15, 0.18, { tipo: 'square', volumen: 0.03 });
+      ui.aviso('🤖 ¡El depósito del robot está lleno! Tocadlo para vaciarlo');
+      guardar();
     },
     alLimpiado(d, quien) {
       if (quien === 'yo' || quien === 'expres') {
@@ -636,6 +659,111 @@ function golpesVecino() {
   ui.aviso('🔨 ¡Pom, pom, pom! El vecino de abajo golpea el techo: ¡que son horas!');
 }
 
+const RUIDOS_ABAJO = {
+  fiesta: { aviso: '🎶 ¡Los de abajo tienen fiesta! Se oye el bajo por todo el suelo', iconos: ['🎵', '🎶', '🔊'], dur: 11 },
+  taladro: { aviso: '🔩 El vecino de abajo está taladrando… otra vez', iconos: ['🔩', '〰️', '💥'], dur: 7 },
+  muebles: { aviso: '🪑 Los de abajo están arrastrando muebles', iconos: ['〰️', '💨', '🪑'], dur: 6 },
+  martillo: { aviso: '🔨 ¡Toc, toc, toc! Los de abajo están colgando cuadros', iconos: ['🔨', '💥', '〰️'], dur: 5 }
+};
+let tRuidoAbajo = 240 + Math.random() * 300;
+let ondasSuelo = [];
+
+function plantaAbajoAjena() {
+  if (visitando || enPiso() || sala.esExterior()) return false;
+  const p = plantaDe(estado.habActual || 0);
+  if (typeof p !== 'number' || p <= 0 || p === PLANTA_AZOTEA) return false;
+  const nuestras = new Set([PLANTA_SALON, ...Object.values(estado.plantas || {})]);
+  return !nuestras.has(p - 1);
+}
+
+function puntoSueloAlAzar() {
+  const C = 0.5;
+  const x0 = -gestor.lx * C + 0.3;
+  const x1 = (gestor.lx + (gestor.ex || 0)) * C - 0.3;
+  const z0 = -gestor.lz * C + 0.3;
+  const z1 = gestor.lz * C - 0.3;
+  return new THREE.Vector3(x0 + Math.random() * (x1 - x0), 0.02, z0 + Math.random() * (z1 - z0));
+}
+
+function ondaSuelo(pos, color = 0xffffff) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.copy(pos);
+  m.scale.setScalar(0.1);
+  m.renderOrder = 5;
+  m.raycast = () => {};
+  escena.add(m);
+  ondasSuelo.push({ m, t: 0 });
+}
+
+function actualizarOndasSuelo(dt) {
+  if (!ondasSuelo.length) return;
+  ondasSuelo = ondasSuelo.filter(o => {
+    o.t += dt;
+    const k = o.t / 1.1;
+    o.m.scale.setScalar(0.1 + k * 0.9);
+    o.m.material.opacity = 0.6 * Math.max(0, 1 - k);
+    if (k < 1) return true;
+    escena.remove(o.m);
+    o.m.geometry.dispose();
+    o.m.material.dispose();
+    return false;
+  });
+}
+
+function ruidoVecinoAbajo(tipo = null) {
+  const tipos = Object.keys(RUIDOS_ABAJO);
+  tipo = tipo || tipos[Math.floor(Math.random() * tipos.length)];
+  const r = RUIDOS_ABAJO[tipo];
+  ui.avisoSuave(r.aviso);
+  const golpe = (t, fuerte = 1) => setTimeout(() => {
+    if (visitando || enPiso()) return;
+    const pos = puntoSueloAlAzar();
+    ondaSuelo(pos, tipo === 'fiesta' ? 0xffd27a : 0xffffff);
+    if (Math.random() < 0.55 * fuerte) {
+      const p = pantalla(pos);
+      ui.particula(r.iconos[Math.floor(Math.random() * r.iconos.length)], p.x, p.y, 1);
+    }
+  }, t * 1000);
+  if (tipo === 'fiesta') {
+    for (let t = 0; t < r.dur; t += 0.5) {
+      sonido.tono(58, t, 0.22, { tipo: 'sine', hasta: 36, volumen: 0.32, piso: true });
+      if (Math.floor(t * 2) % 4 === 2) sonido.ruido(0.12, { inicio: t, freq: 180, q: 2, volumen: 0.05, piso: true });
+      if (Math.floor(t * 2) % 8 < 4) sonido.tono([110, 98, 82, 92][Math.floor(t) % 4], t + 0.25, 0.22, { tipo: 'triangle', volumen: 0.07, piso: true, filtro: 300 });
+      golpe(t, 0.6);
+    }
+  } else if (tipo === 'taladro') {
+    for (const [t0, d] of [[0, 1.6], [2.4, 2.2], [5.2, 1.4]]) {
+      sonido.ruido(d, { inicio: t0, freq: 420, q: 6, volumen: 0.09, piso: true });
+      for (let t = t0; t < t0 + d; t += 0.35) golpe(t, 0.5);
+    }
+  } else if (tipo === 'muebles') {
+    for (const [t0, d] of [[0, 1.3], [1.8, 1.8], [4.2, 1.2]]) {
+      sonido.ruido(d, { inicio: t0, freq: 260, q: 1.5, volumen: 0.1, piso: true, hasta: 140 });
+      golpe(t0 + 0.2);
+      golpe(t0 + d * 0.7);
+    }
+    sonido.tono(62, 5.6, 0.3, { tipo: 'sine', hasta: 34, volumen: 0.35, piso: true });
+    golpe(5.6);
+  } else {
+    [0, 0.45, 0.9, 1.9, 2.3, 3.4, 3.75, 4.1].forEach(t => {
+      sonido.tono(90, t, 0.12, { tipo: 'sine', hasta: 45, volumen: 0.33, piso: true });
+      golpe(t);
+    });
+  }
+  setTimeout(() => { if (!visitando && !enPiso()) mascotas.asustarDelSuelo(); }, 600);
+}
+
+function revisarRuidoAbajo(dt) {
+  actualizarOndasSuelo(dt);
+  tRuidoAbajo -= dt;
+  if (tRuidoAbajo > 0) return;
+  tRuidoAbajo = 30;
+  if (!plantaAbajoAjena() || enMenu() || dialogoAbierto() || UI.ocupado() || ui.hojaAbierta || camaraIso.lejos || (guia && guia.activa())) return;
+  tRuidoAbajo = 420 + Math.random() * 540;
+  ruidoVecinoAbajo();
+}
+
 function aplicarRemoto(datos, conflicto = false, inicial = false) {
   if (!datos || !datos.estado) return;
   if (visitando) {
@@ -977,17 +1105,21 @@ const PACKS_GEMAS = [
   { gemas: 40, monedas: 2900 }
 ];
 
-function abrirGemas() {
+function abrirGemas(seccion = 'gemas') {
   sonido.tocar();
   const anuncio = puedeVerAnuncio(estado, 'gemas', 3);
-  const cuerpo = ui.abrirGen('💎 Gemas', `
-    <p class="gemas-info">Tenéis <b>💎 ${estado.gemas || 0}</b>. Las gemas sirven para ir más rápido: que un pedido llegue ya, limpiar la casa al instante o cambiarlas por monedas.<br><small>Se ganan con logros, misiones del día, subiendo de nivel y en el zarpazo del gato.</small></p>
-    <h4 class="gen-sub">💎 Conseguir gemas</h4>
+  const bloqueGemas = `<h4 class="gen-sub">💎 Conseguir gemas</h4>
     <button class="gem-anuncio"${anuncio ? '' : ' disabled'}><span>📺</span><div><b>Ver un anuncio</b><small>${anuncio ? `+2 💎 gratis · quedan ${3 - ((anunciosHoy(estado).por.gemas) || 0)} hoy` : 'Mañana podréis ver más'}</small></div><em>+2 💎</em></button>
-    <div class="gemas-reales">${PACKS_REALES.map((p, i) => `<button data-real="${i}">${p.etiqueta ? `<i>${p.etiqueta}</i>` : ''}<span class="gr-ico">${['💎', '💎💎', '👜', '🧰', '💰'][i]}</span><b>${p.gemas}${p.extra ? ` <small>+${p.extra}</small>` : ''}</b><em data-precio="${p.id}">${p.precio}</em></button>`).join('')}</div>
-    <h4 class="gen-sub">🪙 Cambiar gemas por monedas</h4>
-    <div class="gemas-tienda">${PACKS_GEMAS.map((p, i) => `<button data-i="${i}"><b>🪙 ${p.monedas}</b><span>💎 ${p.gemas}</span></button>`).join('')}</div>
-    <div class="dialogo-botones" style="margin-top:14px"><button class="secundario" id="gem-pedidos">📦 Mis pedidos</button><button class="secundario" id="gem-limpiar">🧹 Limpiar ya</button></div>`);
+    <div class="gemas-reales">${PACKS_REALES.map((p, i) => `<button data-real="${i}">${p.etiqueta ? `<i>${p.etiqueta}</i>` : ''}<span class="gr-ico">${['💎', '💎💎', '👜', '🧰', '💰'][i]}</span><b>${p.gemas}${p.extra ? ` <small>+${p.extra}</small>` : ''}</b><em data-precio="${p.id}">${p.precio}</em></button>`).join('')}</div>`;
+  const bloqueMonedas = `<h4 class="gen-sub">🪙 ${seccion === 'monedas' ? 'Comprar monedas con gemas' : 'Cambiar gemas por monedas'}</h4>
+    <div class="gemas-tienda">${PACKS_GEMAS.map((p, i) => `<button data-i="${i}"${(estado.gemas || 0) < p.gemas ? ' class="caro"' : ''}><b>🪙 ${p.monedas}</b><span>💎 ${p.gemas}</span></button>`).join('')}</div>`;
+  const monedas = seccion === 'monedas';
+  const cuerpo = ui.abrirGen(monedas ? '🪙 Comprar monedas' : '💎 Gemas', `
+    <p class="gemas-info">${monedas ? `Tenéis <b>🪙 ${estado.monedas}</b> y <b>💎 ${estado.gemas || 0}</b>. Cambiad gemas por monedas para comprar muebles y reformas.<br><small>Si os faltan gemas, más abajo podéis conseguir más.</small>` : `Tenéis <b>💎 ${estado.gemas || 0}</b>. Las gemas sirven para ir más rápido: que un pedido llegue ya, limpiar la casa al instante o cambiarlas por monedas.<br><small>Se ganan con logros, misiones del día, subiendo de nivel y en el zarpazo del gato.</small>`}</p>
+    ${monedas ? bloqueMonedas + bloqueGemas : bloqueGemas + bloqueMonedas}
+    <div class="dialogo-botones" style="margin-top:14px">${monedas ? '<button class="secundario" id="gem-movs">📜 Movimientos</button>' : ''}<button class="secundario" id="gem-pedidos">📦 Mis pedidos</button><button class="secundario" id="gem-limpiar">🧹 Limpiar ya</button></div>`);
+  const movs = cuerpo.querySelector('#gem-movs');
+  if (movs) movs.addEventListener('click', () => { ui.cerrarHojas(); setTimeout(() => abrirMovimientos(), 200); });
   cuerpo.querySelectorAll('.gemas-tienda button').forEach(b => b.addEventListener('click', () => {
     const pk = PACKS_GEMAS[Number(b.dataset.i)];
     if (!gastarGemas(pk.gemas, `cambiar por ${pk.monedas} monedas`)) return;
@@ -1011,7 +1143,7 @@ function abrirGemas() {
     ganarGemas(2, 'Por ver un anuncio');
     guardar();
     ui.cerrarHojas();
-    setTimeout(() => abrirGemas(), 250);
+    setTimeout(() => abrirGemas(seccion), 250);
   });
   cuerpo.querySelectorAll('[data-real]').forEach(b => b.addEventListener('click', async () => {
     const pk = PACKS_REALES[Number(b.dataset.real)];
@@ -1517,10 +1649,20 @@ function hayPendiente() {
   return !!((controles && controles.pendiente) || (paredObjs && paredObjs.sel && paredObjs.sel.pendiente));
 }
 
+function vaciarRobot() {
+  if (!suciedad.vaciarRobot()) { ui.aviso('🤖 El depósito ya está vacío'); return; }
+  sonido.arreglo();
+  ui.aviso('🗑️ ¡Depósito vaciado! El robot vuelve al trabajo');
+  registrar('limpiar');
+  guardar();
+  refrescarMenu();
+}
+
 function opcionesMueble(m) {
   const datos = m.userData;
   const def = datos.def;
-  const opciones = [{
+  const extraRobot = def.robot ? [{ icono: '🗑️', texto: `Vaciar ${suciedad.depositoRobot(m)}/${DEPOSITO_ROBOT}`, accion: () => vaciarRobot() }] : [];
+  const opciones = [...extraRobot, {
     icono: '⟳',
     texto: 'Girar',
     accion: () => {
@@ -2185,6 +2327,7 @@ controles = new Controles(canvas, camaraIso, gestor, sala, mascotas, entregas, {
     sonido.desbloquear();
   },
   alInteractuar(m) {
+    if (m.userData.def.robot && suciedad.depositoRobot(m) >= DEPOSITO_ROBOT) { vaciarRobot(); return; }
     interacciones.tocar(m);
   },
   alInteractuarMascota(m) {
@@ -4179,7 +4322,7 @@ inmobiliaria = new Inmobiliaria({
 });
 ui.puedeItem = d => puedeItem(d);
 document.getElementById('pill-nivel').addEventListener('click', () => { sonido.tocar(); experiencia.abrir(); });
-document.querySelector('#hud .pastilla.moneda').addEventListener('click', () => { sonido.tocar(); abrirMovimientos(); });
+document.querySelector('#hud .pastilla.moneda').addEventListener('click', () => abrirGemas('monedas'));
 document.getElementById('btn-ajustes').addEventListener('click', () => { sonido.tocar(); mas.abrirAjustes(); });
 const menuCamara = document.getElementById('menu-camara');
 const flechaCamara = document.getElementById('flecha-camara');
@@ -4194,12 +4337,36 @@ menuCamara.querySelectorAll('button').forEach(b => b.addEventListener('click', e
   sonido.tocar();
   menuCamara.classList.add('oculto');
   const c = b.dataset.c;
-  if (c === 'centrar') camaraIso.reiniciar();
+  if (c === 'centrar') centrarCamara();
   else if (c === 'calle') { const ir = !camaraIso.lejos; salirVistaEdificio(); camaraIso.vistaCalle(ir); edificio.verTorre(ir); }
   else if (c === 'plantas') verPlantasEdificio();
   else if (c === 'girar') camaraIso.rotar(Math.PI / 2);
   else if (c === 'foto') mas.modoFoto();
 }));
+function centrarCamara() {
+  if (camaraIso.lejos) {
+    salirVistaEdificio();
+    if (camaraIso.lejos) { camaraIso.vistaCalle(false); edificio.verTorre(false); }
+  }
+  camaraIso.reiniciar();
+}
+const btnCentrar = document.getElementById('btn-centrar');
+btnCentrar.addEventListener('click', e => {
+  e.stopPropagation();
+  sonido.tocar();
+  centrarCamara();
+  btnCentrar.classList.add('oculto');
+  document.body.classList.remove('con-centrar');
+});
+let tCentrar = 0;
+function revisarBotonCentrar(dt) {
+  tCentrar -= dt;
+  if (tCentrar > 0) return;
+  tCentrar = 0.3;
+  const ver = !enMenu() && !visitando && !document.body.classList.contains('modo-foto') && !camaraIso.agarrada && camaraIso.movida();
+  btnCentrar.classList.toggle('oculto', !ver);
+  document.body.classList.toggle('con-centrar', ver);
+}
 function verPlantasEdificio() {
   if (visitando || enPiso()) { ui.aviso('Solo se puede en vuestro edificio', true); return; }
   asegurarPlantas();
@@ -4699,10 +4866,12 @@ function resolverIcono(mejor) {
   if (vida.visitante && dueno(p => p === vida.visitante)) return () => vida.atenderVisita();
   if (dueno(p => p === vida.cuadroLuz || p === vida.gotera)) return () => vida.arreglarAveria();
   if (telefono.excl === mejor) return () => { telefono.descolgado = 1.4; abrirTelefono(); };
+  if (paloma.aviso === mejor) return () => { sonido.pop(); paloma.irse(); setTimeout(() => abrirNoticias(), 350); };
   const paq = dueno(p => p.userData && p.userData.pedido);
   if (paq && paq.userData.pedido.estado === 'puerta') return () => abrirPaquete(paq.userData.pedido);
   if (paq) return null;
   const mueble = (mejor.userData.mueble && gestor.muebles.includes(mejor.userData.mueble) ? mejor.userData.mueble : null) || dueno(p => p.userData && p.userData.def && gestor.muebles.includes(p));
+  if (mueble && mejor.userData.robotLleno) return () => vaciarRobot();
   if (mueble && mejor.userData.sed) return () => { usos.regarDirecto(mueble).then(ok => { if (ok) refrescarHud(); }); };
   if (mueble) return () => interacciones.tocar(mueble);
   return null;
@@ -4723,6 +4892,16 @@ function noticiasNuevas() {
 }
 
 const paloma = new Paloma(escena);
+mascotas.ventanas = () => {
+  if (visitando || enMenu() || !paredObjs || sala.esExterior()) return [];
+  return paredObjs.candidatos().filter(c => c.tipo === 'ventana' && c.obj.parent && c.obj.parent.visible).map(c => {
+    c.obj.updateMatrixWorld(true);
+    const p = escena.worldToLocal(c.obj.getWorldPosition(new THREE.Vector3()));
+    const q = escena.worldToLocal(c.obj.localToWorld(new THREE.Vector3(0, 0, 1)));
+    const n = q.sub(p).setY(0).normalize();
+    return { x: p.x, z: p.z, nx: n.x, nz: n.z };
+  });
+};
 function ventanaPaloma() {
   if (visitando || enMenu() || sala.esExterior() || sala.ventanaRota()) return null;
   const v = sala.ventana;
@@ -4750,6 +4929,10 @@ function revisarPaloma(dt) {
   if (!noticiasNuevas().length) return;
   if (paloma.llegar(v)) {
     sonido.tono && [0, 0.18].forEach(t => sonido.tono(660, t, 0.12, { tipo: 'sine', volumen: 0.03 }));
+    setTimeout(() => {
+      const g = mascotas.lista.find(m => m.e.gato && !m.encima && !m.montaRobot && !m.viajando && !(m.ocupadoHasta > m.t) && ['quieto', 'sentado', 'tumbado', 'mirar', 'acicalarse', 'andar'].includes(m.estado));
+      if (g && paloma.activa()) mascotas.asomarse(g);
+    }, 3300);
     setTimeout(() => ui.avisoSuave('🕊️ Una paloma os ha traído el periódico de hoy a la ventana. ¡Tocadla!'), 2800);
   }
 }
@@ -5330,7 +5513,7 @@ function colocarMenu(dt) {
   ui.posicionarMenu(s.x, s.y);
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.__h = { abrirHabitaciones: () => abrirHabitaciones(), revisarDeseosMostrador: () => revisarDeseosMostrador(), deseosEnMostrador: t => deseosEnMostrador(t), contexto: () => contexto(), viajes: () => viajes, cambiarHabitacion: i => cambiarHabitacion(i), habsCasa: () => habsCasa(), paloma: () => paloma, abrirObras: () => abrirObras(), abrirPedidos, hacerObra, ambienteObj: ambiente, inventario, minijuegos, encargos, THREE, sala, paredObjs, interacciones, controles, guia, telefono, entregas, trabajos, estado, gestor, mascotas, casa2, mascotas2, social, sorpresas, controles, sala, opcionesMueble, opcionesMascota, sync, lofi, mas, ui, aplicarEstiloCasa, acogedor, pintarChipsVida, experiencia, suciedad, vida, inmobiliaria: () => inmobiliaria, registrar, abrirObras, refrescarHud, inicio, camaraIso, duo, album, usos, renderer, escena, guardar, sueno, juegos, edificio, aplicarRemoto, instantanea, arcade };
+if (new URLSearchParams(location.search).has('debug')) window.__h = { ruidoVecinoAbajo: t => ruidoVecinoAbajo(t), plantaAbajoAjena: () => plantaAbajoAjena(), abrirGemas: s => abrirGemas(s), abrirHabitaciones: () => abrirHabitaciones(), revisarDeseosMostrador: () => revisarDeseosMostrador(), deseosEnMostrador: t => deseosEnMostrador(t), contexto: () => contexto(), viajes: () => viajes, cambiarHabitacion: i => cambiarHabitacion(i), habsCasa: () => habsCasa(), paloma: () => paloma, abrirObras: () => abrirObras(), abrirPedidos, hacerObra, ambienteObj: ambiente, inventario, minijuegos, encargos, THREE, sala, paredObjs, interacciones, controles, guia, telefono, entregas, trabajos, estado, gestor, mascotas, casa2, mascotas2, social, sorpresas, controles, sala, opcionesMueble, opcionesMascota, sync, lofi, mas, ui, aplicarEstiloCasa, acogedor, pintarChipsVida, experiencia, suciedad, vida, inmobiliaria: () => inmobiliaria, registrar, abrirObras, refrescarHud, inicio, camaraIso, duo, album, usos, renderer, escena, guardar, sueno, juegos, edificio, aplicarRemoto, instantanea, arcade };
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(reloj.getDelta(), 0.1);
@@ -5346,6 +5529,7 @@ renderer.setAnimationLoop(() => {
   }
   if (enMenu() || juegoTapando()) { sync.actualizar(dt); return; }
   camaraIso.actualizar(dt);
+  revisarBotonCentrar(dt);
   sala.actualizarParedes(camaraIso.direccionHorizontal());
   sala.marcarPuerta(gestor.rejilla.visible || !!(paredObjs && paredObjs.arrastrando) || !!(paredObjs && paredObjs.ctx.cuadros && paredObjs.ctx.cuadros() && paredObjs.ctx.cuadros().colocando), texturaVeto());
   sala.actualizar(dt);
@@ -5383,6 +5567,7 @@ renderer.setAnimationLoop(() => {
   }
   entregas.actualizar(dt);
   revisarPaloma(dt);
+  revisarRuidoAbajo(dt);
   if (viajes && !visitando) viajes.actualizar(dt);
   suciedad.visibilidadParedes(sala.visibles());
   suciedad.actualizar(dt, hayTrampa());

@@ -11,6 +11,8 @@ export const TAM_VENTANA = {
 };
 export const PRECIO_VENTANA = 600;
 const ALTO = 2.6;
+const CONTACTO_PARED = 0.09;
+const AREA_CONTACTO = 0.035;
 const NOMBRE_PARED = { 0: 'del fondo', 1: 'de enfrente', 2: 'de la izquierda', 3: 'de la derecha' };
 
 function crearVentana(colorMarco, cieloTex) {
@@ -195,6 +197,7 @@ export class ObjetosPared {
       const [w, h] = this.medidas(usado);
       r.push({ x: usado.x, y: usado.y, w, h });
     }
+    r.push(...this.contactosMuebles(pared));
     if (conCuadros) {
       const cuadros = this.ctx.cuadros();
       for (const c of cuadros.enEstaHab()) {
@@ -204,6 +207,105 @@ export class ObjetosPared {
       }
     }
     return r;
+  }
+
+  contactosMuebles(pared) {
+    const { sala, gestor } = this.ctx;
+    const pw = sala && sala.paredes[pared];
+    if (!pw || !gestor) return [];
+    pw.updateMatrixWorld(true);
+    const inv = pw.matrixWorld.clone().invert();
+    const firmaPared = `${pared}|${pw.matrixWorld.elements.map(n => n.toFixed(3)).join(',')}`;
+    const res = [];
+    const v = new THREE.Vector3();
+    const M = new THREE.Matrix4();
+    const caja = new THREE.Box3();
+    for (const mu of gestor.muebles) {
+      const d = mu.userData;
+      if (!d || !d.def || d.def.suelo || !mu.visible) continue;
+      const firma = `${firmaPared}|${d.def.id}|${d.x0},${d.z0},${d.rot},${(d.base || 0).toFixed(3)}`;
+      d.contactoPared = d.contactoPared || {};
+      let rects = d.contactoPared[pared];
+      if (!rects || rects.firma !== firma) {
+        rects = { firma, lista: [] };
+        d.contactoPared[pared] = rects;
+        mu.updateMatrixWorld(true);
+        caja.setFromObject(mu).applyMatrix4(inv);
+        if (caja.min.z - sala.cara < CONTACTO_PARED && caja.max.z - sala.cara > -0.2) {
+          const celdas = new Map();
+          const Q = 0.04;
+          const a = new THREE.Vector3();
+          const b = new THREE.Vector3();
+          const c = new THREE.Vector3();
+          const ab = new THREE.Vector3();
+          const ac = new THREE.Vector3();
+          mu.traverse(o => {
+            if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position) return;
+            for (let p = o; p && p !== mu; p = p.parent) if (!p.visible) return;
+            if (o.userData.resalte || o.userData.mancha || (o.material && o.material.transparent && o.material.opacity < 0.3)) return;
+            const pos = o.geometry.attributes.position;
+            const idx = o.geometry.index;
+            const n = idx ? idx.count : pos.count;
+            M.multiplyMatrices(inv, o.matrixWorld);
+            for (let t = 0; t + 2 < n; t += 3) {
+              a.fromBufferAttribute(pos, idx ? idx.getX(t) : t).applyMatrix4(M);
+              b.fromBufferAttribute(pos, idx ? idx.getX(t + 1) : t + 1).applyMatrix4(M);
+              c.fromBufferAttribute(pos, idx ? idx.getX(t + 2) : t + 2).applyMatrix4(M);
+              const pa = a.z - sala.cara;
+              const pb = b.z - sala.cara;
+              const pc = c.z - sala.cara;
+              if (Math.max(pa, pb, pc) > CONTACTO_PARED || Math.min(pa, pb, pc) < -0.05) continue;
+              ab.subVectors(b, a);
+              ac.subVectors(c, a);
+              ab.cross(ac);
+              const area = ab.length() / 2;
+              if (area < 1e-6 || Math.abs(ab.z) / (area * 2) < 0.9) continue;
+              const x0 = Math.min(a.x, b.x, c.x), x1 = Math.max(a.x, b.x, c.x);
+              const y0 = Math.min(a.y, b.y, c.y), y1 = Math.max(a.y, b.y, c.y);
+              const nc = Math.max(1, (Math.floor(x1 / Q) - Math.floor(x0 / Q) + 1) * (Math.floor(y1 / Q) - Math.floor(y0 / Q) + 1));
+              for (let i = Math.floor(x0 / Q); i <= Math.floor(x1 / Q); i++) for (let j = Math.floor(y0 / Q); j <= Math.floor(y1 / Q); j++) {
+                const k = `${i},${j}`;
+                celdas.set(k, (celdas.get(k) || 0) + area / nc);
+              }
+            }
+          });
+          const vistas = new Set();
+          const trozos = [];
+          for (const k of celdas.keys()) {
+            if (vistas.has(k)) continue;
+            const pila = [k];
+            vistas.add(k);
+            let i0 = Infinity, i1 = -Infinity, j0 = Infinity, j1 = -Infinity, area = 0;
+            while (pila.length) {
+              const kk0 = pila.pop();
+              area += celdas.get(kk0);
+              const [i, j] = kk0.split(',').map(Number);
+              i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j);
+              for (let di = -2; di <= 2; di++) for (let dj = -2; dj <= 2; dj++) {
+                const kk = `${i + di},${j + dj}`;
+                if (celdas.has(kk) && !vistas.has(kk)) { vistas.add(kk); pila.push(kk); }
+              }
+            }
+            if (area < AREA_CONTACTO || (j1 - j0 + 1) * Q < 0.06) continue;
+            trozos.push({ x0: i0 * Q, x1: (i1 + 1) * Q, y0: j0 * Q, y1: (j1 + 1) * Q });
+          }
+          for (let cambio = true; cambio;) {
+            cambio = false;
+            for (let i = 0; i < trozos.length && !cambio; i++) for (let j = i + 1; j < trozos.length && !cambio; j++) {
+              const p = trozos[i], q = trozos[j];
+              if (Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0) > 0.04) {
+                trozos[i] = { x0: Math.min(p.x0, q.x0), x1: Math.max(p.x1, q.x1), y0: Math.min(p.y0, q.y0), y1: Math.max(p.y1, q.y1) };
+                trozos.splice(j, 1);
+                cambio = true;
+              }
+            }
+          }
+          for (const t of trozos) rects.lista.push({ x: (t.x0 + t.x1) / 2, y: (t.y0 + t.y1) / 2, w: t.x1 - t.x0, h: t.y1 - t.y0, mueble: true });
+        }
+      }
+      res.push(...rects.lista);
+    }
+    return res;
   }
 
   choca(rect, pared, excluir, conCuadros = true) {

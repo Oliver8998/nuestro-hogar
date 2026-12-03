@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { crearExclamacion } from './telefono.js';
 
 const CAPA = 2;
 
@@ -145,6 +146,9 @@ export class Paloma {
     this.p.visible = false;
     this.p.traverse(o => o.layers.set(CAPA));
     escena.add(this.p);
+    this.aviso = crearExclamacion(0.3);
+    this.aviso.visible = false;
+    escena.add(this.aviso);
     this.estado = 'fuera';
     this.t = 0;
     this.ventana = null;
@@ -192,6 +196,7 @@ export class Paloma {
 
   quitar() {
     this.estado = 'fuera';
+    this.aviso.visible = false;
     this.p.visible = false;
   }
 
@@ -200,6 +205,7 @@ export class Paloma {
     const m = rayo.layers.mask;
     rayo.layers.enable(CAPA);
     const caja = new THREE.Box3().setFromObject(this.p).expandByScalar(0.12);
+    if (this.aviso.visible) caja.union(new THREE.Box3().setFromCenterAndSize(this.aviso.position, new THREE.Vector3(0.4, 0.4, 0.4)));
     const ok = rayo.ray.intersectsBox(caja);
     rayo.layers.mask = m;
     return ok;
@@ -216,12 +222,17 @@ export class Paloma {
   }
 
   actualizar(dt, visible) {
+    this.aviso.visible = false;
     if (!this.activa()) return;
     this.t += dt;
     const p = this.p;
     const s = this.sitio();
     p.visible = visible && !!s;
     if (!s) return;
+    if (this.estado === 'posada' && p.visible) {
+      this.aviso.visible = true;
+      this.aviso.position.copy(s.pos).add(new THREE.Vector3(0, 0.5 + Math.abs(Math.sin(this.t * 3)) * 0.06, 0));
+    }
     const mirar = s.fuera.clone().negate();
     if (this.estado === 'llegando') {
       const u = Math.min(1, this.t / 3.2);
