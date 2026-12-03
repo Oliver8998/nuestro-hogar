@@ -288,9 +288,15 @@ function habDe(i) {
   return estado.habs ? estado.habs[i] : null;
 }
 
+function nombreVisible(i, e = estado) {
+  if (e !== estado) return habsCasa(e)[i] || 'Salón';
+  if (i === 0) return estado.nombreSalon || `${nombrePlanta(PLANTA_SALON)} planta`;
+  return habsCasa()[i] || 'Salón';
+}
+
 function nombreHab(i) {
   if (i === INV) return estado.inversion ? `🔑 ${estado.inversion.calle}` : 'Piso';
-  return habsCasa()[i] || 'Salón';
+  return nombreVisible(i);
 }
 
 function todasHabitaciones() {
@@ -423,7 +429,7 @@ function infoPlantas(e = estado) {
   habs.forEach((h, i) => {
     if (EXTERIORES[h] && h !== 'Azotea') return;
     if (i !== 0 && h !== 'Azotea' && (!e.plantas || e.plantas[h] === undefined)) return;
-    info[plantaDe(i, e)] = h === 'Azotea' ? '🌇 Azotea' : `${iconoHab(h)} ${nombrePlanta(plantaDe(i, e))} · ${h}`;
+    info[plantaDe(i, e)] = h === 'Azotea' ? '🌇 Azotea' : e === estado && i === 0 && !estado.nombreSalon ? `🏠 ${nombreVisible(0)}` : `${iconoHab(h)} ${nombrePlanta(plantaDe(i, e))} · ${nombreVisible(i, e)}`;
   });
   return info;
 }
@@ -2005,7 +2011,7 @@ function pintarMoverMascota() {
   }
   const actual = estado.habActual || 0;
   const plantas = enPiso() ? [] : habsCasa().map((h, i) => ({ h, i })).filter(({ h, i }) => i !== actual && (i === 0 || tienePlanta(i) || EXTERIORES[h]));
-  b.innerHTML = `<b>✋ Tocad el suelo para dejar a ${escaparHtml(m.nombre)}</b>${plantas.length ? `<small>o llevadlo a otra planta:</small><div class="mm-plantas">${plantas.map(({ h, i }) => `<button data-i="${i}">${EXTERIORES[h] ? '🌳' : '🛗'} ${tienePlanta(i) ? `${nombrePlanta(plantaDe(i))} · ` : ''}${escaparHtml(h)}</button>`).join('')}</div>` : ''}<button class="mm-cancelar">Cancelar</button>`;
+  b.innerHTML = `<b>✋ Tocad el suelo para dejar a ${escaparHtml(m.nombre)}</b>${plantas.length ? `<small>o llevadlo a otra planta:</small><div class="mm-plantas">${plantas.map(({ h, i }) => `<button data-i="${i}">${EXTERIORES[h] ? '🌳' : '🛗'} ${tienePlanta(i) && !(i === 0 && !estado.nombreSalon) ? `${nombrePlanta(plantaDe(i))} · ` : ''}${escaparHtml(nombreVisible(i))}</button>`).join('')}</div>` : ''}<button class="mm-cancelar">Cancelar</button>`;
   b.querySelector('.mm-cancelar').addEventListener('click', () => { sonido.tocar(); terminarMoverMascota(); });
   b.querySelectorAll('.mm-plantas button').forEach(x => x.addEventListener('click', () => {
     const i = Number(x.dataset.i);
@@ -2690,7 +2696,7 @@ function aplicarEstiloCasa() {
   const pill = document.getElementById('pill-hab');
   pill.classList.toggle('oculto', habsCasa().length < 2 && !estado.inversion && nivelCasa() < 1);
   const nh = habsCasa()[hab] || 'Salón';
-  pill.textContent = enPiso() ? `${nombreHab(INV)} ▾` : nh === 'Azotea' ? '🛗 🌇 Azotea ▾' : EXTERIORES[nh] ? `🌳 ${nh} ▾` : !tienePlanta(hab) ? `${iconoHab(nh)} ${nh} ▾` : `🛗 ${nombrePlanta(plantaDe(hab))} · ${nh} ▾`;
+  pill.textContent = enPiso() ? `${nombreHab(INV)} ▾` : hab === 0 ? (estado.nombreSalon ? `🛗 ${nombrePlanta(plantaDe(0))} · ${estado.nombreSalon} ▾` : `🛗 ${nombreVisible(0)} ▾`) : nh === 'Azotea' ? '🛗 🌇 Azotea ▾' : EXTERIORES[nh] ? `🌳 ${nh} ▾` : !tienePlanta(hab) ? `${iconoHab(nh)} ${nh} ▾` : `🛗 ${nombrePlanta(plantaDe(hab))} · ${nh} ▾`;
   pintarFlechas();
   if (casa2) {
     casa2.aplicar();
@@ -2715,7 +2721,7 @@ function cambiarHabitacion(i) {
   if (pAntes !== pDespues) {
     animarPlanta = true;
     camaraIso.desfaseY = (pAntes - pDespues) * 3;
-    efectoAscensor(pDespues > pAntes ? '▲' : '▼', `${nombrePlanta(pDespues)} · ${habsCasa()[i] || ''}`);
+    efectoAscensor(pDespues > pAntes ? '▲' : '▼', i === 0 && !estado.nombreSalon ? nombreVisible(0) : `${nombrePlanta(pDespues)} · ${nombreHab(i) || ''}`);
   }
   estado.habActual = i;
   if (mascotaMoviendo && i !== INV && mascotas.lista.includes(mascotaMoviendo)) mascotaMoviendo.hab = i;
@@ -3040,7 +3046,7 @@ function abrirHabitaciones() {
     const i = porPlanta[n];
     if (i !== undefined) {
       const aqui = i === actual;
-      filas.push(`<button class="asc-planta mia${aqui ? ' aqui' : ''}" data-i="${i}"><em>${nombrePlanta(n)}</em><span>${iconoHab(habs[i])} ${habs[i]}</span><small>${aqui ? '📍 Estáis aquí' : `${tamHab(i).join('×')}`}</small></button>`);
+      filas.push(`<button class="asc-planta mia${aqui ? ' aqui' : ''}" data-i="${i}"><em>${nombrePlanta(n)}</em><span>${i === 0 ? '🏠' : iconoHab(habs[i])} ${escaparHtml(nombreVisible(i))}</span><small>${aqui ? '📍 Estáis aquí' : `${tamHab(i).join('×')}`}</small></button>`);
     } else {
       filas.push(`<button class="asc-planta libre" data-n="${n}"><em>${nombrePlanta(n)}</em><span>🔑 Se vende</span><small>${htmlPrecio(precio, precioPlanta(true))}</small></button>`);
     }
@@ -3053,14 +3059,14 @@ function abrirHabitaciones() {
   const nombreAct = habs[actual];
   const paso = estado.tamPlantas && nombreAct ? estado.tamPlantas[nombreAct] ?? 1 : 1;
   const ampliable = puedeAmpliarAqui();
-  const renombrable = actual !== 0 && actual !== INV && nombreAct && nombreAct !== 'Azotea' && (estado.ampliaciones || []).includes(nombreAct) && tienePlanta(actual);
+  const renombrable = actual !== INV && nombreAct && nombreAct !== 'Azotea' && (actual === 0 || ((estado.ampliaciones || []).includes(nombreAct) && tienePlanta(actual)));
   ui.abrirGen('🛗 Ascensor', `
     <p class="gen-intro">Cada planta del edificio es una habitación. Tocad una para ir, o comprad las que están a la venta.</p>
     ${bannerOferta(['planta'])}
     <div class="ascensor">${filas.join('')}</div>
     ${extra.length ? `<h4 class="gen-sub">Otros sitios</h4><div class="asc-extras">${extra.join('')}</div>` : ''}
     <button class="boton secundario asc-social">🏘️ Social · visitar vecinos y amigos</button>
-    ${renombrable ? `<button class="boton secundario asc-nombre">✏️ Ponerle nombre a «${nombreAct}»</button>` : ''}`);
+    ${renombrable ? `<button class="boton secundario asc-nombre">✏️ Cambiar el nombre de «${escaparHtml(nombreVisible(actual))}»</button>` : ''}`);
   const caja = document.getElementById('gen-cuerpo') || document;
   caja.querySelectorAll('.asc-planta.mia, .asc-extra').forEach(b => b.addEventListener('click', () => {
     sonido.tocar();
@@ -3082,6 +3088,28 @@ function abrirHabitaciones() {
 }
 
 function renombrarPlanta(i) {
+  if (i === 0) {
+    ui.dialogo({
+      titulo: '✏️ Nombre de la planta',
+      html: `<input id="nombre-planta" class="campo-texto" maxlength="20" value="${escaparHtml(nombreVisible(0))}" placeholder="Salón, nuestro piso, la guarida…">`,
+      botones: [
+        { texto: 'Guardar', tipo: 'primario', accion: () => {
+          const campo = document.getElementById('nombre-planta');
+          const nuevo = (campo ? campo.value : '').trim().replace(/\s+/g, ' ').slice(0, 20);
+          if (!nuevo) return;
+          estado.nombreSalon = nuevo === `${nombrePlanta(PLANTA_SALON)} planta` ? undefined : nuevo;
+          guardar();
+          aplicarTam();
+          aplicarEstiloCasa();
+          refrescarHud();
+          ui.aviso(`✏️ Ahora se llama «${nombreVisible(0)}»`);
+        } },
+        { texto: 'Cancelar', tipo: 'secundario' }
+      ]
+    });
+    setTimeout(() => { const c = document.getElementById('nombre-planta'); if (c) { c.focus(); c.select(); } }, 250);
+    return;
+  }
   const viejo = habsCasa()[i];
   if (!viejo || !(estado.ampliaciones || []).includes(viejo)) return;
   ui.dialogo({
@@ -4402,7 +4430,7 @@ const vida = new Vida({
   encargos: () => encargos,
   chip: () => pintarChipsVida()
 });
-entregas.ctx = { sala, vida, escena, presente: () => !enMenu() && !visitando && !juegoTapando() };
+entregas.ctx = { sala, vida, escena, aqui: () => !visitando && !enPiso() && plantaDe(estado.habActual || 0) === PLANTA_SALON, presente: () => !enMenu() && !visitando && !juegoTapando() && !enPiso() && plantaDe(estado.habActual || 0) === PLANTA_SALON };
 function habsDisponibles() {
   return habsCasa().map((h, i) => i).filter(i => i !== INV && (i === 0 || (tienePlanta(i) && !(EXTERIORES[habsCasa()[i]] && habsCasa()[i] !== 'Azotea'))));
 }
@@ -4410,7 +4438,7 @@ viajes = new Viajes({
   mascotas, sala, vida, entregas, ui, sonido, escena,
   habActual: () => estado.habActual || 0,
   habsDisponibles,
-  nombreSitio: i => (i === 0 ? 'el salón' : habsCasa()[i] === 'Azotea' ? 'la azotea' : `${nombrePlanta(plantaDe(i))} (${habsCasa()[i]})`),
+  nombreSitio: i => (i === 0 ? (estado.nombreSalon ? `«${estado.nombreSalon}»` : 'la 3ª planta') : habsCasa()[i] === 'Azotea' ? 'la azotea' : `${nombrePlanta(plantaDe(i))} (${habsCasa()[i]})`),
   presente: () => !enMenu() && !visitando && !juegoTapando() && !document.hidden && !enPiso(),
   guardar: () => guardar()
 });

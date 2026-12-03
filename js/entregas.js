@@ -81,6 +81,10 @@ export class Entregas {
     for (const d of lista || []) {
       const p = this.pedidos.find(x => x.id === d.id);
       if (p && d.llega < p.llega && p.estado === 'camino') p.llega = d.llega;
+      if (p && p.estado === 'camino' && (d.estado === 'puerta' || d.estado === 'reparto')) {
+        p.estado = 'puerta';
+        this.apilar(p);
+      }
     }
     const nuevos = (lista || []).filter(d => !this.pedidos.some(p => p.id === d.id) && !vistos.has(d.id));
     if (nuevos.length) this.cargar(nuevos);
@@ -130,8 +134,12 @@ export class Entregas {
     return s && s.ascensor ? s.ascensor : null;
   }
 
+  aqui() {
+    return !this.ctx || !this.ctx.aqui || this.ctx.aqui();
+  }
+
   enMedio() {
-    return this.pila.length > 0;
+    return this.pila.length > 0 && this.aqui();
   }
 
   altoPila() {
@@ -140,6 +148,14 @@ export class Entregas {
 
   apilar(p, paquete = null) {
     const s = this.ctx && this.ctx.sala;
+    if (!this.pedidos.includes(p) || (p.paquete && this.pila.includes(p.paquete))) {
+      if (paquete && paquete !== p.paquete) {
+        if (paquete.parent) paquete.parent.remove(paquete);
+        liberar(paquete);
+      }
+      this.ordenarPila(true);
+      return;
+    }
     const g = paquete || crearPaquete();
     g.userData.pedido = p;
     p.paquete = g;
@@ -152,7 +168,23 @@ export class Entregas {
   }
 
   ordenarPila(ya = false) {
+    for (const g of this.pila) {
+      if (g.userData.pedido && this.pedidos.includes(g.userData.pedido)) continue;
+      if (g.parent) g.parent.remove(g);
+      liberar(g);
+    }
     this.pila = this.pila.filter(g => g.userData.pedido && this.pedidos.includes(g.userData.pedido));
+    const vistos = new Set();
+    this.pila = this.pila.filter(g => {
+      const p = g.userData.pedido;
+      if (vistos.has(p) || p.paquete !== g) {
+        if (g.parent) g.parent.remove(g);
+        liberar(g);
+        return false;
+      }
+      vistos.add(p);
+      return true;
+    });
     const sop = this.soporte();
     this.pila.forEach((g, i) => {
       if (sop && g.parent !== sop) sop.add(g);
@@ -175,7 +207,7 @@ export class Entregas {
 
   intersectar(raycaster) {
     const s = this.ctx && this.ctx.sala;
-    if (!s || !s.ascensor.visible || !this.pila.length) return null;
+    if (!s || !s.ascensor.visible || !this.pila.length || !this.aqui()) return null;
     const hits = raycaster.intersectObjects(this.pila, true);
     if (!hits.length) {
       const caja = new THREE.Box3();
@@ -323,7 +355,9 @@ export class Entregas {
     }
     const sop = this.soporte();
     if (sop) for (const g of this.pila) if (g.parent !== sop) sop.add(g);
+    const aqui = this.aqui();
     for (const g of this.pila) {
+      g.visible = aqui;
       const d = g.userData.destino;
       if (d) g.position.lerp(d, Math.min(1, dt * 8));
       const e = g.userData.excl;
