@@ -1352,3 +1352,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## v198
 - Telarañas: se recolocan en su esquina (`suciedad.reubicarTelaranas`, por `hueco` y el tamaño actual) cada vez que cambia el tamaño de la habitación (`aplicarTam` y `reubicarPersonajes`). Antes se quedaban con la posición del tamaño con el que se crearon (p. ej. la de una visita a una planta más grande) y salían fuera del piso sin poder limpiarse.
+
+## v199
+- Fuera el sonido del ronroneo de los gatos (despiertos y dormidos): el evento `ronroneo`/`ronroneo-dormido` ya no suena (`sonido.ronroneo` sigue en sonido.js sin usarse).

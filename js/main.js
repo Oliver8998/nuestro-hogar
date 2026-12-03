@@ -176,8 +176,7 @@ const mascotas = new GestorMascotas(escena, gestor, {
     if (visitando || (m && m.grupo && !m.grupo.visible)) return;
     if (tipo === 'pop') sonido.pop();
     else if (tipo === 'miau') sonido.maullido(m ? 1.25 - 0.25 * m.madurez() : 1, 0.8 + Math.random() * 0.5);
-    else if (tipo === 'ronroneo') sonido.ronroneo(1.8, 0.7);
-    else if (tipo === 'ronroneo-dormido') sonido.ronroneo(3.2, 0.42);
+    else if (tipo === 'ronroneo' || tipo === 'ronroneo-dormido') return;
     else if (tipo === 'cotorreo') {
       const base = m ? 1.35 - 0.25 * m.madurez() : 1.2;
       for (let k = 0; k < 7; k++) setTimeout(() => sonido.maullido(base * (1.15 + Math.random() * 0.2), 0.13), k * 110 + Math.random() * 30);
