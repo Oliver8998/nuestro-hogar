@@ -2011,7 +2011,7 @@ function pintarMoverMascota() {
   }
   const actual = estado.habActual || 0;
   const plantas = enPiso() ? [] : habsCasa().map((h, i) => ({ h, i })).filter(({ h, i }) => i !== actual && (i === 0 || tienePlanta(i) || EXTERIORES[h]));
-  b.innerHTML = `<b>✋ Tocad el suelo para dejar a ${escaparHtml(m.nombre)}</b>${plantas.length ? `<small>o llevadlo a otra planta:</small><div class="mm-plantas">${plantas.map(({ h, i }) => `<button data-i="${i}">${EXTERIORES[h] ? '🌳' : '🛗'} ${tienePlanta(i) && !(i === 0 && !estado.nombreSalon) ? `${nombrePlanta(plantaDe(i))} · ` : ''}${escaparHtml(nombreVisible(i))}</button>`).join('')}</div>` : ''}<button class="mm-cancelar">Cancelar</button>`;
+  b.innerHTML = `<b>✋ Arrastrad a ${escaparHtml(m.nombre)} para dejarlo donde queráis</b>${plantas.length ? `<small>o llevadlo a otra planta:</small><div class="mm-plantas">${plantas.map(({ h, i }) => `<button data-i="${i}">${EXTERIORES[h] ? '🌳' : '🛗'} ${tienePlanta(i) && !(i === 0 && !estado.nombreSalon) ? `${nombrePlanta(plantaDe(i))} · ` : ''}${escaparHtml(nombreVisible(i))}</button>`).join('')}</div>` : ''}<button class="mm-cancelar">Listo</button>`;
   b.querySelector('.mm-cancelar').addEventListener('click', () => { sonido.tocar(); terminarMoverMascota(); });
   b.querySelectorAll('.mm-plantas button').forEach(x => x.addEventListener('click', () => {
     const i = Number(x.dataset.i);
@@ -2019,7 +2019,7 @@ function pintarMoverMascota() {
     sonido.tocar();
     cambiarHabitacion(i);
     guardar();
-    ui.avisoSuave(`🐾 ${m.nombre} ya está en ${habsCasa()[i]}. Tocad el suelo para dejarlo donde queráis`);
+    ui.avisoSuave(`🐾 ${m.nombre} ya está en ${nombreHab(i)}. Arrastradlo para dejarlo donde queráis`);
     setTimeout(pintarMoverMascota, 50);
   }));
 }
@@ -2454,7 +2454,53 @@ controles = new Controles(canvas, camaraIso, gestor, sala, mascotas, entregas, {
   },
   distCuadro: r => Math.min(paredObjs ? paredObjs.distancia(r) : Infinity, mas && !visitando ? mas.cuadros.distancia(r) : Infinity),
   moverParedA: r => !!(paredObjs && paredObjs.moverA(r)),
-  soltarMascotaEn: p => soltarMascotaEn(p),
+  empezarArrastreMascota(m) {
+    seleccionarMascota(null);
+    m.origenArrastre = m.grupo.position.clone();
+    m.cogida = true;
+    m.ruta = [];
+    m.alLlegar = null;
+    m.encima = null;
+    m.dormirHasta = 0;
+    m.alturaCama = 0;
+    m.estado = 'quieto';
+    sonido.pop();
+  },
+  moverArrastreMascota(m, p) {
+    if (!p) return;
+    const lx = gestor.lx * 0.5 - 0.35;
+    const lz = gestor.lz * 0.5 - 0.35;
+    m.grupo.position.x = THREE.MathUtils.clamp(p.x, -lx, (gestor.lx + (gestor.ex || 0)) * 0.5 - 0.35);
+    m.grupo.position.z = THREE.MathUtils.clamp(p.z, -lz, lz);
+  },
+  soltarArrastreMascota(m, p) {
+    m.cogida = false;
+    const destino = p ? m.grupo.position.clone() : null;
+    m.grupo.position.y = 0;
+    if (destino && !mascotas.dejarEn(m, destino)) {
+      const libre = mascotas.libreChoque();
+      let mejor = null;
+      for (let r = 0.25; r <= 1.25 && !mejor; r += 0.25) {
+        for (let k = 0; k < 12 && !mejor; k++) {
+          const q = new THREE.Vector3(destino.x + Math.cos(k * Math.PI / 6) * r, 0, destino.z + Math.sin(k * Math.PI / 6) * r);
+          if (libre(q.x, q.z, { r: 0.25 })) mejor = q;
+        }
+      }
+      if (mejor && mascotas.dejarEn(m, mejor)) {
+        sonido.pop();
+        if (mascotaMoviendo === m) terminarMoverMascota();
+        guardar();
+        return;
+      }
+    } else if (destino) {
+      sonido.pop();
+      if (mascotaMoviendo === m) terminarMoverMascota();
+      guardar();
+      return;
+    }
+    if (m.origenArrastre) m.grupo.position.copy(m.origenArrastre).setY(0);
+    if (destino) { sonido.error(); ui.aviso(`🚫 Ahí no cabe ${m.nombre}`, true); }
+  },
   tocarCuadro: r => {
     if (mas && mas.cuadros.colocando) return mas.cuadros.tocar(r);
     if (paredObjs && paredObjs.tocar(r)) return true;

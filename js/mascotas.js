@@ -2053,6 +2053,15 @@ export class GestorMascotas {
     }
 
     for (const m of this.lista) {
+      if (m.cogida) {
+        m.t += dt;
+        if (m.partes && m.partes.mixer) {
+          ponerClip(m.partes, m.partes.propio ? 'idle0' : 'idle', 0.2);
+          m.partes.mixer.update(dt);
+        }
+        m.grupo.position.y += (0.35 + Math.sin(m.t * 6) * 0.03 - m.grupo.position.y) * Math.min(1, dt * 12);
+        continue;
+      }
       if (m.montaRobot) {
         m.t += dt;
         if (m.partes && m.partes.mixer) {

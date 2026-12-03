@@ -402,6 +402,16 @@ export class Controles {
         this.avisado = true;
         this.eventos.alAviso('Quita primero lo que tiene encima', true);
       }
+    } else if (this.modo === 'arrastrarMascota') {
+      if (this.mascotaArr && this.eventos.moverArrastreMascota) this.eventos.moverArrastreMascota(this.mascotaArr, this.puntoSuelo(e.clientX, e.clientY));
+    } else if (this.modo === 'mascota' && lejos && this.mascotaTocada && this.eventos.empezarArrastreMascota && this.punteros.size === 1) {
+      this.cancelarEspera();
+      this.mascotaArr = this.mascotaTocada;
+      this.mascotaTocada = null;
+      this.modo = 'arrastrarMascota';
+      this.vibrar();
+      this.eventos.empezarArrastreMascota(this.mascotaArr);
+      if (this.eventos.moverArrastreMascota) this.eventos.moverArrastreMascota(this.mascotaArr, this.puntoSuelo(e.clientX, e.clientY));
     } else if (this.modo === 'mascota' || this.modo === 'paquete' || this.modo === 'espera' || this.modo === 'mundo') {
       if (this.modo === 'mundo' ? Math.hypot(e.clientX - p.xIni, e.clientY - p.yIni) > 16 : lejos) {
         this.cancelarEspera();
@@ -437,6 +447,14 @@ export class Controles {
     if (['espera', 'mundo', 'paquete', 'mascota', 'bloqueado', 'arrastrar', 'pared', 'rotar', 'mueble', 'seleccion'].includes(this.modo)) this.tragarClick = performance.now() + 450;
 
     this.cancelarEspera();
+    if (this.modo === 'arrastrarMascota') {
+      const m = this.mascotaArr;
+      this.mascotaArr = null;
+      this.modo = 'nada';
+      this.tragarClick = performance.now() + 450;
+      if (m && this.eventos.soltarArrastreMascota) this.eventos.soltarArrastreMascota(m, e.type === 'pointercancel' ? null : this.puntoSuelo(e.clientX, e.clientY));
+      return;
+    }
     if (this.modo === 'espera') {
       const m = this.muebleTocado;
       this.muebleTocado = null;
@@ -493,10 +511,6 @@ export class Controles {
       const ahora = performance.now();
       this.cam.soltar(!esToque && ahora - this.tMovimiento < 80);
       if (esToque && !this.capturaToque && this.eventos.moverParedA && this.eventos.moverParedA(this.rayo(e.clientX, e.clientY))) {
-        this.modo = 'nada';
-        return;
-      }
-      if (esToque && !this.capturaToque && this.eventos.soltarMascotaEn && this.eventos.soltarMascotaEn(this.puntoSuelo(e.clientX, e.clientY))) {
         this.modo = 'nada';
         return;
       }
