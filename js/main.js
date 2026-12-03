@@ -36,7 +36,7 @@ import { Sync } from './sync.js';
 import { Pareja } from './pareja.js';
 import { Casa2 } from './casa2.js';
 import { Mascotas2, TRUCOS } from './mascotas2.js';
-import { Social } from './social.js';
+import { Social, VECINOS } from './social.js';
 import { Sorpresas } from './sorpresas.js';
 import { mostradorActual, periodoMostrador, msHastaCambio, textoCambio } from './mostrador.js';
 import { Lofi } from './lofi.js';
@@ -294,6 +294,11 @@ function nombreHab(i) {
 
 function todasHabitaciones() {
   const habs = (estado.habs || []).slice();
+  if (visitando) {
+    const n = habsCasa().length;
+    while (habs.length < n) habs.push({ muebles: [], suciedad: [], paredes: [null, null, null, null] });
+    return habs;
+  }
   if (enPiso()) {
     if (estado.inversion) estado.inversion.hab = habitacionViva();
   } else habs[estado.habActual || 0] = habitacionViva();
@@ -533,16 +538,72 @@ function instantanea() {
   const e = {};
   for (const [k, v] of Object.entries(estado)) if (!LOCALES.includes(k)) e[k] = v;
   e.habs = todasHabitaciones();
+  const casa = visitando && casaAntesVisita ? casaAntesVisita : null;
   return {
     estado: e,
-    muebles: gestor.serializar(),
+    muebles: casa ? casa.muebles : gestor.serializar(),
     inventario: inventario.serializar(),
-    sala: sala.estado(),
+    sala: casa ? casa.sala : sala.estado(),
     mascotas: mascotas.serializar(),
-    suciedad: suciedad.serializar(),
+    suciedad: casa ? casa.suciedad : suciedad.serializar(),
     pedidos: entregas.serializar()
   };
 }
+
+let casaAntesVisita = null;
+
+const LISTAS_VECINOS = Object.values(VECINOS).flatMap(v => v.habs).map(l => l.map(x => x.id)).filter(l => l.length >= 6);
+function repararFugaVisita() {
+  if (visitando || !estado.bienvenida) return false;
+  const quitarDe = muebles => {
+    const quitar = new Set();
+    for (const lista of LISTAS_VECINOS) {
+      const libres = muebles.filter(d => !quitar.has(d));
+      const elegidos = [];
+      for (const id of lista) {
+        const c = libres.filter(d => d.id === id && !elegidos.includes(d));
+        if (!c.length) break;
+        elegidos.push(c[c.length - 1]);
+      }
+      if (elegidos.length === lista.length) elegidos.forEach(d => quitar.add(d));
+    }
+    return quitar;
+  };
+  let total = 0;
+  const actual = enPiso() ? null : (estado.habActual || 0);
+  const vivos = gestor.serializar();
+  const quitarVivos = quitarDe(vivos);
+  if (quitarVivos.size) {
+    const uids = new Set([...quitarVivos].map(d => d.uid));
+    for (const m of [...gestor.muebles]) {
+      if (!uids.has(m.userData.uid) || gestor.tieneEncima(m)) continue;
+      if (controles && controles.seleccionado === m) controles.seleccionar(null);
+      gestor.quitar(m);
+      total++;
+    }
+  }
+  (estado.habs || []).forEach((h, i) => {
+    if (!h || !Array.isArray(h.muebles) || i === actual) return;
+    const q = quitarDe(h.muebles);
+    if (!q.size) return;
+    h.muebles = h.muebles.filter(d => !q.has(d));
+    total += q.size;
+  });
+  if (estado.inversion && estado.inversion.hab && Array.isArray(estado.inversion.hab.muebles) && actual !== null) {
+    const q = quitarDe(estado.inversion.hab.muebles);
+    if (q.size) {
+      estado.inversion.hab.muebles = estado.inversion.hab.muebles.filter(d => !q.has(d));
+      total += q.size;
+    }
+  }
+  if (!total) return false;
+  estado.habs = todasHabitaciones();
+  guardar();
+  ui.avisoSuave(`🧹 Hemos quitado ${total} muebles de los vecinos que se habían colado en vuestra casa`);
+  return true;
+}
+setTimeout(repararFugaVisita, 6000);
+setInterval(repararFugaVisita, 20000);
 
 function sincronizarMuebles(lista) {
   const porUid = new Map(gestor.muebles.map(m => [m.userData.uid, m]));
@@ -4552,6 +4613,7 @@ function entrarVisita() {
   ui.cerrarMenu();
   estado.habs = todasHabitaciones();
   guardar();
+  casaAntesVisita = { muebles: gestor.serializar(), suciedad: suciedad.serializar(), sala: sala.estado() };
   visitaPrevia = { genera: suciedad.genera, trastadas: mascotas.trastadas };
   visitando = true;
   controles.soloMirar = true;
@@ -4567,6 +4629,46 @@ function entrarVisita() {
   document.body.classList.add('visitando');
 }
 
+const CENTRO_VISITA = ['alfombra', 'mesa-centro', 'puff', 'alfombra-bano', 'mesa', 'mesa-comedor', 'cojin', 'cojines'];
+function colocarAutoVisita(lista, semilla) {
+  let r = 0;
+  for (const ch of String(semilla)) r = (r * 31 + ch.charCodeAt(0)) >>> 0;
+  const azar = () => { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; };
+  const puestos = [];
+  const orden = lista.map((d, k) => ({ d, k, def: gestor.def(d.id) })).filter(o => o.def).sort((a, b) => {
+    const sa = a.def.suelo ? 1 : 0, sb = b.def.suelo ? 1 : 0;
+    if (sa !== sb) return sa - sb;
+    return (b.def.ancho || 1) * (b.def.fondo || 1) - (a.def.ancho || 1) * (a.def.fondo || 1);
+  });
+  const lx = gestor.lx, lz = gestor.lz;
+  for (const { d, def } of orden) {
+    const centro = def.suelo || CENTRO_VISITA.includes(d.id);
+    const prueba = { userData: { def, alto: 0 } };
+    let mejor = null;
+    for (let rot = 0; rot < 4; rot++) {
+      const [w, f] = gestor.medidas(def, rot);
+      for (let x = -lx; x + w <= lx; x++) for (let z = -lz; z + f <= lz; z++) {
+        const pegado = rot === 0 ? z === -lz : rot === 1 ? x === -lx : rot === 2 ? z + f === lz : x + w === lx;
+        if (!centro && !pegado) continue;
+        if (centro && rot > 1) continue;
+        const a = def.suelo ? { valido: !gestor.vetado(x, z, w, f), base: 0 } : gestor.apoyo(prueba, x, z, rot);
+        if (!a.valido || a.base !== 0) continue;
+        const cx = (x + w / 2) * 0.5, cz = (z + f / 2) * 0.5;
+        let p = centro ? Math.hypot(cx, cz) * 2 : (rot < 2 ? 0 : 1.2);
+        if (!def.suelo) for (const q of puestos) {
+          const dd = Math.hypot(cx - q.x, cz - q.z);
+          if (dd < 1.6) p += (1.6 - dd) * 2.5;
+        }
+        p += azar() * (centro ? 0.3 : 1.4);
+        if (!mejor || p < mejor.p) mejor = { x, z, rot, p, cx, cz };
+      }
+    }
+    if (!mejor) continue;
+    gestor.anadir(d.id, mejor.x, mejor.z, mejor.rot, { color: d.color, datos: d.datos ? { ...d.datos } : undefined });
+    if (!def.suelo) puestos.push({ x: mejor.cx, z: mejor.cz });
+  }
+}
+
 function verHabitacionVisita(i) {
   const datos = social.visita.datos;
   const e = datos.estado;
@@ -4578,13 +4680,13 @@ function verHabitacionVisita(i) {
   aplicarTam();
   const vacia = { muebles: [], suciedad: [], paredes: [null, null, null, null] };
   const h = (e.habs && e.habs[i]) || (i === 0 ? { muebles: datos.muebles || [], suciedad: (datos.suciedad && datos.suciedad.lista) || [], paredes: (datos.sala && datos.sala.paredes) || vacia.paredes } : vacia);
+  const autos = [];
   for (const d of [...(h.muebles || [])].sort((a, b) => (a.base || 0) - (b.base || 0))) {
     if (!infoItem(d.id)) continue;
-    if (d.auto) {
-      const hu = gestor.buscarHueco(d.id);
-      if (hu) gestor.anadir(d.id, hu.x, hu.z, hu.rot, { color: d.color, datos: d.datos ? { ...d.datos } : undefined });
-    } else gestor.anadir(d.id, d.x0, d.z0, d.rot, d);
+    if (d.auto) autos.push(d);
+    else gestor.anadir(d.id, d.x0, d.z0, d.rot, d);
   }
+  if (autos.length) colocarAutoVisita(autos, `${(social.visita && social.visita.codigo) || 'v'}-${i}`);
   for (const d of h.suciedad || []) {
     if (d.auto) {
       const L = Math.max(0.5, tamHab(i, e)[0] / 2 - 0.6);
@@ -4604,6 +4706,7 @@ function verHabitacionVisita(i) {
 
 function salirVisita() {
   if (!visitando) return;
+  casaAntesVisita = null;
   for (const m of [...gestor.muebles]) gestor.quitar(m);
   suciedad.sincronizar([]);
   visitando = false;
@@ -5513,7 +5616,7 @@ function colocarMenu(dt) {
   ui.posicionarMenu(s.x, s.y);
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.__h = { ruidoVecinoAbajo: t => ruidoVecinoAbajo(t), plantaAbajoAjena: () => plantaAbajoAjena(), abrirGemas: s => abrirGemas(s), abrirHabitaciones: () => abrirHabitaciones(), revisarDeseosMostrador: () => revisarDeseosMostrador(), deseosEnMostrador: t => deseosEnMostrador(t), contexto: () => contexto(), viajes: () => viajes, cambiarHabitacion: i => cambiarHabitacion(i), habsCasa: () => habsCasa(), paloma: () => paloma, abrirObras: () => abrirObras(), abrirPedidos, hacerObra, ambienteObj: ambiente, inventario, minijuegos, encargos, THREE, sala, paredObjs, interacciones, controles, guia, telefono, entregas, trabajos, estado, gestor, mascotas, casa2, mascotas2, social, sorpresas, controles, sala, opcionesMueble, opcionesMascota, sync, lofi, mas, ui, aplicarEstiloCasa, acogedor, pintarChipsVida, experiencia, suciedad, vida, inmobiliaria: () => inmobiliaria, registrar, abrirObras, refrescarHud, inicio, camaraIso, duo, album, usos, renderer, escena, guardar, sueno, juegos, edificio, aplicarRemoto, instantanea, arcade };
+if (new URLSearchParams(location.search).has('debug')) window.__h = { repararFugaVisita: () => repararFugaVisita(), instantanea: () => instantanea(), ruidoVecinoAbajo: t => ruidoVecinoAbajo(t), plantaAbajoAjena: () => plantaAbajoAjena(), abrirGemas: s => abrirGemas(s), abrirHabitaciones: () => abrirHabitaciones(), revisarDeseosMostrador: () => revisarDeseosMostrador(), deseosEnMostrador: t => deseosEnMostrador(t), contexto: () => contexto(), viajes: () => viajes, cambiarHabitacion: i => cambiarHabitacion(i), habsCasa: () => habsCasa(), paloma: () => paloma, abrirObras: () => abrirObras(), abrirPedidos, hacerObra, ambienteObj: ambiente, inventario, minijuegos, encargos, THREE, sala, paredObjs, interacciones, controles, guia, telefono, entregas, trabajos, estado, gestor, mascotas, casa2, mascotas2, social, sorpresas, controles, sala, opcionesMueble, opcionesMascota, sync, lofi, mas, ui, aplicarEstiloCasa, acogedor, pintarChipsVida, experiencia, suciedad, vida, inmobiliaria: () => inmobiliaria, registrar, abrirObras, refrescarHud, inicio, camaraIso, duo, album, usos, renderer, escena, guardar, sueno, juegos, edificio, aplicarRemoto, instantanea, arcade };
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(reloj.getDelta(), 0.1);

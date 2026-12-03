@@ -1323,3 +1323,8 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Paloma: ❗ encima cuando está posada con el periódico (`paloma.aviso`), se puede tocar.
 - HUD: tocar las monedas abre «Comprar monedas» (`abrirGemas('monedas')`, cambiar gemas por monedas primero) y las gemas su hoja. Monedas/gemas/tickets sin fondo blanco en interfaces (tienda incluida, texto blanco con sombra). Pastilla de la pareja debajo del nivel. Cámara un poco más abajo y botón «🎯 Centrar» debajo cuando la cámara se ha movido (`camaraIso.movida()`, `centrarCamara` sale también de la vista de calle); con él visible los avisos bajan (`body.con-centrar`).
 - sonido.ruido ahora en bucle (antes se cortaba al pasar de ~0,5 s).
+
+## v194
+- Bug de visitas: mientras visitabais, `sync.enviar` podía subir la instantánea con los muebles del vecino como si fueran vuestra habitación (y luego volvía al bajar la partida). Ahora `todasHabitaciones()` no toca nada estando de visita e `instantanea()` usa la copia de vuestra casa hecha al entrar (`casaAntesVisita`).
+- Reparación automática (`repararFugaVisita`, al arrancar y cada 20 s): si en una habitación vuestra está completo el salón de un vecino (listas de VECINOS con 6+ muebles), se quitan esos muebles (se queda con los vuestros si había repetidos), se guarda y se sube. Aviso «🧹 Hemos quitado X muebles de los vecinos…».
+- Pisos de vecinos: los muebles `auto` ya no se amontonan en el centro (`colocarAutoVisita`): grandes y decoración pegados a las paredes (mejor las del fondo), separados entre sí, y alfombra/mesa de centro en medio; colocación fija por vecino y habitación.
