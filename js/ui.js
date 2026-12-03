@@ -92,6 +92,12 @@ export class UI {
 
     this.escena3d = new EscenaTienda($('tienda-escena'));
     this.escena3d.bocadillo = document.querySelector('#tienda .tienda-bocadillo');
+    this.escena3d.colores = $('tienda-colores');
+    this.escena3d.zona = () => {
+      const cab = document.querySelector('#tienda .tienda-cabecera');
+      const lista = document.querySelector('#tienda .tienda-lista');
+      return { arriba: cab ? cab.getBoundingClientRect().bottom + 4 : 70, abajo: lista ? lista.getBoundingClientRect().top - 6 : window.innerHeight * 0.5 };
+    };
     this.sel = null;
     const pestanas = document.querySelector('#tienda .pestanas-v');
     for (const c of CATEGORIAS) {
@@ -126,7 +132,8 @@ export class UI {
     $('det-desear').addEventListener('click', () => {
       if (!this.sel) return;
       const si = this.ev.alDesear(this.sel.info, this.sel.color);
-      this.$('det-desear').textContent = si ? '❤️' : '🤍';
+      this.pintarDeseo(si);
+      if (si) this.decirLola('¡Apuntado en vuestra lista de deseos! Cuando lo saque en el mostrador os aviso, y además así sale más a menudo.');
     });
     $('det-proponer').addEventListener('click', () => this.sel && this.ev.alProponer(this.sel.info, this.sel.color, this.sel.precio));
 
@@ -238,7 +245,7 @@ export class UI {
     const entradas = [];
     if (this.categoria === 'mostrador') {
       const reserva = null;
-      const m = mostradorActual({ puede: this.puedeItem || (d => !d.nivel), imprescindibles: this.ev.alImprescindibles ? this.ev.alImprescindibles() : [], reserva, hueco: this.ev.alHueco ? this.ev.alHueco() : null });
+      const m = mostradorActual({ puede: this.puedeItem || (d => !d.nivel), imprescindibles: this.ev.alImprescindibles ? this.ev.alImprescindibles() : [], reserva, hueco: this.ev.alHueco ? this.ev.alHueco() : null, deseados: this.ev.alDeseados ? this.ev.alDeseados() : [] });
       this.mostradorInfo = m;
       m.items.forEach((x, slot) => {
         if (x.vacio) entradas.push({ vacio: true, slot, info: { id: 'vacio', nombre: 'Hueco libre' }, precio: 0, oferta: false });
@@ -312,7 +319,7 @@ export class UI {
       b.className = `item-lista${entrada.mascota ? ' es-mascota' : ''}${entrada.vendida ? ' vendida' : ''}${entrada.reservado ? ' reservado' : ''}`;
       const imagen = entrada.mascota ? this.mini.mascota(entrada.mascota) : this.mini.item(entrada.info.id, entrada.info.colores ? 0 : null);
       const etiqueta = entrada.mascota ? '<span class="etq-oferta etq-mascota">🐾</span>' : entrada.reservado ? '<span class="etq-oferta etq-reserva">📌</span>' : entrada.temporada ? `<span class="etq-oferta etq-temporada">${(this.nombreTemporada || '🎁').split(' ')[0]}</span>` : entrada.mercadillo ? '<span class="etq-oferta etq-temporada">🧺</span>' : entrada.info.nuevo && !entrada.oferta ? '<span class="etq-oferta etq-nuevo">NUEVO</span>' : entrada.oferta ? `<span class="etq-oferta">${entrada.carta ? '✉️' : ''}-${entrada.carta ? 25 : 30}%</span>` : '';
-      b.innerHTML = `${etiqueta}${this.img(imagen)}<span class="nombre-item">${entrada.info.nombre}</span><span>${entrada.vendida ? '💕' : `🪙 ${entrada.precio}`}</span>`;
+      b.innerHTML = `${etiqueta}${this.img(imagen)}<span class="nombre-item">${entrada.info.nombre}</span><span class="precio-item">${entrada.vendida ? '💕' : entrada.oferta && entrada.info.precio > entrada.precio ? `<s class="precio-antes">${entrada.info.precio}</s> 🪙 ${entrada.precio}` : `🪙 ${entrada.precio}`}</span>`;
       b.addEventListener('click', () => {
         this.ev.alSonido('tocar');
         this.seleccionarProducto(i);
@@ -370,7 +377,7 @@ export class UI {
       chips.push('<span class="chip oferta">🏪 Solo se compra cuando sale en el mostrador</span>');
       if (this.puedeItem && !this.puedeItem(info)) chips.push(`<span class="chip">🔒 Desde el nivel ${info.nivel}</span>`);
     }
-    if (oferta) chips.push(`<span class="chip oferta">Oferta · antes ${info.precio}</span>`);
+    if (oferta && info.precio > this.sel.precio) chips.push(`<span class="chip oferta chip-rebaja">🏷️ Oferta -${Math.round((1 - this.sel.precio / info.precio) * 100)}% · <s>🪙 ${info.precio}</s> → <b>🪙 ${this.sel.precio}</b></span>`);
     if (this.sel.mercadillo) chips.push(`<span class="chip oferta">🧺 Mercadillo del finde</span>`);
     if (info.tipo === 'mueble') {
       chips.push(`<span class="chip">📐 ${info.ancho * 0.5} × ${info.fondo * 0.5} m</span>`);
@@ -384,11 +391,14 @@ export class UI {
 
     const opciones = this.$('det-opciones');
     opciones.innerHTML = '';
+    const flotante = this.$('tienda-colores');
+    flotante.innerHTML = '';
+    flotante.classList.toggle('oculto', !info.colores);
     if (info.colores) {
       const fila = document.createElement('div');
-      fila.className = 'opcion';
+      fila.className = 'opcion colores-flotantes';
       const medida = info.tipo === 'mueble' && !this.sel.catalogo;
-      fila.innerHTML = `<span>Color</span><div class="muestras">${info.colores.paleta.map((p, i) => `<button data-i="${i}" style="background:${hex(p[0])}" class="${i === this.sel.color && !this.sel.medida ? 'activa' : ''}"></button>`).join('')}${medida ? `<label class="muestra-medida${this.sel.medida ? ' activa' : ''}" title="Color a medida" style="${this.sel.medida ? `background:${this.sel.medida}` : ''}">🎨<input type="color" value="${this.sel.medida || '#e58f9e'}"></label>` : ''}</div>`;
+      fila.innerHTML = `<div class="muestras">${info.colores.paleta.map((p, i) => `<button data-i="${i}" style="background:${hex(p[0])}" class="${i === this.sel.color && !this.sel.medida ? 'activa' : ''}"></button>`).join('')}${medida ? `<label class="muestra-medida${this.sel.medida ? ' activa' : ''}" title="Color a medida" style="${this.sel.medida ? `background:${this.sel.medida}` : ''}">🎨<input type="color" value="${this.sel.medida || '#e58f9e'}"></label>` : ''}</div>`;
       fila.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
         this.sel.color = +b.dataset.i;
         this.sel.medida = null;
@@ -411,7 +421,7 @@ export class UI {
         this.pintarMedida();
         this.refrescarTienda();
       });
-      opciones.appendChild(fila);
+      flotante.appendChild(fila);
       if (medida) {
         const nota = document.createElement('div');
         nota.className = 'nota-medida';
@@ -461,10 +471,17 @@ export class UI {
     });
   }
 
+  pintarDeseo(si) {
+    const b = this.$('det-desear');
+    b.querySelector('.ic').textContent = si ? '❤️' : '🤍';
+    b.querySelector('small').textContent = si ? 'Deseado' : 'Deseos';
+  }
+
   pintarMedida() {
     const n = document.querySelector('#det-opciones .nota-medida');
     if (!n) return;
-    n.innerHTML = this.sel.medida ? `🧵 <b>Exclusivo a medida</b>: Pilar lo encarga en vuestro color. Cuesta un 40% más y llega mañana (con 💎 llega antes).` : '🎨 ¿Otro color? Tocad la paleta y Pilar os lo encarga a medida, exclusivo para vosotros.';
+    n.innerHTML = this.sel.medida ? '🧵 <b>Exclusivo a medida</b> · +40% · llega mañana' : '';
+    n.classList.toggle('oculto', !this.sel.medida);
   }
 
   refrescarTienda() {
@@ -477,7 +494,7 @@ export class UI {
       boton.disabled = true;
       ['det-regalar', 'det-proponer'].forEach(id => this.$(id).classList.add('oculto'));
       this.$('det-desear').classList.toggle('oculto', this.sel.info.tipo !== 'mueble');
-      this.$('det-desear').textContent = this.ev.alEsDeseo && this.ev.alEsDeseo(this.sel.info.id) ? '❤️' : '🤍';
+      this.pintarDeseo(this.ev.alEsDeseo && this.ev.alEsDeseo(this.sel.info.id));
       const nc = !this.sel.mascota && this.inventario ? this.inventario.cantidad(this.sel.info.id) : 0;
       this.$('det-tienes').textContent = `Tienes ${nc}`;
       this.$('det-tienes').classList.toggle('oculto', !nc);
@@ -492,7 +509,7 @@ export class UI {
     }
     if (this.sel.medida) {
       const pm = Math.round(this.sel.info.precio * 1.4);
-      boton.innerHTML = `🧵 Encargar a medida · 🪙 ${pm}`;
+      boton.innerHTML = `🧵 A medida · 🪙 ${pm}`;
       boton.disabled = pm > this.monedasActual;
     } else {
       boton.innerHTML = `Comprar${this.sel.cantidad > 1 ? ` ${this.sel.cantidad}` : ''} · 🪙 ${total}`;
@@ -502,7 +519,7 @@ export class UI {
     const regalable = pareja && this.sel.info.tipo === 'mueble' && this.sel.cantidad === 1;
     this.$('det-regalar').classList.toggle('oculto', !regalable);
     this.$('det-desear').classList.toggle('oculto', this.sel.info.tipo !== 'mueble');
-    this.$('det-desear').textContent = this.ev.alEsDeseo && this.ev.alEsDeseo(this.sel.info.id) ? '❤️' : '🤍';
+    this.pintarDeseo(this.ev.alEsDeseo && this.ev.alEsDeseo(this.sel.info.id));
     this.$('det-proponer').classList.toggle('oculto', !regalable);
     const reservable = this.categoria === 'mostrador' && this.sel.slot !== undefined && !this.sel.mascota && !this.sel.carta && !this.sel.temporada && !this.sel.mercadillo;
     const r = this.ev.alReserva ? this.ev.alReserva() : null;
@@ -774,7 +791,7 @@ export class UI {
     b.disabled = this.girando;
     if (estado.gratis) b.innerHTML = '🎁 ¡Tirada gratis!';
     else if (estado.tickets > 0) b.innerHTML = `Tirar · 🎟️ 1 <small>(tienes ${estado.tickets})</small>`;
-    else b.innerHTML = `Tirar · 🪙 ${estado.coste || COSTE_TIRADA}${estado.coste && estado.coste < COSTE_TIRADA ? ' <small>🏷️ oferta</small>' : ''}`;
+    else b.innerHTML = estado.coste && estado.coste < COSTE_TIRADA ? `Tirar · <s class="precio-antes">🪙 ${COSTE_TIRADA}</s> 🪙 ${estado.coste} <em class="etq-pct">-${Math.round((1 - estado.coste / COSTE_TIRADA) * 100)}%</em>` : `Tirar · 🪙 ${estado.coste || COSTE_TIRADA}`;
   }
 
   async tirar() {
@@ -839,7 +856,37 @@ export class UI {
     if (this.ev.alCambioTrabajo) this.ev.alCambioTrabajo();
   }
 
+  anotarGasto(cantidad, icono) {
+    if (!(cantidad > 0)) return;
+    this.gastos = this.gastos || {};
+    this.gastos[icono] = (this.gastos[icono] || 0) + cantidad;
+    this.mostrarGastos();
+  }
+
+  mostrarGastos() {
+    if (!this.gastos || !Object.keys(this.gastos).length) return;
+    if (this.enInicio() || UI.ocupado() || document.querySelector('.hoja.abierta, .pantalla.abierta')) return;
+    const ref = this.elMonedas.parentElement.getBoundingClientRect();
+    let k = 0;
+    for (const [icono, n] of Object.entries(this.gastos)) {
+      const pill = icono === '💎' ? this.$('pill-gemas') : this.elMonedas.parentElement;
+      const r = pill && pill.offsetParent ? pill.getBoundingClientRect() : ref;
+      const el = document.createElement('div');
+      el.className = 'gasto-flota';
+      el.textContent = `-${n} ${icono}`;
+      el.style.left = `${r.left + r.width / 2}px`;
+      el.style.top = `${r.bottom + 2 + (icono === '🎟️' ? 22 : 0)}px`;
+      el.style.animationDelay = `${k * 0.15}s`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2400 + k * 150);
+      k++;
+    }
+    this.gastos = {};
+  }
+
   monedas(n) {
+    if (this.monedasIniciadas && n < this.monedasActual) this.anotarGasto(this.monedasActual - n, '🪙');
+    this.monedasIniciadas = true;
     if (n !== this.monedasActual) {
       this.elMonedas.parentElement.classList.remove('latido');
       void this.elMonedas.offsetWidth;
@@ -855,6 +902,8 @@ export class UI {
     const el = this.$('gemas-valor');
     if (!el) return;
     const antes = Number(el.textContent) || 0;
+    if (this.gemasIniciadas && n < antes) this.anotarGasto(antes - n, '💎');
+    this.gemasIniciadas = true;
     el.textContent = n;
     if (n !== antes) {
       const p = this.$('pill-gemas');
@@ -890,6 +939,8 @@ export class UI {
   }
 
   tickets(n) {
+    if (this.ticketsIniciados && n < this.ticketsActual) this.anotarGasto(this.ticketsActual - n, '🎟️');
+    this.ticketsIniciados = true;
     this.ticketsActual = n;
     this.elTickets.textContent = n;
     this.$('tickets-hoja').textContent = n;
@@ -926,6 +977,10 @@ export class UI {
         fraccion = Math.max(0, Math.min(1, (item.usos ?? info.usos) / info.usos));
         const color = fraccion > 0.6 ? '#6cc08a' : fraccion > 0.3 ? '#f2b33d' : '#e5626a';
         usos = `<span class="durabilidad" title="${item.usos ?? info.usos}/${info.usos}"><i style="background:${color}"></i></span>`;
+      }
+      if (item.id === 'regadera-mano' && this.ev.alAguaRegadera) {
+        const agua = Math.max(0, Math.min(1, this.ev.alAguaRegadera()));
+        usos = `<span class="agua-regadera ${agua < 0.08 ? 'vacia' : ''}">${agua < 0.08 ? 'Vacía' : agua >= 0.95 ? '💧 Llena' : `💧 ${Math.round(agua * 100)}%`}</span><span class="durabilidad agua"><i style="width:${agua * 100}%"></i></span>`;
       }
       ranura.innerHTML = `${this.img(this.mini.item(item.id, item.color))}<small class="nombre-ranura">${info.nombre}</small>${item.cantidad > 1 ? `<span class="cuenta">${item.cantidad}</span>` : ''}${usos}`;
       if (fraccion !== null) {
@@ -1174,8 +1229,12 @@ export class UI {
       return;
     }
     this.elMenu.classList.remove('oculto');
-    const w = this.elMenu.offsetWidth;
-    const h = this.elMenu.offsetHeight;
+    const w0 = this.elMenu.offsetWidth;
+    const h0 = this.elMenu.offsetHeight;
+    const esc = Math.min(1, (window.innerWidth - 16) / Math.max(1, w0), (window.innerHeight * 0.55) / Math.max(1, h0));
+    this.elMenu.style.setProperty('--esc', esc.toFixed(3));
+    const w = w0 * esc;
+    const h = h0 * esc;
     const limiteAbajo = this.inventarioAbierto ? this.elBarra.getBoundingClientRect().top - 10 : window.innerHeight - 20;
     const izq = Math.min(Math.max(x, w / 2 + 8), window.innerWidth - w / 2 - 8);
     const abajo = Math.min(Math.max(y - 14, h + 64), limiteAbajo);
@@ -1229,6 +1288,7 @@ export class UI {
       d.mostrar();
       return;
     }
+    this.mostrarGastos();
     if (this.colaAvisosAuto.length && ahora - this.tEntrada > 6000 && ahora - (this.tAvisoAuto || 0) > 4500) {
       this.tAvisoAuto = ahora;
       const [t, e] = this.colaAvisosAuto.shift();

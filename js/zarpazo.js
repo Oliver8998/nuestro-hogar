@@ -445,6 +445,7 @@ export class Zarpazo {
       taza.add(cuerpoT, asa, cafe);
       taza.position.set(x, 0, z);
       e.add(taza);
+      this.taza = taza;
       this.colisores.push({ t: 'cil', x, z, r: 0.09, y0: 0, y1: 0.15, e: 0.55, obj: taza });
     }
 
@@ -465,6 +466,7 @@ export class Zarpazo {
     this.lampara = lampara;
     this.colisores.push({ t: 'cil', x: 0.8, z: -0.82, r: 0.035, y0: 0, y1: 1.25, e: 0.5 });
     this.colisores.push({ t: 'cil', x: 0.8, z: -0.82, r: 0.2, y0: 1.25, y1: 1.5, e: 0.45, obj: lampara });
+    this.sobreAlfombra = [...this.rebotadores.filter(o => o !== repisa), this.taza].filter(Boolean).map(o => ({ o, base: o.scale.clone() }));
 
   }
 
@@ -729,6 +731,7 @@ export class Zarpazo {
     lz.addEventListener('pointerdown', ev => {
       if (this.estado !== 'apuntar') return;
       if (this.ev.alPrimerToque) this.ev.alPrimerToque();
+      if (!this.confirmarPago()) return;
       lz.setPointerCapture(ev.pointerId);
       this.arrastre = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
       this.apuntar(0, 0);
@@ -750,6 +753,43 @@ export class Zarpazo {
     };
     lz.addEventListener('pointerup', fin);
     lz.addEventListener('pointercancel', fin);
+  }
+
+  confirmarPago() {
+    const e = this.ev.alEstadoRuleta();
+    if (e.gratis || this.confirmado) return true;
+    if (this.preguntando) return false;
+    this.refrescarCoste();
+    if (!this.puedePagar) {
+      if (this.ev.alSonido) this.ev.alSonido('error');
+      this.ui.aviso(`No tenéis tickets ni 🪙 ${e.coste} para el zarpazo`, true);
+      return false;
+    }
+    const ticket = e.tickets > 0;
+    this.preguntando = true;
+    this.ui.dialogo({
+      prisa: true,
+      titulo: ticket ? '🎟️ ¿Gastar un ticket?' : `🪙 ¿Pagar ${e.coste} monedas?`,
+      texto: ticket ? `Este zarpazo os cuesta 1 ticket. Os quedarán ${e.tickets - 1}.` : `Este zarpazo cuesta 🪙 ${e.coste}. Os quedarán 🪙 ${(e.monedas || 0) - e.coste}.`,
+      botones: [
+        { texto: ticket ? '🎟️ Gastar 1 ticket' : `🪙 Pagar ${e.coste}`, tipo: 'primario', accion: () => { this.preguntando = false; this.confirmado = true; this.ui.aviso('🐾 ¡Listo! Arrastra para lanzar el ovillo'); } },
+        { texto: 'Mejor no', tipo: 'secundario', accion: () => { this.preguntando = false; } }
+      ]
+    });
+    setTimeout(() => { if (!document.querySelector('#dialogo.abierto')) this.preguntando = false; }, 400);
+    return false;
+  }
+
+  mostrarGasto(texto) {
+    const el = document.createElement('div');
+    el.className = 'zp-gasto';
+    el.textContent = texto;
+    const ref = this.capa.querySelector(texto.includes('🎟️') ? '.zp-tickets' : '.zp-coste');
+    const r = ref ? ref.getBoundingClientRect() : { left: innerWidth / 2, bottom: 80, width: 0 };
+    el.style.left = `${r.left + r.width / 2}px`;
+    el.style.top = `${r.bottom + 4}px`;
+    this.capa.appendChild(el);
+    setTimeout(() => el.remove(), 1900);
   }
 
   disparo(dx, dy) {
@@ -951,8 +991,11 @@ export class Zarpazo {
     v.applyAxisAngle(new THREE.Vector3(0, 1, 0), (Math.random() - 0.5) * 0.08);
     const sim = this.simular(v);
     this.reparto = barajar(REPARTO);
+    const antes = this.ev.alEstadoRuleta();
     const res = this.ev.alGirar(this.reparto[sim.casilla]);
     if (!res) return;
+    this.confirmado = false;
+    if (!antes.gratis) this.mostrarGasto(antes.tickets > 0 ? '-1 🎟️' : `-${antes.coste} 🪙`);
     const bonos = {};
     const total = { monedas: 0, tickets: 0 };
     for (const e of sim.eventos) {
@@ -995,43 +1038,60 @@ export class Zarpazo {
     this.tBrillo = 0;
     const s = SEGMENTOS[this.reparto[k]];
     this.ganadora = k;
-    this.reveladas = [k];
-    this.pintarAlfombra();
-    setTimeout(() => {
-      if (this.estado !== 'premio') return;
-      this.reveladas = 'todas';
-      this.pintarAlfombra();
-    }, 650);
+    this.reveladas = [];
     const malo = s.tipo === 'nada' || s.tipo === 'perder';
     const centro = new THREE.Vector3(this.brillo.position.x, 0, this.brillo.position.z);
     const caja = malla(this.geoLucky, this.matLucky);
     caja.position.set(centro.x, 0.05, centro.z);
     caja.scale.setScalar(0.01);
+    caja.visible = false;
     this.escena.add(caja);
-    this.cajaPremio = { m: caja, t: 0, centro, malo, idx: this.reparto[k], hecho: false };
-    if (this.ev.alSonido) this.ev.alSonido('tic');
-    const bola = this.ovillo.position.clone();
-    const hacia = new THREE.Vector3(GATO_ARRIBA.x - bola.x, 0, GATO_ARRIBA.z - bola.z).normalize();
-    const junto = bola.clone().addScaledVector(hacia, 0.3).setY(0);
-    junto.x = THREE.MathUtils.clamp(junto.x, -0.85, 0.85);
-    junto.z = THREE.MathUtils.clamp(junto.z, -0.6, 1.1);
-    setTimeout(() => this.saltoGato(junto, 0.75, 'jump', () => {
-      if (this.gato) {
-        const dx = bola.x - this.gato.raiz.position.x;
-        const dz = bola.z - this.gato.raiz.position.z;
-        this.gato.raiz.rotation.y = Math.atan2(dx, dz) + 0.68;
-        if (this.gato.mixer) ponerClip(this.gato, malo ? 'sit' : 'jump', 0.2);
-      }
-    }), 250);
-    setTimeout(() => {
+    this.cajaPremio = { m: caja, t: 0, centro, malo, idx: this.reparto[k], hecho: false, espera: true };
+    const seguir = (ms, fn) => setTimeout(() => { if (this.estado === 'premio') fn(); }, ms);
+    this.animarObjetos(0);
+    for (const b of this.bloques || []) if (b.activo && !b.roto) { b.roto = true; this.confeti(b.m.position, 6, 0.6); b.m.visible = false; }
+    if (this.ev.alSonido) this.ev.alSonido('pop');
+    seguir(600, () => {
+      this.reveladas = 'todas';
+      this.pintarAlfombra();
+      if (this.ev.alSonido) this.ev.alSonido('tic');
+    });
+    seguir(1500, () => {
+      this.zoomPremio = { t: 0, objetivo: 1, centro };
+      const bola = this.ovillo.position.clone();
+      const lado = bola.x < 0.6 ? 1 : -1;
+      const junto = new THREE.Vector3(bola.x - lado * 0.28, 0, bola.z);
+      this.saltoGato(junto, 0.7, 'jump', () => {
+        if (!this.gato) return;
+        this.gato.raiz.rotation.y = Math.atan2(lado, 0) + 0.68;
+        const fuera = new THREE.Vector3(lado * 3.2, 0, bola.z + 0.2);
+        this.llevar = { t: 0, dur: 1.5, desde: this.gato.raiz.position.clone(), hasta: fuera, lado };
+        if (this.gato.mixer) ponerClip(this.gato, this.gato.acciones.walk ? 'walk' : 'jump', 0.15);
+        if (this.ev.alSonido) this.ev.alSonido('maullido');
+      });
+    });
+    seguir(2700, () => {
+      this.cajaPremio.espera = false;
+      this.cajaPremio.m.visible = true;
+      this.cajaPremio.t = 0;
+      if (this.ev.alSonido) this.ev.alSonido('tic');
+    });
+    seguir(4700, () => {
       this.ev.alFinGiro(this.res.premio);
       this.estado = 'reponer';
       setTimeout(() => this.reponer(), 500);
-    }, 2300);
+    });
+  }
+
+  animarObjetos(hacia) {
+    this.animObjs = { t: 0, dur: 0.45, hacia };
   }
 
   async reponer() {
     this.brillo.material.opacity = 0;
+    if (this.zoomPremio) this.zoomPremio.objetivo = 0;
+    this.llevar = null;
+    this.animarObjetos(1);
     this.reparto = barajar(REPARTO);
     this.reveladas = null;
     this.ganadora = null;
@@ -1044,8 +1104,10 @@ export class Zarpazo {
     const el = this.capa.querySelector('.zp-combo');
     if (el) el.classList.remove('pop');
     this.ponerOvillo();
+    this.ovillo.visible = true;
     this.elegirBloques();
-    this.saltoGato(GATO_ARRIBA, 0.7, 'jump', () => {
+    if (this.gato && Math.abs(this.gato.raiz.position.x) > 1.6) this.gato.raiz.position.set(Math.sign(this.gato.raiz.position.x) * 1.7, 0, 0.3);
+    this.saltoGato(GATO_ARRIBA, 0.9, 'jump', () => {
       if (this.gato) {
         this.gato.raiz.rotation.y = 1.1;
         if (this.gato.mixer) ponerClip(this.gato, 'sit', 0.2);
@@ -1133,7 +1195,7 @@ export class Zarpazo {
       }
     }
     const cp = this.cajaPremio;
-    if (cp) {
+    if (cp && !cp.espera) {
       cp.t += dt;
       if (!cp.hecho) {
         const k = Math.min(1, cp.t / 0.55);
@@ -1155,6 +1217,29 @@ export class Zarpazo {
           if (this.ev.alSonido) this.ev.alSonido(cp.malo ? 'error' : 'premio');
         }
       }
+    }
+    const ao = this.animObjs;
+    if (ao && this.sobreAlfombra) {
+      ao.t += dt;
+      const k = Math.min(1, ao.t / ao.dur);
+      const f = ao.hacia ? k * k * (3 - 2 * k) : 1 - k * k * (3 - 2 * k);
+      for (const { o, base } of this.sobreAlfombra) {
+        o.visible = f > 0.01;
+        o.scale.copy(base).multiplyScalar(Math.max(0.01, f));
+      }
+      if (k >= 1) this.animObjs = null;
+    }
+    const ll = this.llevar;
+    if (ll && this.gato) {
+      ll.t += dt;
+      const k = Math.min(1, ll.t / ll.dur);
+      const e = k * k;
+      const r = this.gato.raiz;
+      r.position.lerpVectors(ll.desde, ll.hasta, e);
+      r.position.y = Math.abs(Math.sin(ll.t * 14)) * 0.03;
+      this.ovillo.position.set(r.position.x + ll.lado * 0.26, R, r.position.z + Math.sin(ll.t * 9) * 0.03);
+      this.ovillo.rotateZ(-ll.lado * dt * 9);
+      if (k >= 1) { this.llevar = null; this.ovillo.visible = false; }
     }
     const sg = this.saltoG;
     if (sg && this.gato) {
@@ -1180,7 +1265,7 @@ export class Zarpazo {
     if (this.estado === 'premio' || this.estado === 'reponer') {
       this.tBrillo = (this.tBrillo || 0) + dt;
       this.brillo.material.opacity = 0.35 + Math.sin(this.tBrillo * 9) * 0.25;
-      this.ovillo.position.y = R + Math.abs(Math.sin(this.tBrillo * 7)) * 0.05 * Math.max(0, 1 - this.tBrillo);
+      if (!this.llevar && this.ovillo.visible && this.tBrillo < 1.5) this.ovillo.position.y = R + Math.abs(Math.sin(this.tBrillo * 7)) * 0.05 * Math.max(0, 1 - this.tBrillo);
     }
     if (this.estado === 'apuntar') this.ovillo.rotation.y += dt * 0.6;
     this.camBase = this.camBase || { p: this.camara.position.clone(), q: this.camara.quaternion.clone() };
@@ -1193,6 +1278,20 @@ export class Zarpazo {
       const mira = new THREE.Matrix4().lookAt(this.camara.position, this.ovillo.position, new THREE.Vector3(0, 1, 0));
       const qm = new THREE.Quaternion().setFromRotationMatrix(mira);
       this.camara.quaternion.slerp(qm, zoom * 0.3);
+    }
+    const zp = this.zoomPremio;
+    if (zp) {
+      zp.t += dt;
+      zp.k = (zp.k || 0) + (zp.objetivo - (zp.k || 0)) * Math.min(1, dt * 2.6);
+      const e = zp.k;
+      if (e > 0.001) {
+        const mira = zp.centro.clone().setY(0.12);
+        const cerca = mira.clone().add(new THREE.Vector3(0.05, 1.45, 1.6));
+        this.camara.position.lerp(cerca, e);
+        const m = new THREE.Matrix4().lookAt(this.camara.position, mira, new THREE.Vector3(0, 1, 0));
+        this.camara.quaternion.slerp(new THREE.Quaternion().setFromRotationMatrix(m), e);
+      }
+      if (zp.objetivo === 0 && e < 0.002) this.zoomPremio = null;
     }
     if (this.temblor > 0) {
       this.temblor = Math.max(0, this.temblor - dt);

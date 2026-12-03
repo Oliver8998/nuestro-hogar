@@ -24,7 +24,7 @@ export const OBRAS = [
   { id: 'ampliar5', nombre: 'Ampliar el salón (8×8)', icono: '📐', nivel: 16, precio: 7500, texto: 'Casi un loft', filas: 5 },
   { id: 'patio3', nombre: 'Ampliar la terraza (4×5)', icono: '🪴', nivel: 15, precio: 5000, texto: 'Una terraza de verdad', patioFilas: 3 },
   { id: 'patio4', nombre: 'Ampliar la terraza (5×6)', icono: '🪴', nivel: 19, precio: 7500, texto: 'La terraza más grande del edificio', patioFilas: 4 },
-  { id: 'jardin', nombre: 'Jardín', icono: '🌳', nivel: 20, precio: 12000, texto: 'Cambiad las baldosas de la terraza por césped de verdad', exterior: true, alias: ['Jardín grande'] },
+  { id: 'jardin', nombre: 'Jardín', icono: '🌳', nivel: 20, precio: 12000, texto: 'Convertid la azotea en un jardín con césped de verdad (hace falta haber comprado la azotea)', exterior: true, alias: ['Jardín grande'] },
   { id: 'ampliar6', nombre: 'Ampliar el salón (9×9)', icono: '📐', nivel: 22, precio: 9000, texto: 'El salón más grande posible', filas: 6 },
   { id: 'juegos', nombre: 'Sala de juegos', icono: '🎮', nivel: 22, precio: 18000, texto: 'Consolas, futbolín y noches de piques' },
   { id: 'cine', nombre: 'Cine', icono: '🎬', nivel: 24, precio: 20000, texto: 'Vuestra propia sala de cine' },

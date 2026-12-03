@@ -306,7 +306,7 @@ export class Pareja {
     const lista = this.estado.deseos[yo] || (this.estado.deseos[yo] = []);
     const i = lista.findIndex(d => d.id === info.id);
     if (i >= 0) lista.splice(i, 1);
-    else lista.push({ id: info.id, color });
+    else lista.push({ id: info.id, color, t: Date.now() });
     this.ctx.guardar();
     this.ctx.sonido.pop();
     this.ctx.ui.aviso(i >= 0 ? '💔 Quitado de tu lista de deseos' : `❤️ Apuntado en tu lista de deseos${this.sync.activo ? ` (${this.otro()} lo verá)` : ''}`);

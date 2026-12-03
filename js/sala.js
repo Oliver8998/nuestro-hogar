@@ -390,7 +390,7 @@ export function crearSala(escena) {
     const lado = TAM / 2;
     const mx = anchoActual / 2;
     const mz = fondoActual / 2;
-    const conAsc = terraza && ascActivo;
+    const conAsc = ascActivo;
     for (const [x, z, ry, L, idx] of [[0, -mz, 0, anchoActual, 0], [-mx, 0, Math.PI / 2, fondoActual, 2], [mx, 0, Math.PI / 2, fondoActual, 3], [0, mz, 0, anchoActual, 1]]) {
       const tramo = new THREE.Group();
       tramo.position.set(x, 0, z);
@@ -420,7 +420,10 @@ export function crearSala(escena) {
         }
       } else {
         tramo.scale.x = L / TAM;
+        const hueco = conAsc && idx === 2 ? -zPuerta() * TAM / L : null;
+        const anchoHueco = 0.55 * TAM / L;
         for (let k = 0; k < 24; k++) {
+          if (hueco !== null && Math.abs(-lado + 0.125 + k * 0.25 - hueco) < anchoHueco) continue;
           const tabla = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.03), madera);
           tabla.position.set(-lado + 0.125 + k * 0.25, 0.25, 0);
           const punta = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.08, 4), madera);
@@ -428,10 +431,14 @@ export function crearSala(escena) {
           punta.rotation.y = Math.PI / 4;
           tramo.add(tabla, punta);
         }
+        const tramosT = hueco === null ? [[-lado, lado]] : [[-lado, hueco - anchoHueco], [hueco + anchoHueco, lado]];
         for (const y of [0.15, 0.38]) {
-          const travesano = new THREE.Mesh(new THREE.BoxGeometry(TAM, 0.05, 0.03), madera);
-          travesano.position.set(0, y, -0.025);
-          tramo.add(travesano);
+          for (const [a0, a1] of tramosT) {
+            if (a1 - a0 < 0.05) continue;
+            const travesano = new THREE.Mesh(new THREE.BoxGeometry(a1 - a0, 0.05, 0.03), madera);
+            travesano.position.set((a0 + a1) / 2, y, -0.025);
+            tramo.add(travesano);
+          }
         }
       }
       tramo.traverse(o => { if (o.isMesh) o.castShadow = true; });
@@ -450,7 +457,7 @@ export function crearSala(escena) {
         valla.children.forEach(t => {
           const n = paredes[t.userData.lado].userData.normal;
           t.visible = n.x * direccion.x + n.z * direccion.z < 0.3;
-          if (t.userData.lado === 2) ascAlto.visible = t.visible;
+          if (t.userData.lado === 2) verAscensorAlto(t.visible);
         });
       }
       return;
@@ -461,7 +468,7 @@ export function crearSala(escena) {
       p.visible = ver.has(i);
       p.userData.bajo.visible = !p.visible;
     });
-    ascAlto.visible = paredes[2].visible;
+    verAscensorAlto(paredes[2].visible);
     ajustarEsquinas();
     if (patio) {
       patio.userData.cristalera.visible = ver.has(3);
@@ -635,6 +642,8 @@ export function crearSala(escena) {
   const cabina = new THREE.Group();
   cabina.name = 'cabina';
   ascensor.add(cabina);
+  const cabinaParedes = new THREE.Group();
+  cabina.add(cabinaParedes);
   const ascBandas = [];
   const ascPuertas = [];
   let ascAbierto = 0;
@@ -664,14 +673,14 @@ export function crearSala(escena) {
     pieza(ASC_D + 0.14, 0.44, ASC_W + 0.28, new THREE.MeshStandardMaterial({ color: 0xb9a48c, roughness: 0.9 }), xm - 0.02, -0.223, 0, cabina, true);
     const alfombra = pieza(ASC_D - 0.24, 0.012, ASC_W - 0.24, new THREE.MeshStandardMaterial({ color: 0x9c3f45, roughness: 1 }), xm, 0.006, 0, cabina);
     alfombra.receiveShadow = true;
-    pieza(0.04, ALTO - 0.002, ASC_W - 0.082, madera, xf + 0.021, ALTO / 2, 0, cabina);
-    for (const sz of [-1, 1]) pieza(ASC_D, ALTO, 0.04, madera, xm, ALTO / 2, sz * (ASC_W / 2 - 0.02), cabina);
-    pieza(ASC_D - 0.004, 0.034, ASC_W + 0.006, madera, xm, ALTO - 0.012, 0, cabina);
-    const luz = pieza(ASC_D * 0.55, 0.015, ASC_W * 0.55, new THREE.MeshStandardMaterial({ color: 0xfff6da, emissive: 0xfff0c0, emissiveIntensity: 1 }), xm, ALTO - 0.035, 0, cabina);
+    pieza(0.04, ALTO - 0.002, ASC_W - 0.082, madera, xf + 0.021, ALTO / 2, 0, cabinaParedes);
+    for (const sz of [-1, 1]) pieza(ASC_D, ALTO, 0.04, madera, xm, ALTO / 2, sz * (ASC_W / 2 - 0.02), cabinaParedes);
+    pieza(ASC_D - 0.004, 0.034, ASC_W + 0.006, madera, xm, ALTO - 0.012, 0, cabinaParedes);
+    const luz = pieza(ASC_D * 0.55, 0.015, ASC_W * 0.55, new THREE.MeshStandardMaterial({ color: 0xfff6da, emissive: 0xfff0c0, emissiveIntensity: 1 }), xm, ALTO - 0.035, 0, cabinaParedes);
     luz.receiveShadow = false;
-    pieza(0.012, ALTO * 0.45, ASC_W * 0.7, new THREE.MeshStandardMaterial({ color: 0xdfe9ee, metalness: 0.8, roughness: 0.08 }), xf + 0.046, 1.35, 0, cabina);
-    pieza(0.03, 0.04, ASC_W - 0.1, dorado, xf + 0.06, 0.95, 0, cabina);
-    const panel = pieza(0.02, 0.36, 0.13, metal, xi - 0.06, 1.2, ASC_W / 2 - 0.045, cabina);
+    pieza(0.012, ALTO * 0.45, ASC_W * 0.7, new THREE.MeshStandardMaterial({ color: 0xdfe9ee, metalness: 0.8, roughness: 0.08 }), xf + 0.046, 1.35, 0, cabinaParedes);
+    pieza(0.03, 0.04, ASC_W - 0.1, dorado, xf + 0.06, 0.95, 0, cabinaParedes);
+    const panel = pieza(0.02, 0.36, 0.13, metal, xi - 0.06, 1.2, ASC_W / 2 - 0.045, cabinaParedes);
     panel.rotation.y = Math.PI / 2;
     for (let k = 0; k < 4; k++) {
       const b = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.012, 12), new THREE.MeshStandardMaterial({ color: k === 1 ? 0xf2c84b : 0xf4f4f4, emissive: k === 1 ? 0xf2a83b : 0x000000, emissiveIntensity: 0.7 }));
@@ -702,9 +711,9 @@ export function crearSala(escena) {
       for (const sz of [-1, 1]) pieza(ASC_D + 0.12, 0.08, 0.06, marcoOsc, xm - 0.02, y, sz * ext, banda);
       pieza(0.06, 0.08, ASC_W + 0.26, marcoOsc, xf - 0.08, y, 0, banda);
       ascBandas.push(banda);
-      ascAlto.add(banda);
+      ascensor.add(banda);
     }
-    ascAlto.add(ascBajo);
+    ascensor.add(ascBajo);
     for (const sz of [-0.12, 0.12]) {
       const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 6), marcoOsc);
       cable.position.set(xm, ALTO + 0.15, sz);
@@ -767,13 +776,18 @@ export function crearSala(escena) {
     sala.add(ascensor);
   }
 
+  function verAscensorAlto(si) {
+    ascAlto.visible = si;
+    cabinaParedes.visible = si;
+  }
+
   function zPuerta() {
     return -(fondoActual / 2 - 1.0);
   }
 
   function colocarAscensor() {
     const p = paredes[2];
-    const quiere = ascActivo && (!exterior || exterior === 'terraza') ? MEDIO_HUECO : 0;
+    const quiere = ascActivo ? MEDIO_HUECO : 0;
     const c = quiere ? -zPuerta() : 0;
     if ((p.userData.hueco || 0) !== quiere || (p.userData.huecoX || 0) !== c) {
       p.userData.hueco = quiere;

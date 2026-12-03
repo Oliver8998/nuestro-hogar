@@ -38,8 +38,9 @@ export class Arcade {
     return !!this.el;
   }
 
-  abrir() {
+  abrir(reto = null) {
     if (this.el) return;
+    this.reto = reto;
     const el = document.createElement('div');
     el.id = 'arcade';
     el.innerHTML = `
@@ -235,6 +236,22 @@ export class Arcade {
   terminar() {
     if (!this.el) return;
     const p = this.puntos();
+    if (this.reto) {
+      const r = this.reto;
+      const gana = p > (r.record || 0);
+      if (gana && !r.superado) { r.superado = true; if (r.alSuperar) r.alSuperar(p); }
+      this.fin.innerHTML = `
+        <b class="arc-go">${gana ? '¡RÉCORD BATIDO!' : 'GAME OVER'}</b>
+        <div class="arc-pts"><small>PUNTUACIÓN</small><strong>${p}</strong>${gana ? `<em>🏆 ¡Has superado a ${escapar(r.nombre)}!</em>` : `<em>Te faltan ${(r.record || 0) - p + 1} para ganar</em>`}</div>
+        <div class="arc-rec">🎯 Récord de ${escapar(r.nombre)}: <b>${r.record || 0}</b></div>
+        <div class="arc-botones"><button class="arc-otra">↻ Otra vez</button><button class="arc-fuera">Salir</button></div>`;
+      this.fin.classList.remove('oculto');
+      this.fin.querySelector('.arc-otra').addEventListener('click', () => this.empezar());
+      this.fin.querySelector('.arc-fuera').addEventListener('click', () => this.cerrar());
+      const s = this.ctx.sonido;
+      if (gana) [523, 659, 784, 1047].forEach((f, i) => s.tono(f, 0.1 + i * 0.12, 0.12, { tipo: 'square', volumen: 0.05 }));
+      return;
+    }
     const d = this.datos();
     const yo = this.yo();
     const previo = this.record();
@@ -460,7 +477,7 @@ export class Arcade {
     g.fillStyle = '#ffe14d';
     g.shadowColor = '#ffe14d';
     g.font = `900 ${Math.round(fs * 0.62)}px "Courier New", monospace`;
-    g.fillText(`REC ${rec ? rec.p : 0}`, W * 0.96, H * 0.035);
+    g.fillText(this.reto ? `META ${this.reto.record || 0}` : `REC ${rec ? rec.p : 0}`, W * 0.96, H * 0.035);
     if (this.fase === 'juego') {
       g.textAlign = 'center';
       g.fillStyle = '#ff9ff0';
@@ -490,7 +507,7 @@ export class Arcade {
       g.font = `700 ${Math.round(fs * 0.45)}px "Courier New", monospace`;
       g.fillStyle = '#bff4ff';
       g.fillText('◀ ▶  esquiva los muros · coge estrellas', W / 2, H * 0.67);
-      const top = this.datos().top.slice(0, 3);
+      const top = this.reto ? [{ n: this.reto.nombre, p: this.reto.record || 0 }] : this.datos().top.slice(0, 3);
       g.fillStyle = 'rgba(7,2,15,.6)';
       g.fillRect(W * 0.12, H * 0.1, W * 0.76, H * 0.29);
       g.strokeStyle = 'rgba(255,79,216,.7)';
@@ -499,7 +516,7 @@ export class Arcade {
       g.font = `900 ${Math.round(fs * 0.7)}px "Courier New", monospace`;
       g.fillStyle = '#ffe14d';
       g.shadowColor = '#ffe14d';
-      g.fillText('- RÉCORDS -', W / 2, H * 0.145);
+      g.fillText(this.reto ? '- RÉCORD A BATIR -' : '- RÉCORDS -', W / 2, H * 0.145);
       g.font = `900 ${Math.round(fs * 0.62)}px "Courier New", monospace`;
       const colores = ['#ffe14d', '#d9e6ff', '#ffb36b'];
       if (!top.length) {

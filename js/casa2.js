@@ -546,6 +546,7 @@ export class Casa2 {
     const hab = this.ctx.nombreHabitacion();
     const cuerpo = ui.abrirGen('Reformas', `
       <p class="gen-intro">${fuera ? 'Estáis fuera: aquí solo valen las bombillas. Entrad en una habitación para cambiar suelo, papel o ventana.' : `Cambiad el suelo, el papel, la ventana y las luces de <b>${hab}</b>. Lo que compréis se puede poner en todas las habitaciones.`}</p>
+      ${this.precio({ precio: 1000 }) < 1000 ? `<div class="oferta-banner"><span>🪵</span><div><b>🏷️ Oferta de hoy · -${Math.round((1 - this.precio({ precio: 1000 }) / 1000) * 100)}%</b><small>Todas las reformas están rebajadas solo hoy</small></div></div>` : ''}
       <div class="reforma-tabs">${CATS.map(c => `<button data-cat="${c.id}" class="${c.id === cat ? 'activa' : ''}">${c.icono}<small>${c.nombre}</small></button>`).join('')}</div>
       ${cat === 'marco' && !fuera ? `<button class="reforma-otra-ventana">➕ Añadir otra ventana · 🪙 ${PRECIO_VENTANA}<small>Mantened pulsada una ventana para moverla o cambiarle el tamaño</small></button>` : ''}
       <div class="reforma-grid">
@@ -554,7 +555,7 @@ export class Casa2 {
           const tiene = compras.includes(`${cat}:${it.id}`);
           const puesto = this.enUso(cat, it.id);
           const camino = !tiene && this.ctx.reformaEnCamino && this.ctx.reformaEnCamino(`${cat}:${it.id}`);
-          return `<button class="reforma-item ${puesto ? 'puesto' : ''}" data-id="${it.id}"${camino ? ' data-camino="1"' : ''}>${this.muestra(cat, it)}<b>${it.nombre}</b><small>${puesto ? '✓ Puesto' : tiene ? 'Poner' : camino ? '📦 En camino' : `🪙 ${this.precio(it)}${this.precio(it) < it.precio ? ' 🏷️' : ''}`}</small></button>`;
+          return `<button class="reforma-item ${puesto ? 'puesto' : ''}" data-id="${it.id}"${camino ? ' data-camino="1"' : ''}>${this.muestra(cat, it)}<b>${it.nombre}</b><small>${puesto ? '✓ Puesto' : tiene ? 'Poner' : camino ? '📦 En camino' : (this.precio(it) < it.precio ? `<s class="precio-antes">${it.precio}</s> 🪙 ${this.precio(it)} <em class="etq-pct">-${Math.round((1 - this.precio(it) / it.precio) * 100)}%</em>` : `🪙 ${this.precio(it)}`)}</small></button>`;
         }).join('')}
       </div>`, () => this.ctx.abrirMas());
     const otra = cuerpo.querySelector('.reforma-otra-ventana');

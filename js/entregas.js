@@ -122,9 +122,20 @@ export class Entregas {
   }
 
   sitioPila(i) {
+    return new THREE.Vector3(0.36, i * ALTO_PAQ + 0.01, -0.1);
+  }
+
+  soporte() {
     const s = this.ctx && this.ctx.sala;
-    const A = s ? s.ASC : { W: 1.15, D: 1.25, GROSOR: 0.15 };
-    return new THREE.Vector3(-A.GROSOR - 0.28, i * ALTO_PAQ + 0.012, -A.W / 2 + 0.22);
+    return s && s.ascensor ? s.ascensor : null;
+  }
+
+  enMedio() {
+    return this.pila.length > 0;
+  }
+
+  altoPila() {
+    return this.pila.length * ALTO_PAQ;
   }
 
   apilar(p, paquete = null) {
@@ -134,15 +145,17 @@ export class Entregas {
     p.paquete = g;
     if (!g.userData.giro) g.userData.giro = (Math.random() - 0.5) * 0.5;
     this.pila.push(g);
-    if (s && s.cabina) s.cabina.add(g);
+    const sop = this.soporte();
+    if (sop) sop.add(g);
+    void s;
     this.ordenarPila(true);
   }
 
   ordenarPila(ya = false) {
     this.pila = this.pila.filter(g => g.userData.pedido && this.pedidos.includes(g.userData.pedido));
-    const s = this.ctx && this.ctx.sala;
+    const sop = this.soporte();
     this.pila.forEach((g, i) => {
-      if (s && s.cabina && g.parent !== s.cabina) s.cabina.add(g);
+      if (sop && g.parent !== sop) sop.add(g);
       g.userData.destino = this.sitioPila(i);
       g.rotation.y = g.userData.giro;
       if (ya) g.position.copy(g.userData.destino);
@@ -162,7 +175,7 @@ export class Entregas {
 
   intersectar(raycaster) {
     const s = this.ctx && this.ctx.sala;
-    if (!s || !s.ascensor.visible || !s.cabinaAqui() || !this.pila.length) return null;
+    if (!s || !s.ascensor.visible || !this.pila.length) return null;
     const hits = raycaster.intersectObjects(this.pila, true);
     if (!hits.length) {
       const caja = new THREE.Box3();
@@ -238,10 +251,24 @@ export class Entregas {
       await sala.moverCabina(0, 1.9, [rep]);
       await sala.esperarAsc(0.2);
       await sala.puertasAsc(true);
+      const sop = sala.ascensor;
       const destino = this.sitioPila(this.pila.length);
-      const dw = sala.cabina.localToWorld(destino.clone());
+      const dw = sop.localToWorld(destino.clone());
+      const inicioRep = rep.position.clone();
+      const umbral = sop.localToWorld(new THREE.Vector3(-0.05, 0, destino.z));
+      animarPersonaje(rep, 'walk');
+      const andar = async (a, b, seg) => {
+        const n = Math.max(1, Math.round(seg / 0.03));
+        rep.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+        for (let k = 1; k <= n; k++) {
+          rep.position.lerpVectors(a, b, k / n);
+          await sala.esperarAsc(0.03);
+        }
+      };
+      await andar(inicioRep, umbral, 0.6);
+      animarPersonaje(rep, 'holding-both');
       const ang = Math.atan2(dw.x - rep.position.x, dw.z - rep.position.z);
-      for (let k = 0; k < 10; k++) {
+      for (let k = 0; k < 8; k++) {
         rep.rotation.y += (ang - rep.rotation.y) * 0.35;
         await sala.esperarAsc(0.03);
       }
@@ -249,8 +276,8 @@ export class Entregas {
       await sala.esperarAsc(0.35);
       p.estado = 'puerta';
       const ini = caja.getWorldPosition(new THREE.Vector3());
-      sala.cabina.attach(caja);
-      const iniL = sala.cabina.worldToLocal(ini);
+      sop.attach(caja);
+      const iniL = sop.worldToLocal(ini);
       const fin = destino.clone();
       for (let k = 1; k <= 12; k++) {
         const u = k / 12;
@@ -261,6 +288,9 @@ export class Entregas {
       this.apilar(p, caja);
       this.eventos.alLlegar(p, false);
       await sala.esperarAsc(0.25);
+      animarPersonaje(rep, 'walk');
+      await andar(rep.position.clone(), inicioRep, 0.6);
+      animarPersonaje(rep, 'idle');
       for (let k = 0; k < 10; k++) {
         rep.rotation.y += (Math.PI / 2 - rep.rotation.y) * 0.35;
         await sala.esperarAsc(0.03);
@@ -291,7 +321,8 @@ export class Entregas {
       const listo = this.pedidos.find(p => p.estado === 'camino' && p.llega <= ahora);
       if (listo) this.subirRepartidor(listo);
     }
-    if (s && s.cabina) for (const g of this.pila) if (g.parent !== s.cabina) s.cabina.add(g);
+    const sop = this.soporte();
+    if (sop) for (const g of this.pila) if (g.parent !== sop) sop.add(g);
     for (const g of this.pila) {
       const d = g.userData.destino;
       if (d) g.position.lerp(d, Math.min(1, dt * 8));

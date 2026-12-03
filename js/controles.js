@@ -74,7 +74,7 @@ export class Controles {
     this.seleccionar(null);
     this.eventos.alSeleccionarMascota(null);
     this.colocando = { item, info, preview: null };
-    if (info.tipo === 'mueble') {
+    if (info.tipo === 'mueble' && !info.herramienta) {
       this.colocando.preview = this.gestor.crearPreview(item.id, item.color);
       this.gestor.mostrarRejilla(true);
     }
@@ -94,6 +94,17 @@ export class Controles {
       this.gestor.arrastrar(c.preview, s.x, s.z);
       c.preview.visible = true;
       return c.preview.userData.tmp.valido ? 'ok' : 'mal';
+    }
+    if (c.info.herramienta) {
+      const hit = sobreBarra ? null : this.gestor.intersectar(this.rayo(x, y));
+      const m = hit && hit.mueble;
+      if (this.marcaHerr && this.marcaHerr !== m) this.gestor.resaltar(this.marcaHerr, this.marcaHerr === this.seleccionado ? 'sel' : null);
+      this.marcaHerr = null;
+      if (!m) return null;
+      const ok = !!(this.eventos.usoHerramienta && this.eventos.usoHerramienta(c.info, m));
+      this.marcaHerr = m;
+      this.gestor.resaltar(m, ok ? 'sel' : 'mal');
+      return ok ? 'ok' : 'mal';
     }
     if (c.info.limpia && this.suciedad) {
       const d = sobreBarra ? null : this.suciedad.buscar(this.rayo(x, y), c.info, this.gestor.muebles);
@@ -136,6 +147,14 @@ export class Controles {
 
     this.sala.resaltar(null);
     if (this.suciedad) this.suciedad.resaltar(null);
+    if (this.marcaHerr) { this.gestor.resaltar(this.marcaHerr, null); this.marcaHerr = null; }
+    if (c.info.herramienta) {
+      if (cancelar) return { ok: false };
+      const hit = this.gestor.intersectar(this.rayo(x, y));
+      const uso = hit && this.eventos.usoHerramienta ? this.eventos.usoHerramienta(c.info, hit.mueble) : null;
+      if (!uso) return { ok: false, motivo: c.info.pista };
+      return { ok: false, herramienta: { uso, mueble: hit.mueble } };
+    }
     if (cancelar) return { ok: false };
     if (c.info.limpia && this.suciedad) {
       const d = this.suciedad.buscar(this.rayo(x, y), c.info, this.gestor.muebles);

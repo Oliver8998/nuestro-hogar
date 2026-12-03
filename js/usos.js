@@ -207,6 +207,33 @@ export class Usos {
     return d;
   }
 
+  async ponerTele(m) {
+    const { ui, sonido, mascotas } = this.ctx;
+    const gatos = mascotas.lista.filter(x => x.especie === 'gato' && !x.viajando && x.grupo.visible);
+    if (this.ctx.deseleccionar) this.ctx.deseleccionar();
+    if (!gatos.length || !this.ctx.minijuegos) {
+      if (!m.userData.encendido) this.ctx.gestor.alternarEncendido(m);
+      sonido.pop();
+      this.ctx.guardar();
+      ui.aviso('📺 Tele encendida');
+      return;
+    }
+    if (!m.userData.encendido) this.ctx.gestor.alternarEncendido(m);
+    const colores = gatos.map(g => (g.color !== undefined && typeof g.color === 'string') ? g.color : null);
+    const ok = await this.ctx.minijuegos.jugar('canal', { gatos: Math.min(3, gatos.length), colores }, '😻 Gatos viendo la tele');
+    if (ok) {
+      mascotas.verTele(m, 60);
+      sonido.arreglo();
+      ui.aviso(gatos.length > 1 ? '😻 ¡Les encanta! Se quedan un rato viendo la tele' : `😻 ¡A ${gatos[0].nombre} le encanta! Se queda un rato viendo la tele`);
+      this.ctx.registrar('tele');
+      this.ctx.ganar && this.ctx.ganar(8, m, '📺');
+    } else if (this.ctx.minijuegos.resultadoCanal === 'enfado') {
+      mascotas.huirDeTele(m);
+      ui.aviso(gatos.length > 1 ? '😾 Los gatos se han enfadado y se han ido' : `😾 ${gatos[0].nombre} se ha enfadado y se ha ido`, true);
+    }
+    this.ctx.guardar();
+  }
+
   acuario(m) {
     if (!m.userData.datos) m.userData.datos = {};
     return m.userData.datos;
@@ -249,6 +276,10 @@ export class Usos {
       this.ctx.gestor.aplicarApariencia(m);
     }
     return { t, trabajando };
+  }
+
+  esPlanta(m) {
+    return !!(m && m.userData.def && PLANTAS.includes(m.userData.def.id));
   }
 
   async regarDirecto(m) {
@@ -301,7 +332,12 @@ export class Usos {
     }
     if (def.id === 'acuario') {
       const d = this.acuario(m);
-      if (d.ultimaComida !== diaDe(ahora())) ops.push({ icono: '🐟', texto: 'Dar de comer', accion: () => {
+      if (d.ultimaComida !== diaDe(ahora())) ops.push({ icono: '🐟', texto: 'Dar de comer', accion: async () => {
+        if (this.ctx.minijuegos) {
+          if (this.ctx.deseleccionar) this.ctx.deseleccionar();
+          const ok = await this.ctx.minijuegos.jugar('peces', { peces: 3 + (d.crias || 0) }, '🐟 Peces felices');
+          if (!ok || d.ultimaComida === diaDe(ahora())) return;
+        }
         const ayer = diaDe(ahora() - DIA);
         d.racha = d.ultimaComida === ayer ? (d.racha || 0) + 1 : 1;
         d.ultimaComida = diaDe(ahora());
@@ -338,7 +374,23 @@ export class Usos {
       ops.push({ icono: '📝', texto: n ? `Notas (${n})` : 'Nota', accion: () => (n ? this.ctx.pareja.verNotas() : this.ctx.pareja.escribirNota()) });
     }
     if (def.id === 'tele') {
-      ops.push({ icono: '📺', texto: m.userData.encendido ? 'Apagar' : 'Dibujos', accion: () => { this.ctx.gestor.alternarEncendido(m); this.ctx.mascotasMirar && m.userData.encendido && this.ctx.mascotasMirar(m); sonido.pop(); guardar(); this.ctx.refrescarMenu(); } });
+      if (m.userData.encendido) ops.push({ icono: '📴', texto: 'Apagar', accion: () => { this.ctx.gestor.alternarEncendido(m); sonido.pop(); guardar(); this.ctx.refrescarMenu(); } });
+      ops.push({ icono: '📺', texto: m.userData.encendido ? 'Cambiar canal' : 'Poner la tele', accion: () => this.ponerTele(m) });
+    }
+    if (def.id === 'pecera') {
+      const d = this.acuario(m);
+      if (d.ultimaComida !== diaDe(ahora())) ops.push({ icono: '🐟', texto: 'Dar de comer', accion: async () => {
+        if (this.ctx.deseleccionar) this.ctx.deseleccionar();
+        const ok = this.ctx.minijuegos ? await this.ctx.minijuegos.jugar('peces', { peces: 2 }, '🐟 Peces felices') : true;
+        if (!ok) return;
+        d.ultimaComida = diaDe(ahora());
+        sonido.pop();
+        this.ctx.particulaEn(m, '🫧', 3);
+        ui.aviso('🐟 ¡Ñam! Los peces están contentos');
+        this.ctx.registrar('peces');
+        guardar();
+        this.ctx.refrescarMenu();
+      } });
     }
     if (def.id === 'mapa-mundi' && this.ctx.pareja2) {
       ops.push({ icono: '✈️', texto: 'Viajes', accion: () => this.ctx.pareja2.abrirViajes() });
@@ -754,6 +806,13 @@ export class Usos {
     this.tLento = (this.tLento || 0) + dt;
     const lento = this.tLento > 2;
     if (lento) this.tLento = 0;
+    this.tTele = (this.tTele || 0) - dt;
+    if (this.tTele <= 0) {
+      this.tTele = 0.35 + Math.random() * 0.4;
+      const tele = this.ctx.gestor.muebles.find(x => x.userData.def.id === 'tele' && x.userData.encendido);
+      const tapado = document.querySelector('#minijuego.abierto, #juego.abierto, #arcade, #zarpazo, .hoja.abierta') || document.hidden;
+      if (tele && !tapado && !(this.ctx.visitando && this.ctx.visitando())) this.ctx.sonido.murmulloTele(Math.random() < 0.18 ? 1 : 0);
+    }
     let llovio = false;
     if (lento) {
       for (const sp of this.ctx.escena.children.filter(o => o.isSprite && o.userData.mueble)) {

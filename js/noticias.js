@@ -1,11 +1,14 @@
 export const OFERTAS = [
   { id: 'planta', pct: 25, icono: '🏢', titulo: 'Oferta de hoy: plantas del edificio al 25 % menos', texto: 'Solo hoy, comprar una planta nueva del edificio os sale un 25 % más barata. Id al ascensor y mirad qué plantas se venden.', ir: 'plantas', boton: '🛗 Ver plantas' },
-  { id: 'ampliar', pct: 20, icono: '📐', titulo: 'Oferta de hoy: ampliar plantas un 20 % más barato', texto: 'El constructor está de buenas: hoy ampliar cualquier planta que no sea la principal cuesta un 20 % menos.', ir: 'plantas', boton: '🛗 Ir al ascensor' },
+  { id: 'ampliar', pct: 20, icono: '📐', titulo: 'Oferta de hoy: ampliar plantas un 20 % más barato', texto: 'El constructor está de buenas: hoy ampliar cualquier habitación, salón incluido, cuesta un 20 % menos. Las flechas de ampliar muestran el precio rebajado.', ir: 'plantas', boton: '🛗 Ir al ascensor' },
   { id: 'reforma', pct: 20, icono: '🪵', titulo: 'Oferta de hoy: reformas al 20 % menos', texto: 'Suelos, papel pintado, ventanas, cortinas y luces LED con un 20 % de descuento solo hoy.', ir: 'reforma', boton: '🪵 Ver reformas' },
   { id: 'ruleta', pct: 50, icono: '🎰', titulo: 'Oferta de hoy: el zarpazo del gato a mitad de precio', texto: 'Hoy cada zarpazo pagado con monedas cuesta la mitad. Los tickets y el zarpazo gratis siguen igual.', ir: 'ruleta', boton: '🐾 Al zarpazo' }
 ];
 
+const TRUCO_DESEOS = ['❤️', 'Si marcáis con el corazón algo del catálogo de Pilar, queda en vuestra lista de deseos: sale un poco más a menudo en el mostrador y, en cuanto aparezca, Pilar os avisa para que lo compréis antes de que se acabe.', 'tienda'];
+
 const TRUCOS = [
+  TRUCO_DESEOS,
   ['🛗', 'Tocad el ascensor cuando no haya nadie dentro y podréis cambiar de planta, comprar plantas nuevas o ampliarlas.', 'plantas'],
   ['🚪', 'Las visitas esperan en el ascensor. Tocadlas para que pasen y os cuenten qué quieren. ¡Si tardáis mucho se cansan y se van!'],
   ['🐈', 'El gato llega siendo un bebé y va creciendo día a día hasta hacerse adulto.'],
@@ -231,7 +234,7 @@ function delDia(d) {
   ranuras.forEach((r, k) => {
     const t = base + HORAS[k + 1] * 3600000 + (hash(`${n}-${k}`) % 40) * 60000;
     if (r === 'truco') {
-      const [icono, texto, ir] = TRUCOS[ORDEN_TRUCOS[it++ % TRUCOS.length]];
+      const [icono, texto, ir] = k === 2 && n % 3 === 0 ? TRUCO_DESEOS : TRUCOS[ORDEN_TRUCOS[it++ % TRUCOS.length]];
       lista.push({ id: `t-${n}-${k}`, t, tipo: 'truco', icono, titulo: '¿Sabíais que…?', texto, ir });
     } else {
       const [icono, texto] = BARRIO[ORDEN_BARRIO[ib++ % BARRIO.length]];

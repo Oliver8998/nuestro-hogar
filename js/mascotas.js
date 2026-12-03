@@ -1443,6 +1443,30 @@ export class GestorMascotas {
     }, 'correr');
   }
 
+  verTele(tele, seg = 45) {
+    const gatos = this.lista.filter(m => m.especie === 'gato' && !m.viajando && m.grupo.visible);
+    const mira = tele.position.clone();
+    for (const m of gatos) {
+      const c = this.celdaFrente(tele) || this.celdaJunto(tele);
+      const sentar = () => this.accion(m, 'sentado', seg + Math.random() * 10, { objetivoMirar: mira.clone(), mirarA: 0 });
+      if (!c || !this.ir(m, c, sentar)) sentar();
+    }
+    return gatos.length;
+  }
+
+  huirDeTele(tele) {
+    const gatos = this.lista.filter(m => m.especie === 'gato' && !m.viajando && m.grupo.visible);
+    for (const m of gatos) {
+      this.accion(m, 'bufar', 1.2, { objetivoMirar: tele.position.clone() });
+      this.eventos.particula('😾', m, 2);
+      setTimeout(() => {
+        if (!this.lista.includes(m)) return;
+        const c = this.celdaLibreAlAzar(this.bloqueadas());
+        if (c) this.ir(m, c, null, 'correr');
+      }, 1300);
+    }
+  }
+
   celdaFrente(mueble) {
     const d = mueble.userData;
     const [w, f] = this.muebles.medidas(d.def, d.rot);

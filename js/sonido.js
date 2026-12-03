@@ -149,6 +149,17 @@ export const sonido = {
     const c = contexto();
     return c ? c.currentTime : 0;
   },
+  murmulloTele(tipo = 0) {
+    if (tipo === 0) {
+      const base = 150 + Math.random() * 160;
+      const n = 2 + Math.floor(Math.random() * 3);
+      for (let k = 0; k < n; k++) nota(base * (0.85 + Math.random() * 0.4), k * 0.09, 0.07 + Math.random() * 0.05, { tipo: 'triangle', volumen: 0.012, hasta: base * (0.8 + Math.random() * 0.5) });
+      ruido(0.18, { volumen: 0.004, freq: 900 + Math.random() * 600, q: 0.6 });
+    } else {
+      const escala = [392, 440, 494, 523, 587, 659];
+      for (let k = 0; k < 3; k++) nota(escala[Math.floor(Math.random() * escala.length)], k * 0.16, 0.14, { tipo: 'sine', volumen: 0.01 });
+    }
+  },
   pop() {
     nota(520, 0, 0.09, { tipo: 'triangle', hasta: 780, volumen: 0.12 });
   },
@@ -210,8 +221,8 @@ export const sonido = {
     f2.frequency.value = 3200;
     const g = c.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.16, t + 0.05);
-    g.gain.setValueAtTime(0.16, t + d * 0.6);
+    g.gain.exponentialRampToValueAtTime(0.085, t + 0.05);
+    g.gain.setValueAtTime(0.085, t + d * 0.6);
     g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     osc.connect(f1).connect(f2).connect(g).connect(busEfectos);
     osc.start(t);

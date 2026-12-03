@@ -46,11 +46,24 @@ export function textoCambio(t = Date.now()) {
   return `${Math.max(1, h)} h`;
 }
 
-export function mostradorActual({ puede = d => !d.nivel, imprescindibles = [], reserva = null, hueco = null } = {}) {
-  const periodo = periodoMostrador();
+function hashId(id) {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+export const EMPUJE_DESEO = 0.3;
+
+export function mostradorActual({ puede = d => !d.nivel, imprescindibles = [], reserva = null, hueco = null, deseados = [], t = Date.now() } = {}) {
+  const periodo = periodoMostrador(t);
   const r = generador(periodo * 7919 + 13);
   const disponibles = CATALOGO.filter(d => d.enTienda !== false && !d.temporada && puede(d));
-  const de = cat => barajar(disponibles.filter(d => d.categoria === cat), r);
+  const deseo = new Set(deseados);
+  const empujar = lista => {
+    const suben = lista.filter(d => deseo.has(d.id) && generador(periodo * 31 + hashId(d.id))() < EMPUJE_DESEO);
+    return suben.length ? [...suben, ...lista.filter(d => !suben.includes(d))] : lista;
+  };
+  const de = cat => empujar(barajar(disponibles.filter(d => d.categoria === cat), r));
   const muebles = de('muebles');
   const deco = de('deco');
   const utiles = barajar([...de('mascotas'), ...de('limpieza')], r);
@@ -90,5 +103,5 @@ export function mostradorActual({ puede = d => !d.nivel, imprescindibles = [], r
   if (hueco && hueco.periodo === periodo && hueco.slot !== undefined && items[hueco.slot] && !(reserva && items[hueco.slot].id === reserva.id)) items[hueco.slot] = { vacio: true };
   const especies = Object.keys(ESPECIES).filter(id => !ESPECIES[id].exclusivo && activa(id));
   const mascota = especies[Math.floor(generador(periodo * 104729 + 7)() * especies.length)];
-  return { periodo, items, mascota, cambia: textoCambio() };
+  return { periodo, items, mascota, cambia: textoCambio(t) };
 }

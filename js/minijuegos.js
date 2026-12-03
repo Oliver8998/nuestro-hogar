@@ -12,10 +12,24 @@ const INFO = {
   antihumedad: { titulo: 'Fuera humedad', instruccion: 'Mantén pulsado para rociar. ¡Si las dejas, vuelven a crecer!', emoji: '🧴', arreglo: true },
   ventanal: { titulo: 'Limpia el ventanal', instruccion: 'Toca para echar limpiacristales y arrastra la rasqueta por encima de la espuma', emoji: '🧴' },
   llenar: { titulo: 'Llena la regadera', instruccion: 'Mantén pulsado para abrir el grifo y suelta cuando el agua esté en la franja verde', emoji: '🚰', fin: '¡Llena!' },
-  regar: { titulo: 'Riega la planta', instruccion: 'Mantén pulsado encima de la tierra seca para echar agua. ¡Sin encharcarla!', emoji: '🪴', fin: '¡Regada!' }
+  regar: { titulo: 'Riega la planta', instruccion: 'Mantén pulsado encima de la tierra seca para echar agua. ¡Sin encharcarla!', emoji: '🪴', fin: '¡Regada!' },
+  peces: { titulo: 'Dad de comer a los peces', instruccion: 'Toca el agua para echar escamas. Que coma cada pez hasta llenarse, ¡sin desperdiciar mucha!', emoji: '🐟', fin: '¡Peces felices!' },
+  canal: { titulo: 'Poned la tele a los gatos', instruccion: 'Cambiad de canal con el mando hasta dar con el que les gusta. Si zapeáis mucho o ponéis algo aburrido, se enfadan', emoji: '📺', fin: '¡Les encanta!' }
 };
 
-const RAPIDO = { llenar: 5, regar: 9, ventanal: 16, polvo: 9, barro: 8, telarana: 7, bichos: 13, caca: 10, cucas: 12, mancha: 11, clavos: 9, cristal: 15, masilla: 12, antihumedad: 11 };
+const CANALES = [
+  { id: 'peces', emoji: '🐟', nombre: 'Mundo Acuático', fondo: '#3f8fc9', gusta: true },
+  { id: 'noticias', emoji: '📰', nombre: 'Telediario', fondo: '#4f5d7c' },
+  { id: 'pajaros', emoji: '🐦', nombre: 'Aves del Parque', fondo: '#7cc06a', gusta: true },
+  { id: 'futbol', emoji: '⚽', nombre: 'Deportes 24h', fondo: '#3b8f4f' },
+  { id: 'ratones', emoji: '🐭', nombre: 'Ratones y Quesos', fondo: '#e2bf6a', gusta: true },
+  { id: 'cocina', emoji: '🍳', nombre: 'Cocina Fácil', fondo: '#e09452' },
+  { id: 'ovillos', emoji: '🧶', nombre: 'Canal Ovillo', fondo: '#e690b6', gusta: true },
+  { id: 'aspiradora', emoji: '🧹', nombre: 'Teletienda: aspiradoras', fondo: '#8b7cc6', odia: true }
+];
+const COLORES_GATO = ['#e8a25a', '#8d8d93', '#3b3434', '#f1e6d6'];
+
+const RAPIDO = { peces: 12, canal: 9, llenar: 5, regar: 9, ventanal: 16, polvo: 9, barro: 8, telarana: 7, bichos: 13, caca: 10, cucas: 12, mancha: 11, clavos: 9, cristal: 15, masilla: 12, antihumedad: 11 };
 const LARGO = 56;
 const FROTAR = { polvo: 1, barro: 1, mancha: 1, cristal: 1 };
 
@@ -1751,5 +1765,384 @@ export class Minijuegos {
     const parcial = this.manchasH.reduce((s, m) => s + Math.max(0, 1 - m.r / m.r0) * 0.5, 0);
     const acabado = !this.manchasH.length && !this.pendientes.length;
     this.progreso = acabado ? 1 : Math.min(0.99, (this.quitadas + parcial) / this.totalH);
+  }
+
+  iniciar_peces() {
+    this.emojiPuntero = '🫙';
+    const n = Math.max(2, Math.min(6, (this.datos && this.datos.peces) || 3));
+    const colores = ['#ff8a3c', '#ffd23c', '#6ec6ff', '#ff6fa8', '#9be36b', '#c59bff'];
+    this.pzPeces = Array.from({ length: n }, (_, i) => ({
+      x: this.w * (0.2 + Math.random() * 0.6), y: this.h * (0.4 + Math.random() * 0.35),
+      vx: (Math.random() < 0.5 ? -1 : 1) * (40 + Math.random() * 30), vy: 0,
+      color: colores[i % colores.length], hambre: 3, max: 3, tam: 20 + Math.random() * 8, fase: Math.random() * 6, comido: 0
+    }));
+    this.pzEscamas = [];
+    this.pzPerdidas = 0;
+    this.pzEspera = 0;
+    this.pzBurbujas = Array.from({ length: 14 }, () => ({ x: Math.random() * this.w, y: Math.random() * this.h, v: 20 + Math.random() * 30 }));
+  }
+
+  abajo_peces(p) {
+    if (this.pzEspera > 0) return;
+    this.pzEspera = 0.22;
+    for (let k = 0; k < 3; k++) this.pzEscamas.push({ x: p.x + (Math.random() - 0.5) * 34, y: Math.max(this.h * 0.2, Math.min(p.y, this.h * 0.4)) + Math.random() * 10, vy: 34 + Math.random() * 14, fase: Math.random() * 6, vida: 1, color: ['#e3803c', '#d9a640', '#c7543a'][k] });
+    this.sonido.tono(880 + Math.random() * 200, 0, 0.05, { tipo: 'sine', volumen: 0.03 });
+  }
+
+  paso_peces(dt) {
+    const g = this.ctx;
+    const W = this.w;
+    const H = this.h;
+    this.pzEspera -= dt;
+    const turbio = Math.min(0.35, this.pzPerdidas * 0.02);
+    const fondo = g.createLinearGradient(0, H * 0.15, 0, H);
+    fondo.addColorStop(0, '#8fd6f2');
+    fondo.addColorStop(1, '#2f7fb5');
+    g.fillStyle = '#cfe9f3';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = fondo;
+    g.fillRect(0, H * 0.15, W, H * 0.85);
+    g.fillStyle = 'rgba(255,255,255,.55)';
+    g.fillRect(0, H * 0.15, W, 4);
+    g.fillStyle = '#e8d29a';
+    g.beginPath();
+    g.moveTo(0, H * 0.9);
+    for (let x = 0; x <= W; x += 30) g.lineTo(x, H * 0.885 + Math.sin(x * 0.05) * 6);
+    g.lineTo(W, H);
+    g.lineTo(0, H);
+    g.fill();
+    g.strokeStyle = '#3e9b5a';
+    g.lineWidth = 7;
+    g.lineCap = 'round';
+    for (const bx of [0.12, 0.2, 0.82, 0.9]) {
+      g.beginPath();
+      g.moveTo(W * bx, H * 0.9);
+      g.quadraticCurveTo(W * bx + Math.sin(this.t * 1.5 + bx * 9) * 18, H * 0.8, W * bx + Math.sin(this.t * 1.2 + bx * 5) * 12, H * 0.68);
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(255,255,255,.5)';
+    for (const b of this.pzBurbujas) {
+      b.y -= b.v * dt;
+      if (b.y < H * 0.16) { b.y = H * 0.9; b.x = Math.random() * W; }
+      g.beginPath();
+      g.arc(b.x + Math.sin(this.t * 2 + b.x) * 4, b.y, 3, 0, Math.PI * 2);
+      g.fill();
+    }
+    for (const e of this.pzEscamas) {
+      e.y += e.vy * dt;
+      e.fase += dt * 3;
+      if (e.y >= H * 0.88) {
+        e.y = H * 0.88;
+        if (!e.suelo) { e.suelo = true; this.pzPerdidas++; if (this.pzPerdidas === 10) this.flotar(W / 2, H * 0.3, '¡No echéis tanta!', '#c0392b'); }
+        e.vida -= dt * 0.25;
+      }
+      g.globalAlpha = Math.max(0, e.vida);
+      g.fillStyle = e.color;
+      g.save();
+      g.translate(e.x + Math.sin(e.fase) * 5, e.y);
+      g.rotate(e.fase);
+      g.fillRect(-4, -3, 8, 6);
+      g.restore();
+      g.globalAlpha = 1;
+    }
+    this.pzEscamas = this.pzEscamas.filter(e => e.vida > 0);
+    let comidos = 0;
+    let total = 0;
+    for (const f of this.pzPeces) {
+      total += f.max;
+      comidos += f.max - f.hambre;
+      const libres = this.pzEscamas.filter(e => !e.suelo);
+      let obj = null;
+      if (f.hambre > 0 && libres.length) {
+        let dm = Infinity;
+        for (const e of libres) { const d = Math.hypot(e.x - f.x, e.y - f.y); if (d < dm) { dm = d; obj = e; } }
+      }
+      if (obj) {
+        const dx = obj.x - f.x;
+        const dy = obj.y - f.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const vel = 150;
+        f.vx += (dx / d * vel - f.vx) * Math.min(1, dt * 3);
+        f.vy += (dy / d * vel - f.vy) * Math.min(1, dt * 3);
+        if (d < f.tam * 0.8) {
+          obj.vida = 0;
+          obj.suelo = true;
+          f.hambre--;
+          f.comido = 0.35;
+          this.sonido.pop();
+          this.chispa(f.x, f.y, '🫧', 90);
+          if (f.hambre === 0) this.flotar(f.x, f.y - 30, '¡Lleno!', '#2f8a4f');
+        }
+      } else {
+        const objetivoV = f.hambre > 0 ? 70 : 35;
+        if (Math.abs(f.vx) < 10) f.vx = (Math.random() < 0.5 ? -1 : 1) * objetivoV;
+        f.vx += (Math.sign(f.vx) * objetivoV - f.vx) * Math.min(1, dt);
+        f.vy += (Math.sin(this.t * 0.8 + f.fase) * 20 - f.vy) * Math.min(1, dt * 2);
+      }
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      if (f.x < 30) { f.x = 30; f.vx = Math.abs(f.vx); }
+      if (f.x > W - 30) { f.x = W - 30; f.vx = -Math.abs(f.vx); }
+      f.y = Math.max(H * 0.22, Math.min(H * 0.84, f.y));
+      f.comido = Math.max(0, f.comido - dt);
+      const dir = f.vx >= 0 ? 1 : -1;
+      const t = f.tam * (1 + f.comido * 0.6);
+      g.save();
+      g.translate(f.x, f.y);
+      g.scale(dir, 1);
+      g.fillStyle = f.color;
+      g.beginPath();
+      g.ellipse(0, 0, t, t * 0.62, 0, 0, Math.PI * 2);
+      g.fill();
+      g.beginPath();
+      const cola = Math.sin(this.t * 10 + f.fase) * 5;
+      g.moveTo(-t * 0.8, 0);
+      g.lineTo(-t * 1.5, -t * 0.55 + cola);
+      g.lineTo(-t * 1.5, t * 0.55 + cola);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#fff';
+      g.beginPath();
+      g.arc(t * 0.45, -t * 0.15, t * 0.2, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#222';
+      g.beginPath();
+      g.arc(t * 0.5, -t * 0.15, t * 0.1, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+      g.fillStyle = 'rgba(255,255,255,.85)';
+      g.beginPath();
+      g.roundRect(f.x - 18, f.y - t - 16, 36, 7, 4);
+      g.fill();
+      g.fillStyle = f.hambre === 0 ? '#3cb371' : '#f39c38';
+      g.beginPath();
+      g.roundRect(f.x - 18, f.y - t - 16, 36 * (1 - f.hambre / f.max), 7, 4);
+      g.fill();
+    }
+    if (turbio > 0) {
+      g.fillStyle = `rgba(120,140,80,${turbio})`;
+      g.fillRect(0, H * 0.15, W, H * 0.85);
+    }
+    this.progreso = total ? comidos / total : 1;
+  }
+
+  iniciar_canal() {
+    this.emojiPuntero = '';
+    const n = Math.max(1, Math.min(3, (this.datos && this.datos.gatos) || 1));
+    this.cnGatos = Array.from({ length: n }, (_, i) => ({ color: ((this.datos && this.datos.colores) || [])[i] || COLORES_GATO[i % COLORES_GATO.length], fase: Math.random() * 6, reaccion: '', tr: 0, salir: 0 }));
+    const gustan = CANALES.filter(c => c.gusta);
+    this.cnGusta = gustan[Math.floor(Math.random() * gustan.length)].id;
+    let ini = Math.floor(Math.random() * CANALES.length);
+    while (CANALES[ini].id === this.cnGusta) ini = (ini + 1) % CANALES.length;
+    this.cnCanal = ini;
+    this.cnT = 0;
+    this.cnEnfado = 0;
+    this.cnRayo = 0;
+    this.cnFin = 0;
+    this.cnPista = 0;
+    this.resultadoCanal = null;
+  }
+
+  botonesCanal() {
+    const W = this.w;
+    const H = this.h;
+    const bw = Math.min(130, W * 0.32);
+    return [
+      { d: -1, x: W * 0.06, y: H * 0.86, w: bw, h: 56 },
+      { d: 1, x: W * 0.94 - bw, y: H * 0.86, w: bw, h: 56 }
+    ];
+  }
+
+  abajo_canal(p) {
+    if (this.cnFin) return;
+    let d = 0;
+    for (const b of this.botonesCanal()) if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) d = b.d;
+    if (!d) d = p.x < this.w / 2 ? -1 : 1;
+    this.cnCanal = (this.cnCanal + d + CANALES.length) % CANALES.length;
+    this.cnT = 0;
+    this.cnRayo = 0.25;
+    this.cnEnfado = Math.min(1, this.cnEnfado + 0.05);
+    this.sonido.tono(1320, 0, 0.04, { tipo: 'square', volumen: 0.025 });
+    this.sonido.ruido(0.12, { volumen: 0.02, freq: 3000, q: 0.5 });
+  }
+
+  paso_canal(dt) {
+    const g = this.ctx;
+    const W = this.w;
+    const H = this.h;
+    const c = CANALES[this.cnCanal];
+    this.cnT += dt;
+    this.cnRayo = Math.max(0, this.cnRayo - dt);
+    g.fillStyle = '#f2d9bd';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#e6c7a4';
+    for (let x = 0; x < W; x += 40) g.fillRect(x, 0, 2, H * 0.62);
+    g.fillStyle = '#a77b55';
+    g.fillRect(0, H * 0.62, W, H * 0.38);
+    g.fillStyle = '#c56b5a';
+    g.beginPath();
+    g.ellipse(W / 2, H * 0.78, W * 0.46, H * 0.11, 0, 0, Math.PI * 2);
+    g.fill();
+    const ty = Math.max(H * 0.17, 128);
+    const tw = Math.min(W * 0.74, 420, (H * 0.62 - ty - 40) / 0.6);
+    const th = tw * 0.6;
+    const tx = (W - tw) / 2;
+    g.fillStyle = '#6b4a33';
+    g.fillRect(W / 2 - tw * 0.4, ty + th + 10, tw * 0.8, H * 0.62 - ty - th - 10);
+    g.fillStyle = '#222';
+    g.beginPath();
+    g.roundRect(tx - 10, ty - 10, tw + 20, th + 20, 14);
+    g.fill();
+    g.save();
+    g.beginPath();
+    g.rect(tx, ty, tw, th);
+    g.clip();
+    g.fillStyle = c.fondo;
+    g.fillRect(tx, ty, tw, th);
+    g.font = `${Math.round(th * 0.32)}px serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (let k = 0; k < 3; k++) {
+      const u = ((this.t * (0.12 + k * 0.05) + k * 0.33) % 1);
+      g.fillText(c.emoji, tx + u * (tw + 80) - 40, ty + th * (0.35 + k * 0.2) + Math.sin(this.t * 3 + k) * 8);
+    }
+    if (this.cnT < 0.3) {
+      for (let k = 0; k < 400; k++) {
+        g.fillStyle = Math.random() < 0.5 ? '#fff' : '#111';
+        g.fillRect(tx + Math.random() * tw, ty + Math.random() * th, 3, 3);
+      }
+    }
+    g.fillStyle = 'rgba(0,0,0,.45)';
+    g.fillRect(tx, ty + th - 30, tw, 30);
+    g.fillStyle = '#fff';
+    g.font = '900 15px system-ui, sans-serif';
+    g.textAlign = 'left';
+    g.fillText(`${this.cnCanal + 1}  ${c.nombre}`, tx + 10, ty + th - 15);
+    g.restore();
+    const reacciona = this.cnT > 0.8 && !this.cnFin;
+    if (reacciona) {
+      if (c.id === this.cnGusta) this.progreso = Math.min(1, this.progreso + dt / 3);
+      else this.cnEnfado = Math.min(1, this.cnEnfado + dt * (c.odia ? 0.45 : 0.12));
+    }
+    if (!this.cnFin && this.t > 7 && this.progreso < 0.05 && this.cnPista <= 0) {
+      this.cnPista = 6;
+      const pista = CANALES.find(x => x.id === this.cnGusta);
+      this.cnGatos[0].sueno = pista.emoji;
+      this.cnGatos[0].tSueno = 2.2;
+    }
+    this.cnPista -= dt;
+    const n = this.cnGatos.length;
+    this.cnGatos.forEach((gt, i) => {
+      const cx = W * 0.46 + (i - (n - 1) / 2) * Math.min(130, W * 0.27);
+      let cy = H * 0.74;
+      if (this.cnFin) { gt.salir += dt; cy += gt.salir * 260; }
+      const color = gt.color;
+      const bote = c.id === this.cnGusta && reacciona ? Math.abs(Math.sin(this.t * 6 + gt.fase)) * 4 : 0;
+      g.fillStyle = color;
+      g.beginPath();
+      g.ellipse(cx, cy - bote, 42, 50, 0, 0, Math.PI * 2);
+      g.fill();
+      g.beginPath();
+      g.arc(cx, cy - 58 - bote, 30, 0, Math.PI * 2);
+      g.fill();
+      for (const s of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(cx + s * 26, cy - 70 - bote);
+        g.lineTo(cx + s * 22, cy - 98 - bote + (this.cnEnfado > 0.6 ? 10 : 0));
+        g.lineTo(cx + s * 6, cy - 82 - bote);
+        g.closePath();
+        g.fill();
+      }
+      g.strokeStyle = color;
+      g.lineWidth = 11;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(cx + 30, cy + 30);
+      const ondas = this.cnEnfado > 0.5 ? 18 : 8;
+      g.quadraticCurveTo(cx + 70, cy + 20 + Math.sin(this.t * (this.cnEnfado > 0.5 ? 10 : 3) + gt.fase) * ondas, cx + 62, cy - 20);
+      g.stroke();
+      g.fillStyle = 'rgba(0,0,0,.08)';
+      g.beginPath();
+      g.ellipse(cx, cy - 10 - bote, 20, 30, 0, 0, Math.PI * 2);
+      g.fill();
+      let r = '';
+      if (gt.tSueno > 0) { gt.tSueno -= dt; r = `💭${gt.sueno}`; }
+      else if (this.cnFin) r = '💢';
+      else if (reacciona) r = c.id === this.cnGusta ? '😻' : this.cnEnfado > 0.55 ? '😾' : c.odia ? '🙀' : '😒';
+      else if (this.cnT < 0.8) r = '❓';
+      if (r) {
+        g.fillStyle = '#fff';
+        g.beginPath();
+        g.roundRect(cx - 30, cy - 150 - bote, 60, 38, 14);
+        g.fill();
+        g.font = '24px serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = '#000';
+        g.fillText(r, cx, cy - 131 - bote);
+      }
+    });
+    const mx = W * 0.9;
+    const my = H * 0.76;
+    g.save();
+    g.translate(mx, my);
+    g.rotate(-0.5);
+    g.fillStyle = '#f2c9a5';
+    g.beginPath();
+    g.ellipse(18, 40, 30, 42, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#2b2b30';
+    g.beginPath();
+    g.roundRect(-14, -50, 30, 100, 10);
+    g.fill();
+    g.fillStyle = '#e04a4a';
+    g.beginPath();
+    g.arc(1, -36, 5, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#9aa0aa';
+    for (let k = 0; k < 6; k++) g.fillRect(-6 + (k % 2) * 10, -22 + Math.floor(k / 2) * 12, 6, 6);
+    g.restore();
+    if (this.cnRayo > 0) {
+      g.strokeStyle = `rgba(255,80,80,${this.cnRayo * 3})`;
+      g.lineWidth = 3;
+      g.setLineDash([8, 8]);
+      g.beginPath();
+      g.moveTo(mx - 20, my - 50);
+      g.lineTo(W / 2, ty + th / 2);
+      g.stroke();
+      g.setLineDash([]);
+    }
+    for (const b of this.botonesCanal()) {
+      g.fillStyle = 'rgba(255,255,255,.92)';
+      g.beginPath();
+      g.roundRect(b.x, b.y, b.w, b.h, 16);
+      g.fill();
+      g.fillStyle = '#4b3426';
+      g.font = '900 18px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(b.d < 0 ? '◀ Canal' : 'Canal ▶', b.x + b.w / 2, b.y + b.h / 2);
+    }
+    const bw2 = Math.max(60, W * 0.88 - 2 * Math.min(130, W * 0.32) - 40);
+    const bx = (W - bw2) / 2 + 10;
+    const by = H * 0.86 + 22;
+    g.fillStyle = 'rgba(255,255,255,.85)';
+    g.beginPath();
+    g.roundRect(bx, by, bw2, 12, 6);
+    g.fill();
+    g.fillStyle = this.cnEnfado > 0.6 ? '#e0533f' : '#f2a03c';
+    g.beginPath();
+    g.roundRect(bx, by, bw2 * this.cnEnfado, 12, 6);
+    g.fill();
+    g.font = '16px serif';
+    g.textAlign = 'right';
+    g.fillText('😾', bx - 6, by + 7);
+    if (this.cnEnfado >= 1 && !this.cnFin) {
+      this.cnFin = 1;
+      this.resultadoCanal = 'enfado';
+      this.sonido.tono(330, 0, 0.25, { tipo: 'sawtooth', volumen: 0.04, hasta: 180 });
+      this.flotar(W / 2, H * 0.45, '¡Se han enfadado y se van!', '#c0392b');
+      setTimeout(() => this.terminar(false), 1700);
+    }
   }
 }

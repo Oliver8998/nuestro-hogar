@@ -205,6 +205,37 @@ export class Vida {
     return { cabina: c, umbral: t, dentro: l };
   }
 
+  async saltarPaquetes(p, a, b, alto, hablar = true) {
+    const sala = this.ctx.sala;
+    if (p.userData.kenney) animarPersonaje(p, 'idle');
+    p.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+    await sala.esperarAsc(0.15);
+    const pico = Math.max(0.35, alto + 0.22);
+    const n = 20;
+    if (this.ctx.sonido.tono) this.ctx.sonido.tono(520, 0, 0.12, { tipo: 'triangle', volumen: 0.04, hasta: 880 });
+    for (let k = 1; k <= n; k++) {
+      const u = k / n;
+      p.position.x = a.x + (b.x - a.x) * u;
+      p.position.z = a.z + (b.z - a.z) * u;
+      p.position.y = Math.sin(u * Math.PI) * pico;
+      await sala.esperarAsc(0.025);
+    }
+    p.position.y = 0;
+    if (hablar) {
+      const frases = [
+        '¡Uy! Deberíais recoger ese paquete antes de que alguien lo pise.',
+        '¡Casi me mato con la caja! Recogedla, anda.',
+        '¿Quién deja los paquetes en la puerta? ¡Que alguien va a tropezar!',
+        '¡Hop! Menos mal que tengo buenas piernas…',
+        'Ese paquete en medio es una trampa mortal, ¿eh?',
+        '¡Qué salto! Guardad el paquete antes de que lo pise alguien.',
+        'Ojo con la caja de la entrada, que por poco me la llevo por delante.',
+        '¿Habéis puesto una carrera de obstáculos en la entrada o qué?'
+      ];
+      this.bocadillo(new THREE.Vector3(p.position.x, 2.1, p.position.z), frases[Math.floor(Math.random() * frases.length)]);
+    }
+  }
+
   caminar(p, puntos, vel = 1.15) {
     return new Promise(res => {
       if (!p || !puntos.length) return res();
@@ -331,7 +362,12 @@ export class Vida {
       await sala.esperarAsc(0.55);
       const { umbral, dentro } = this.puntosAsc();
       const hasta = this.sitioDentro();
-      await this.caminar(p, [umbral, dentro, hasta]);
+      const en = this.ctx.entregas;
+      if (en && en.enMedio && en.enMedio()) {
+        await this.caminar(p, [umbral]);
+        await this.saltarPaquetes(p, umbral, new THREE.Vector3(dentro.x + 0.25, 0, dentro.z), en.altoPila());
+        await this.caminar(p, [hasta]);
+      } else await this.caminar(p, [umbral, dentro, hasta]);
       p.userData.dentro = true;
       this.entrando = null;
       setTimeout(() => sala.puertaAscensor && sala.puertaAscensor(false), 300);
@@ -356,10 +392,15 @@ export class Vida {
     const fuera = p.userData.dentro;
     sala.usarAscensor(async () => {
       if (fuera) {
-        await this.caminar(p, [dentro], 1.2);
+        const en = this.ctx.entregas;
+        const pisa = en && en.enMedio && en.enMedio();
+        await this.caminar(p, [pisa ? new THREE.Vector3(dentro.x + 0.25, 0, dentro.z) : dentro], 1.2);
         sala.puertaAscensor(true);
         await sala.esperarAsc(0.6);
-        await this.caminar(p, [umbral, cabina], 1.2);
+        if (pisa) {
+          await this.saltarPaquetes(p, p.position.clone(), umbral, en.altoPila(), false);
+          await this.caminar(p, [cabina], 1.2);
+        } else await this.caminar(p, [umbral, cabina], 1.2);
         await this.caminar(p, [new THREE.Vector3(cabina.x + 0.05, 0, cabina.z)], 0.4);
       }
       await sala.puertasAsc(false);

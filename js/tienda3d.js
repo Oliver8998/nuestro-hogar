@@ -98,7 +98,7 @@ export class EscenaTienda {
     escena.add(suelo);
 
     const colores = [0xe58f9e, 0x7fa3c6, 0x6cc08a, 0xf2d06b, 0xb39ddb, 0xf2a03c];
-    for (const [y, x0] of [[2.35, -2.3], [3.05, -2.3]]) {
+    for (const [y, x0] of [[2.95, -2.3]]) {
       escena.add(caja(4.6, 0.06, 0.32, 0xc99b6e, x0 + 2.3, y, -1.12));
       for (let k = 0; k < 10; k++) {
         const h = 0.18 + (k % 3) * 0.06;
@@ -111,8 +111,8 @@ export class EscenaTienda {
       }
     }
     const letrero = cartel('Tienda de Pilar');
-    letrero.position.set(0, 1.95, -1.25);
-    letrero.scale.setScalar(0.8);
+    letrero.position.set(1.05, 2.5, -1.25);
+    letrero.scale.setScalar(0.72);
     escena.add(letrero);
 
     const lola = crearPersonaje('lola');
@@ -197,14 +197,20 @@ export class EscenaTienda {
     const aspecto = w / h;
     this.camara.aspect = aspecto;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camara.fov / 2));
-    const ancho = 4.3;
-    const distancia = Math.max(ancho / 2 / (tan * aspecto), 2.7 / tan);
-    const centroY = 1.15;
-    const fraccion = aspecto < 1 ? 0.27 : 0.34;
-    const bajada = (0.5 - fraccion) * 2 * tan * distancia;
-    this.camara.position.set(0, centroY + distancia * 0.32, distancia);
-    this.camara.lookAt(0, centroY - bajada, 0);
+    const z = this.zona ? this.zona() : null;
+    const arriba = z ? Math.max(0, z.arriba) : h * 0.08;
+    const abajo = z ? Math.min(h, z.abajo) : h * 0.5;
+    const alto = Math.max(120, abajo - arriba);
+    const frac = alto / h;
+    const ancho = 4.2;
+    const visible = 3.05;
+    const distancia = Math.max(ancho / 2 / (tan * aspecto), visible / 2 / (tan * frac));
+    const centroY = 1.38;
+    const ndc = 1 - 2 * ((arriba + abajo) / 2) / h;
+    this.camara.position.set(0, centroY + distancia * 0.2, distancia);
+    this.camara.lookAt(0, centroY + distancia * 0.2 - distancia * 0.2 - ndc * tan * distancia, 0);
     this.camara.updateProjectionMatrix();
+    this.zonaFirma = `${Math.round(arriba)}-${Math.round(abajo)}-${w}-${h}`;
   }
 
   ponerMostrador(entradas) {
@@ -313,6 +319,22 @@ export class EscenaTienda {
     }
   }
 
+  colocarColores() {
+    const el = this.colores;
+    if (!el) return;
+    const s = this.suelto;
+    if (!s || el.classList.contains('oculto') || !el.childElementCount) return;
+    if (!s.altoColores || s.entrada < 1) s.altoColores = new THREE.Box3().setFromObject(s.env).max.y;
+    const v = new THREE.Vector3(this.soporte.position.x, Math.max(s.altoColores, 1) + 0.12, this.soporte.position.z);
+    v.project(this.camara);
+    const r = this.canvas.getBoundingClientRect();
+    const x = (v.x + 1) / 2 * r.width + r.left;
+    const y = (1 - v.y) / 2 * r.height + r.top;
+    const ancho = el.offsetWidth || 150;
+    el.style.left = `${Math.max(8, Math.min(window.innerWidth - ancho - 8, x - ancho / 2))}px`;
+    el.style.top = `${Math.max(70, y - el.offsetHeight)}px`;
+  }
+
   colocarBocadillo() {
     const b = this.bocadillo;
     if (!b || !this.lola) return;
@@ -320,7 +342,7 @@ export class EscenaTienda {
     const v = new THREE.Vector3();
     if (cab) cab.getWorldPosition(v);
     else this.lola.getWorldPosition(v);
-    v.y += cab ? 0.95 : 2.2;
+    v.y += cab ? 0.62 : 1.9;
     v.project(this.camara);
     const r = this.canvas.getBoundingClientRect();
     const x = (v.x + 1) / 2 * r.width + r.left;
@@ -328,7 +350,14 @@ export class EscenaTienda {
     const ancho = b.offsetWidth || 220;
     const izq = Math.max(8, Math.min(window.innerWidth - ancho - 8, x - ancho * 0.3));
     b.style.left = `${izq}px`;
-    b.style.top = `${Math.max(8, y - b.offsetHeight)}px`;
+    let arriba = Math.max(8, y - b.offsetHeight);
+    const c = this.colores;
+    if (c && !c.classList.contains('oculto') && c.childElementCount) {
+      const rc = c.getBoundingClientRect();
+      const solapa = izq < rc.right && izq + ancho > rc.left && arriba < rc.bottom && arriba + b.offsetHeight > rc.top;
+      if (solapa) arriba = Math.max(8, rc.top - b.offsetHeight - 8);
+    }
+    b.style.top = `${arriba}px`;
     b.style.setProperty('--cola', `${Math.max(16, Math.min(ancho - 16, x - izq))}px`);
   }
 
@@ -371,7 +400,14 @@ export class EscenaTienda {
       if (p.mixer) p.mixer.update(dt);
       s.env.position.y = Math.max(0, Math.sin(t * 3)) * 0.04;
     }
+    this.colocarColores();
     this.colocarBocadillo();
+    if (this.zona && this.renderer) {
+      const z = this.zona();
+      const w = this.canvas.clientWidth || window.innerWidth;
+      const h = this.canvas.clientHeight || window.innerHeight;
+      if (`${Math.round(z.arriba)}-${Math.round(z.abajo)}-${w}-${h}` !== this.zonaFirma) this.redimensionar();
+    }
     const cabeza = this.lola.userData.cabeza;
     this.lola.position.y = this.lolaY;
     if (cabeza) {

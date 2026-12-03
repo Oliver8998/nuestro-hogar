@@ -21,6 +21,73 @@ function hoy() {
   return new Date().toDateString();
 }
 
+function hashTexto(t) {
+  let h = 2166136261;
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+const M = (id, extra = {}) => ({ id, auto: true, ...extra });
+export const VECINOS = {
+  mama: {
+    nombre: 'Mamá', icono: '👵', piso: 'Casa de Mamá', planta: '5º', record: 640, likes: 31,
+    saludo: '¡Ay, qué alegría que vengáis! Pasad, pasad, que tengo las plantas sedientas.',
+    gracias: ['¡Qué detalle, cariño! Os lo guardo con mucho amor.', 'Uy, no hacía falta… ¡pero me encanta!'],
+    tam: [6, 6],
+    habs: [
+      [M('sofa'), M('mesa-centro'), M('tele'), M('alfombra'), M('planta'), M('monstera'), M('rosas'), M('reloj-pie'), M('lampara'), M('arcade')],
+      [M('cama'), M('tulipanes'), M('perchero'), M('bonsai')]
+    ],
+    suciedad: [['polvo', 0.4, 0.5], ['telarana', 0, 0]]
+  },
+  mateo: {
+    nombre: 'Mateo', icono: '🤓', piso: 'Piso de Mateo', planta: '2ºB', record: 1420, likes: 12,
+    saludo: 'Hola, vecinos… perdonad el desorden. ¿Os atrevéis con mi récord en la recreativa?',
+    gracias: ['Vaya… gracias. Nadie me regala nunca nada.', '¡Esto es justo lo que necesitaba! Bueno, creo.'],
+    tam: [6, 5],
+    habs: [
+      [M('arcade'), M('escritorio'), M('ordenador'), M('silla'), M('libreria'), M('cactus'), M('lampara-arco'), M('radio')],
+      [M('cama'), M('libros'), M('planta')]
+    ],
+    suciedad: [['polvo', -0.5, 0.4], ['barro', 0.3, -0.2], ['bichos', 0.5, 0.6]]
+  },
+  sol: {
+    nombre: 'Sol', icono: '🌻', piso: 'Estudio de Sol', planta: '4ºA', record: 980, likes: 57,
+    saludo: '¡Bienvenidos a mi jungla! Si veis una planta mustia, salvadla, porfa 🌿',
+    gracias: ['¡AAAH, me encanta! Ahora mismo lo pongo.', '¡Sois los mejores vecinos del mundo!'],
+    tam: [6, 6],
+    habs: [
+      [M('sofa-dos'), M('monstera'), M('planta'), M('cactus'), M('tulipanes'), M('maceta-grande'), M('tocadiscos'), M('alfombra'), M('arcade'), M('lampara')],
+      [M('cama'), M('rosas'), M('bonsai')]
+    ],
+    suciedad: [['barro', -0.3, 0.3]]
+  },
+  amigos: {
+    nombre: 'Dani', icono: '🎮', piso: 'Piso de Dani', planta: '3ºC', record: 2150, likes: 22,
+    saludo: '¡Ey! Mi casa es vuestra casa. Si me ganáis en la arcade os invito a algo.',
+    gracias: ['¡Toma ya! Gracias, de verdad.', '¡Me flipa! Os debo una.'],
+    tam: [6, 6],
+    habs: [
+      [M('arcade'), M('sofa'), M('tele'), M('consola'), M('mesa-centro'), M('nevera'), M('planta'), M('radio')],
+      [M('cama'), M('cactus')]
+    ],
+    suciedad: [['polvo', 0.2, 0.6], ['caca', -0.6, -0.4], ['barro', 0.6, -0.5], ['telarana', 0, 0]]
+  },
+  lola: {
+    nombre: 'Pilar', icono: '🛍️', piso: 'Casa de Pilar', planta: 'Bajo B', record: 760, likes: 44,
+    saludo: '¡Hola, clientes favoritos! Aquí guardo lo que no cabe en la tienda… y alguna sorpresa.',
+    gracias: ['¡Qué apañados! Esto lo pongo en el escaparate.', '¡Gracias, tesoros! Lo voy a cuidar un montón.'],
+    tam: [6, 6],
+    habs: [
+      [M('mostrador-tienda'), M('libreria'), M('frutero'), M('butaca'), M('planta'), M('rosas'), M('pecera'), M('arcade'), M('lampara')],
+      [M('cama'), M('tulipanes'), M('reloj-pie')]
+    ],
+    suciedad: [['polvo', -0.4, -0.5]]
+  }
+};
+
+const FRASES_GEMA = ['¡Anda! Algo brilla por aquí…', '💎 ¡Una gema escondida!', '¡Qué suerte! Estaba detrás del mueble.'];
+
 export class Social {
   constructor(ctx) {
     this.ctx = ctx;
@@ -33,12 +100,19 @@ export class Social {
     barra.innerHTML = `
       <div class="vb-cab"><b></b><small></small></div>
       <div class="vb-habs"><button data-h="-1">‹</button><span></span><button data-h="1">›</button></div>
-      <div class="vb-botones"><button class="vb-like">❤️ Me gusta</button><button class="vb-nota">📝 Nota</button><button class="vb-volver primario">🏠 Volver</button></div>`;
+      <div class="vb-botones"><button class="vb-like">❤️ Me gusta</button><button class="vb-regalo">🎁 Regalo</button><button class="vb-nota">📝 Nota</button><button class="vb-volver primario">🏠 Volver</button></div>
+      <div class="vb-ayuda"></div>`;
     document.body.appendChild(barra);
     this.barra = barra;
     barra.querySelectorAll('.vb-habs button').forEach(b => b.addEventListener('click', () => this.moverHab(Number(b.dataset.h))));
     barra.querySelector('.vb-like').addEventListener('click', () => this.like());
     barra.querySelector('.vb-nota').addEventListener('click', () => this.nota());
+    barra.querySelector('.vb-regalo').addEventListener('click', () => this.regalar());
+    this.marcas = [];
+    const capaM = document.createElement('div');
+    capaM.id = 'visita-marcas';
+    document.body.appendChild(capaM);
+    this.capaMarcas = capaM;
     barra.querySelector('.vb-volver').addEventListener('click', () => this.volver());
   }
 
@@ -55,7 +129,16 @@ export class Social {
     const { ui, sync } = this.ctx;
     const amigos = this.amigos();
     const recibidas = (this.estado.visitas || []).slice(-6).reverse();
-    const cuerpo = ui.abrirGen('🏘️ Amigos', `
+    const vecinos = Object.entries(VECINOS).map(([id, v]) => {
+      const a = this.ayudasHoy(`npc-${id}`);
+      const hechas = (a.regadas || []).length + (a.limpias || 0) + (a.arcade ? 1 : 0);
+      return `<button class="vecino-fila" data-vecino="${id}"><span class="vec-ico">${v.icono}</span><div><b>${v.piso}</b><small>${v.planta} · ❤️ ${v.likes + ((this.estado.likesNpc || {})[id] || 0)}${hechas ? ` · 🤝 ${hechas} ayudas hoy` : ''}</small></div><em>Visitar ›</em></button>`;
+    }).join('');
+    const cuerpo = ui.abrirGen('🏘️ Social', `
+      <p class="gen-intro">Visitad a vuestros vecinos y amigos: dadles un me gusta, dejadles regalos, regadles las plantas, limpiad un poco o batid su récord en la arcade. Algunos días hay una 💎 escondida que solo encuentra quien visita…</p>
+      <h4 class="gen-sub">🏢 Vecinos del edificio</h4>
+      <div class="vecinos">${vecinos}</div>
+      <h4 class="gen-sub">👫 Amigos</h4>
       <div class="codigo-propio">${sync.activo ? `Vuestro código para que os visiten:<b>${sync.codigo}</b>` : 'Conectad la casa desde el menú principal para que vuestros amigos os puedan visitar.'}</div>
       <div class="campo fila-campo"><input id="cod-visita" maxlength="8" placeholder="Código de un amigo" autocapitalize="characters"><button class="primario" id="ir-visita">Visitar</button></div>
       ${amigos.length ? `<h4 class="gen-sub">Casas de amigos</h4><div class="amigos">${amigos.map(a => `<div class="amigo"><span>🏠</span><div><b>${escapar(a.nombre || a.codigo)}</b><small>${a.codigo}</small></div><button data-ir="${a.codigo}">Visitar</button><button class="quitar" data-quitar="${a.codigo}">✕</button></div>`).join('')}</div>` : ''}
@@ -73,6 +156,7 @@ export class Social {
       this.ctx.guardar();
       this.abrir();
     }));
+    cuerpo.querySelectorAll('[data-vecino]').forEach(b => b.addEventListener('click', () => this.visitarVecino(b.dataset.vecino)));
     cuerpo.querySelector('#ver-ranking').addEventListener('click', () => this.ranking());
     cuerpo.querySelector('#montar-fiesta').addEventListener('click', () => this.prepararFiesta());
   }
@@ -109,6 +193,7 @@ export class Social {
     this.ctx.guardar();
     ui.cerrarHojas();
     this.visita = { codigo, datos, nombre, hab: 0 };
+    this.barra.classList.remove('es-npc');
     this.ctx.entrarVisita(datos);
     this.ctx.verHabitacionVisita(0);
     this.pintarBarra();
@@ -146,6 +231,22 @@ export class Social {
   async like() {
     const v = this.visita;
     if (!this.estado.likesDados) this.estado.likesDados = {};
+    if (v.npc) {
+      if (this.estado.likesDados[v.codigo] === hoy()) {
+        this.ctx.ui.aviso('Ya le habéis dado un me gusta hoy ❤️');
+        return;
+      }
+      this.estado.likesDados[v.codigo] = hoy();
+      if (!this.estado.likesNpc) this.estado.likesNpc = {};
+      this.estado.likesNpc[v.npc] = (this.estado.likesNpc[v.npc] || 0) + 1;
+      this.ctx.guardarSiempre();
+      this.ctx.sonido.premio();
+      this.reaccion('❤️');
+      this.hablarNpc(['¡Ay, gracias! ❤️', '¡Qué bonito que os guste!', '¡Me habéis alegrado el día!'][Math.floor(Math.random() * 3)]);
+      this.ctx.xp(3);
+      this.pintarBarra();
+      return;
+    }
     if (this.estado.likesDados[v.codigo] === hoy()) {
       this.ctx.ui.aviso('Ya les habéis dado un me gusta hoy ❤️');
       return;
@@ -160,13 +261,313 @@ export class Social {
     v.datos.estado.likes = (v.datos.estado.likes || 0) + 1;
     this.ctx.sonido.premio();
     this.ctx.ui.aviso('❤️ ¡Les ha llegado vuestro me gusta!');
+    this.reaccion('❤️');
+    this.pintarBarra();
+  }
+
+  reaccion(emoji) {
     const r = document.createElement('div');
     r.className = 'reaccion-grande';
-    r.textContent = '❤️';
+    r.textContent = emoji;
     r.style.left = '45%';
     document.body.appendChild(r);
     setTimeout(() => r.remove(), 2600);
+  }
+
+  estadoVecino(id) {
+    const v = VECINOS[id];
+    const dia = Math.floor(Date.now() / 86400000);
+    const habs = v.habs.map((lista, i) => {
+      const sucio = i === 0 ? v.suciedad.filter((_, k) => (hashTexto(`${id}-${dia}-${k}`) % 100) < 75).map(([tipo, u, w]) => ({ tipo, u, v: w, auto: true })) : [];
+      return { muebles: lista.map(x => ({ ...x })), suciedad: sucio, paredes: [null, null, null, null] };
+    });
+    return { npc: id, casa: { nivel: 1 }, tamSalon: v.tam, tamPlantasDim: { Dormitorio: [4, 4] }, habs, likes: v.likes + ((this.estado.likesNpc || {})[id] || 0), pareja: { casa: v.piso, nombres: [v.nombre] } };
+  }
+
+  visitarVecino(id) {
+    const v = VECINOS[id];
+    if (!v) return;
+    if (this.ctx.visitando && this.ctx.visitando()) this.volver(true);
+    const { ui } = this.ctx;
+    ui.cerrarHojas();
+    ui.aviso(`🛗 Subiendo al ${v.planta}…`);
+    const datos = { estado: this.estadoVecino(id) };
+    this.visita = { codigo: `npc-${id}`, npc: id, datos, nombre: v.piso, hab: 0 };
+    this.barra.classList.add('es-npc');
+    this.ctx.entrarVisita(datos);
+    this.ctx.verHabitacionVisita(0);
     this.pintarBarra();
+    this.barra.classList.remove('oculto');
+    this.ctx.sonido.premio();
+    setTimeout(() => this.hablarNpc(v.saludo, 4200), 900);
+  }
+
+  ayudasHoy(codigo) {
+    if (!this.estado.ayudas) this.estado.ayudas = {};
+    const d = hoy();
+    let a = this.estado.ayudas[codigo];
+    if (!a || a.dia !== d) {
+      a = { dia: d, regadas: [], limpias: 0, arcade: false, regalo: false };
+      this.estado.ayudas[codigo] = a;
+      for (const k of Object.keys(this.estado.ayudas)) if (this.estado.ayudas[k].dia !== d) delete this.estado.ayudas[k];
+    }
+    return a;
+  }
+
+  gemaHoy(codigo) {
+    const dia = Math.floor(Date.now() / 86400000);
+    const dias = hashTexto(`dias-${codigo}`);
+    const diaSemana = new Date().getDay();
+    if (!((dias >> diaSemana) & 1) && !((dias >> (diaSemana + 7)) & 1)) return false;
+    if ((hashTexto(`gema-${codigo}-${dia}`) % 100) >= 45) return false;
+    return (this.estado.gemasVisita || {})[codigo] !== hoy();
+  }
+
+  limpiarMarcas() {
+    for (const m of this.marcas) m.el.remove();
+    this.marcas = [];
+    if (this.npcFigura) {
+      if (this.npcFigura.parent) this.npcFigura.parent.remove(this.npcFigura);
+      this.npcFigura = null;
+    }
+    if (this.gemaMalla) {
+      if (this.gemaMalla.parent) this.gemaMalla.parent.remove(this.gemaMalla);
+      this.gemaMalla = null;
+    }
+  }
+
+  marca(icono, pos, accion, clase = '') {
+    const el = document.createElement('button');
+    el.className = `marca-visita ${clase}`;
+    el.innerHTML = icono;
+    this.capaMarcas.appendChild(el);
+    const m = { el, pos: pos.clone(), accion };
+    el.addEventListener('click', ev => {
+      ev.stopPropagation();
+      if (this.ocupadoAccion) return;
+      accion(m);
+    });
+    this.marcas.push(m);
+    return m;
+  }
+
+  quitarMarca(m) {
+    m.el.classList.add('hecha');
+    setTimeout(() => m.el.remove(), 400);
+    this.marcas = this.marcas.filter(x => x !== m);
+  }
+
+  prepararAcciones() {
+    this.limpiarMarcas();
+    const v = this.visita;
+    if (!v || !this.ctx.visitando()) return;
+    const { gestor, suciedad } = this.ctx;
+    const a = this.ayudasHoy(v.codigo);
+    const amigo = !v.npc;
+    const ahora = Date.now();
+    gestor.muebles.forEach((m, k) => {
+      if (!this.ctx.esPlanta(m)) return;
+      const clave = `${v.hab}-${k}`;
+      if (a.regadas.includes(clave)) return;
+      const dat = m.userData.datos;
+      if (amigo && dat && typeof dat.agua === 'number' && ahora - dat.agua < 18 * 3600000) return;
+      const alto = (m.userData.base || 0) + (m.userData.alto || 0.8) + 0.25;
+      this.marca('💧', new THREE.Vector3(m.position.x, alto, m.position.z), mk => this.regar(mk, m, clave), 'm-regar');
+    });
+    for (const d of [...suciedad.lista]) {
+      if (!d.grupo) continue;
+      const p = d.grupo.position.clone();
+      p.y = Math.max(p.y, 0) + 0.35;
+      this.marca('🧽', p, mk => this.limpiar(mk, d), 'm-limpiar');
+    }
+    const arc = gestor.muebles.find(m => m.userData.def.id === 'arcade');
+    if (arc) {
+      const rec = this.recordVisita();
+      this.marca(`🕹️<small>${a.arcade ? '✓' : rec}</small>`, new THREE.Vector3(arc.position.x, (arc.userData.alto || 1.6) + 0.35, arc.position.z), () => this.jugarArcade(), 'm-arcade');
+    }
+    if (this.gemaHoy(v.codigo) && gestor.muebles.length) {
+      const lista = gestor.muebles.filter(m => !m.userData.def.pared);
+      const m = lista[hashTexto(`sitio-${v.codigo}-${hoy()}`) % lista.length];
+      if (m) {
+        const lado = (hashTexto(v.codigo) % 2) ? 1 : -1;
+        const w = (m.userData.def.ancho || 1) * 0.25 + 0.12;
+        const pos = new THREE.Vector3(m.position.x + lado * w, 0.08, m.position.z + 0.1);
+        const gema = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshStandardMaterial({ color: 0x7fe3ff, emissive: 0x3ab8e8, emissiveIntensity: 0.9, roughness: 0.15, metalness: 0.3, transparent: true, opacity: 0.9 }));
+        gema.position.copy(pos);
+        this.ctx.escena.add(gema);
+        this.gemaMalla = gema;
+        this.marca('✨', pos.clone().setY(0.18), mk => this.cogerGema(mk), 'm-gema');
+      }
+    }
+    if (v.npc && v.hab === 0) {
+      try {
+        const p = crearPersonaje(v.npc);
+        const hu = gestor.buscarHueco('taburete');
+        const x = hu ? (hu.x + 0.5) * 0.5 : 0;
+        const z = hu ? (hu.z + 0.5) * 0.5 : 0.6;
+        p.position.set(x, 0, z);
+        p.rotation.y = Math.atan2(-x, 3 - z);
+        this.ctx.escena.add(p);
+        this.npcFigura = p;
+        this.marca('💬', new THREE.Vector3(x, 1.75, z), () => this.hablarNpc(this.fraseNpc()), 'm-npc');
+      } catch (e) {}
+    }
+    const n = this.marcas.length;
+    const ayuda = this.barra.querySelector('.vb-ayuda');
+    if (ayuda) ayuda.textContent = n ? 'Tocad 💧 para regar, 🧽 para limpiar y 🕹️ para batir su récord' : '¡Todo en orden por aquí! ✨';
+  }
+
+  fraseNpc() {
+    const v = this.visita;
+    const a = this.ayudasHoy(v.codigo);
+    const n = a.regadas.length + a.limpias + (a.arcade ? 1 : 0);
+    if (n >= 3) return '¡Qué apañados sois! Me habéis dejado la casa como nueva.';
+    if (a.arcade) return '¿Cómo habéis hecho tantos puntos? ¡Tramposos! 😄';
+    return VECINOS[v.npc].saludo;
+  }
+
+  hablarNpc(texto, ms = 3200) {
+    const v = this.visita;
+    if (!v) return;
+    const pos = this.npcFigura ? this.npcFigura.position.clone().setY(1.95) : new THREE.Vector3(0, 2, 0);
+    const p = this.ctx.pantalla(pos);
+    const el = document.createElement('div');
+    el.className = 'bocadillo-3d bocadillo-npc';
+    el.style.animationDuration = `${ms}ms`;
+    el.textContent = v.npc ? `${VECINOS[v.npc].nombre}: ${texto}` : texto;
+    const medio = Math.min(130, innerWidth * 0.4);
+    el.style.left = `${Math.max(medio + 8, Math.min(innerWidth - medio - 8, p.x))}px`;
+    el.style.top = `${Math.max(90, p.y)}px`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), ms);
+  }
+
+  avisarAmigo(datos) {
+    const v = this.visita;
+    if (!v || v.npc || !this.ctx.sync.mandarA) return;
+    this.ctx.sync.mandarA(v.codigo, 'visita', { ...datos, de: this.miNombre(), codigo: this.ctx.sync.codigo || null }).catch(() => {});
+  }
+
+  async regar(mk, m, clave) {
+    this.ocupadoAccion = true;
+    const ok = await this.ctx.minijuegos.jugar('regar', { agua: 1 }, '🌱 Planta del vecino feliz · 🪙 8');
+    this.ocupadoAccion = false;
+    if (!ok) return;
+    const a = this.ayudasHoy(this.visita.codigo);
+    if (!a.regadas.includes(clave)) a.regadas.push(clave);
+    if (m.userData.datos) m.userData.datos.agua = Date.now();
+    this.quitarMarca(mk);
+    this.ctx.ganar(8, 'Plantas del vecino');
+    this.ctx.xp(4);
+    if (a.regadas.length === 1) this.hablarNpc(this.visita.npc ? '¡Gracias! Mis plantas os lo agradecen 🌿' : '💧 ¡Regada!');
+    if (a.regadas.length === 1) this.avisarAmigo({ ayuda: 'regar' });
+    this.ctx.guardarSiempre();
+  }
+
+  async limpiar(mk, d) {
+    this.ocupadoAccion = true;
+    const ok = await this.ctx.minijuegos.jugar(d.tipo === 'pis' || d.tipo === 'caca' ? 'barro' : d.tipo, null, '✨ Casa del vecino limpia · 🪙 10');
+    this.ocupadoAccion = false;
+    if (!ok) return;
+    const a = this.ayudasHoy(this.visita.codigo);
+    a.limpias++;
+    if (this.ctx.suciedad.lista.includes(d)) this.ctx.suciedad.quitar(d);
+    this.quitarMarca(mk);
+    this.ctx.ganar(10, 'Limpieza vecinal');
+    this.ctx.xp(4);
+    if (a.limpias === 1) this.avisarAmigo({ ayuda: 'limpiar' });
+    if (a.limpias === 1 && this.visita.npc) this.hablarNpc('¡Uy, qué vergüenza! Gracias por limpiar 🙈');
+    this.ctx.guardarSiempre();
+  }
+
+  recordVisita() {
+    const v = this.visita;
+    if (v.npc) return VECINOS[v.npc].record;
+    const ar = v.datos.estado.arcade;
+    const top = ar && Array.isArray(ar.top) ? ar.top[0] : null;
+    return top ? top.p : 300;
+  }
+
+  jugarArcade() {
+    const v = this.visita;
+    const record = this.recordVisita();
+    const nombre = v.npc ? VECINOS[v.npc].nombre : v.nombre;
+    const a = this.ayudasHoy(v.codigo);
+    this.ctx.arcade.abrir({
+      nombre, record,
+      alSuperar: p => {
+        if (a.arcade) { this.ctx.ui.aviso('🏆 ¡Otra vez récord! (el premio ya lo cobrasteis hoy)'); return; }
+        a.arcade = true;
+        this.ctx.guardarSiempre();
+        setTimeout(() => {
+          this.ctx.ganar(40, 'Récord de arcade batido');
+          this.ctx.xp(10);
+          this.avisarAmigo({ ayuda: 'arcade', puntos: p });
+          this.prepararAcciones();
+        }, 900);
+      }
+    });
+  }
+
+  cogerGema(mk) {
+    const v = this.visita;
+    if (!this.estado.gemasVisita) this.estado.gemasVisita = {};
+    this.estado.gemasVisita[v.codigo] = hoy();
+    this.quitarMarca(mk);
+    if (this.gemaMalla) {
+      if (this.gemaMalla.parent) this.gemaMalla.parent.remove(this.gemaMalla);
+      this.gemaMalla = null;
+    }
+    this.ctx.sonido.premio();
+    this.reaccion('💎');
+    this.ctx.ganarGemas(1, FRASES_GEMA[Math.floor(Math.random() * FRASES_GEMA.length)]);
+    this.ctx.guardarSiempre();
+  }
+
+  regalar() {
+    const { ui, inventario, infoItem } = this.ctx;
+    const v = this.visita;
+    if (!v) return;
+    const a = this.ayudasHoy(v.codigo);
+    if (a.regalo) {
+      ui.aviso('🎁 Hoy ya les habéis dejado un regalo. ¡Mañana más!');
+      return;
+    }
+    const items = inventario.items.filter(it => { const i = infoItem(it.id); return i && !i.herramienta && i.tipo === 'mueble' && !i.mascota; });
+    if (!items.length) {
+      ui.aviso('🎒 No tenéis nada en la mochila para regalar', true);
+      return;
+    }
+    const { caja } = ui.dialogo({
+      prisa: true,
+      titulo: `🎁 Regalo para ${v.npc ? VECINOS[v.npc].nombre : v.nombre}`,
+      texto: 'Elegid algo de vuestra mochila. Se lo dejaréis envuelto en la puerta.',
+      html: `<div class="regalo-lista">${items.map((it, k) => `<button class="regalo-item" data-k="${k}">${ui.img(ui.mini.item(it.id, it.color))}<small>${escapar(infoItem(it.id).nombre)}</small></button>`).join('')}</div>`,
+      botones: [{ texto: 'Cancelar', tipo: 'secundario' }]
+    });
+    caja.querySelectorAll('.regalo-item').forEach(b => b.addEventListener('click', async () => {
+      const it = items[Number(b.dataset.k)];
+      const info = infoItem(it.id);
+      if (!v.npc) {
+        const ok = await this.ctx.sync.mandarA(v.codigo, 'visita', { regalo: { id: it.id, color: it.color ?? null }, de: this.miNombre(), codigo: this.ctx.sync.codigo || null });
+        if (!ok) { ui.aviso('No se ha podido enviar', true); return; }
+      }
+      inventario.quitar(it.id, it.color);
+      a.regalo = true;
+      this.ctx.pintarInventario();
+      if (ui.cerrarDialogoActual) ui.cerrarDialogoActual();
+      this.ctx.sonido.premio();
+      this.reaccion('🎁');
+      if (v.npc) {
+        const vec = VECINOS[v.npc];
+        this.hablarNpc(vec.gracias[Math.floor(Math.random() * vec.gracias.length)], 3800);
+        const vuelta = Math.max(15, Math.round((info.precio || 60) * 0.35));
+        setTimeout(() => this.ctx.ganar(vuelta, `${vec.nombre} os lo agradece`), 1200);
+        if (Math.random() < 0.25) setTimeout(() => this.ctx.ganarGemas(1, `${vec.nombre} os da una gema de agradecimiento`), 2200);
+      } else ui.aviso(`🎁 ¡Les habéis dejado ${info.nombre.toLowerCase()}!`);
+      this.ctx.xp(5);
+      this.ctx.guardarSiempre();
+    }));
   }
 
   nota() {
@@ -192,16 +593,32 @@ export class Social {
     setTimeout(() => caja.querySelector('textarea').focus(), 250);
   }
 
-  volver() {
+  volver(silencio = false) {
     if (!this.visita) return;
+    this.limpiarMarcas();
     this.visita = null;
     this.barra.classList.add('oculto');
     this.ctx.salirVisita();
-    this.ctx.sonido.pop();
+    if (!silencio) this.ctx.sonido.pop();
   }
 
   recibir(m) {
     const d = m.datos || {};
+    if (d.regalo || d.ayuda) {
+      const quien = d.de || 'Alguien';
+      if (d.regalo && this.ctx.infoItem(d.regalo.id)) {
+        this.ctx.inventario.anadir(d.regalo.id, d.regalo.color ?? null);
+        this.ctx.pintarInventario();
+      }
+      if (!this.estado.visitas) this.estado.visitas = [];
+      const texto = d.regalo ? `os ha dejado un regalo: ${this.ctx.infoItem(d.regalo.id) ? this.ctx.infoItem(d.regalo.id).nombre : 'algo'}` : d.ayuda === 'regar' ? 'os ha regado las plantas' : d.ayuda === 'limpiar' ? 'os ha limpiado un poco la casa' : `ha batido vuestro récord de la arcade${d.puntos ? ` con ${d.puntos}` : ''}`;
+      this.estado.visitas.push({ de: quien, like: false, nota: texto, fecha: Date.parse(m.creado) || Date.now() });
+      this.estado.visitas = this.estado.visitas.slice(-20);
+      this.ctx.sonido.mascota();
+      this.ctx.ui.aviso(`${d.regalo ? '🎁' : d.ayuda === 'arcade' ? '🕹️' : '🤝'} ${quien} ${texto}`);
+      this.ctx.guardar();
+      return;
+    }
     if (!this.estado.visitas) this.estado.visitas = [];
     this.estado.visitas.push({ de: d.de, like: !!d.like, nota: d.nota || null, fecha: Date.parse(m.creado) || Date.now() });
     this.estado.visitas = this.estado.visitas.slice(-20);
@@ -411,6 +828,18 @@ export class Social {
 
   actualizar(dt) {
     this.t += dt;
+    if (this.marcas && this.marcas.length) {
+      for (const m of this.marcas) {
+        const p = this.ctx.pantalla(m.pos);
+        m.el.style.left = `${p.x}px`;
+        m.el.style.top = `${p.y}px`;
+      }
+    }
+    if (this.gemaMalla) {
+      this.gemaMalla.rotation.y += dt * 2;
+      this.gemaMalla.position.y = 0.08 + Math.sin(this.t * 3) * 0.02;
+    }
+    if (this.npcFigura) this.npcFigura.position.y = 0;
     const f = this.fiesta;
     if (!f) return;
     for (const p of f.figuras) {
