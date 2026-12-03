@@ -4681,3 +4681,11 @@ button:active, .pastilla:active { filter: brightness(.9); }
 #hud .hud-izquierda #pill-pareja { margin-top: 4px; pointer-events: auto; }
 #hud .pastilla.moneda, #hud #pill-gemas { pointer-events: auto; cursor: pointer; }
 body.con-centrar #aviso { top: calc(env(safe-area-inset-top) + 112px); }
+
+/* v202: mover mascota */
+#mover-mascota { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 112px); transform: translateX(-50%); z-index: 30; width: min(92vw, 380px); box-sizing: border-box; background: rgba(255, 252, 247, .96); border-radius: 18px; box-shadow: 0 8px 24px rgba(59, 47, 38, .22); padding: 12px 12px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+#mover-mascota b { font-size: 14px; }
+#mover-mascota small { font-size: 12px; opacity: .7; font-weight: 700; }
+#mover-mascota .mm-plantas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+#mover-mascota .mm-plantas button { border: 0; font: inherit; font-weight: 800; font-size: 13px; padding: 7px 11px; border-radius: 12px; background: #f4ebdf; color: var(--texto); }
+#mover-mascota .mm-cancelar { border: 0; background: none; font: inherit; font-weight: 800; font-size: 13px; color: #b95a5a; padding: 4px 10px; }

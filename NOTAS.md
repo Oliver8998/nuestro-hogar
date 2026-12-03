@@ -1365,3 +1365,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Muchos más contenidos en noticias.js: `TRUCOS_EXTRA` (consejos del juego nuevos), `CONSEJOS_HOGAR` (consejos de casa, mascotas y pareja) y `TITULARES` (titulares inventados del barrio). 227 consejos y 115 titulares en total, rotando sin repetir hasta dar la vuelta.
 - Gatos: botón «✋ Mover» en su menú; luego se toca el suelo y se dejan allí (`soltarMascotaEn` en main, `controles.eventos.soltarMascotaEn`, `mascotas.dejarEn`).
 - Gatos durmiendo en el suelo: antes de tumbarse buscan una orientación sin muebles alrededor (`mascotas.sitioDormir`); si no cabe, se van andando a una casilla cercana libre y se duermen allí.
+
+## v202
+- Mover gatos entre plantas: al pulsar «✋ Mover» sale una barra (`#mover-mascota`, `pintarMoverMascota`) con «tocad el suelo» y botones para llevarlo a cualquier otra planta/habitación vuestra. Al cambiar de planta mientras se mueve (botón o flechas), el gato viene con vosotros (`mascotaMoviendo.hab = i` en `cambiarHabitacion`) y luego se toca el suelo para dejarlo donde queráis. «Cancelar» lo deja donde está.

@@ -1860,13 +1860,7 @@ function opcionesMascotaTodas(m) {
   const chuches = inventario.cantidad('chuches');
   return [
     {
-      icono: '✋', texto: 'Mover', accion: () => {
-        mascotaMoviendo = m;
-        seleccionarMascota(null);
-        ui.cerrarMenu && ui.cerrarMenu();
-        document.body.classList.add('moviendo-mascota');
-        ui.avisoSuave(`✋ Tocad el suelo donde queréis dejar a ${m.nombre}`);
-      }
+      icono: '✋', texto: 'Mover', accion: () => empezarMoverMascota(m)
     },
     {
       icono: '💕', texto: 'Mimos', accion: () => {
@@ -1985,11 +1979,49 @@ function elegirAccesorio(m) {
 }
 
 let mascotaMoviendo = null;
+function terminarMoverMascota() {
+  mascotaMoviendo = null;
+  document.body.classList.remove('moviendo-mascota');
+  const b = document.getElementById('mover-mascota');
+  if (b) b.remove();
+}
+
+function empezarMoverMascota(m) {
+  mascotaMoviendo = m;
+  seleccionarMascota(null);
+  if (ui.cerrarMenu) ui.cerrarMenu();
+  document.body.classList.add('moviendo-mascota');
+  pintarMoverMascota();
+}
+
+function pintarMoverMascota() {
+  const m = mascotaMoviendo;
+  let b = document.getElementById('mover-mascota');
+  if (!m) { if (b) b.remove(); return; }
+  if (!b) {
+    b = document.createElement('div');
+    b.id = 'mover-mascota';
+    document.body.appendChild(b);
+  }
+  const actual = estado.habActual || 0;
+  const plantas = enPiso() ? [] : habsCasa().map((h, i) => ({ h, i })).filter(({ h, i }) => i !== actual && (i === 0 || tienePlanta(i) || EXTERIORES[h]));
+  b.innerHTML = `<b>✋ Tocad el suelo para dejar a ${escaparHtml(m.nombre)}</b>${plantas.length ? `<small>o llevadlo a otra planta:</small><div class="mm-plantas">${plantas.map(({ h, i }) => `<button data-i="${i}">${EXTERIORES[h] ? '🌳' : '🛗'} ${tienePlanta(i) ? `${nombrePlanta(plantaDe(i))} · ` : ''}${escaparHtml(h)}</button>`).join('')}</div>` : ''}<button class="mm-cancelar">Cancelar</button>`;
+  b.querySelector('.mm-cancelar').addEventListener('click', () => { sonido.tocar(); terminarMoverMascota(); });
+  b.querySelectorAll('.mm-plantas button').forEach(x => x.addEventListener('click', () => {
+    const i = Number(x.dataset.i);
+    if (!mascotas.lista.includes(m)) { terminarMoverMascota(); return; }
+    sonido.tocar();
+    cambiarHabitacion(i);
+    guardar();
+    ui.avisoSuave(`🐾 ${m.nombre} ya está en ${habsCasa()[i]}. Tocad el suelo para dejarlo donde queráis`);
+    setTimeout(pintarMoverMascota, 50);
+  }));
+}
+
 function soltarMascotaEn(p) {
   const m = mascotaMoviendo;
   if (!m) return false;
-  mascotaMoviendo = null;
-  document.body.classList.remove('moviendo-mascota');
+  terminarMoverMascota();
   if (!mascotas.lista.includes(m)) return true;
   if (!p) {
     ui.aviso('Tocad el suelo del piso', true);
@@ -2686,6 +2718,7 @@ function cambiarHabitacion(i) {
     efectoAscensor(pDespues > pAntes ? '▲' : '▼', `${nombrePlanta(pDespues)} · ${habsCasa()[i] || ''}`);
   }
   estado.habActual = i;
+  if (mascotaMoviendo && i !== INV && mascotas.lista.includes(mascotaMoviendo)) mascotaMoviendo.hab = i;
   aplicarTam();
   const h = habDe(i) || { muebles: [], suciedad: [], paredes: [null, null, null, null] };
   for (const d of [...(h.muebles || [])].sort((a, b) => a.base - b.base)) gestor.anadir(d.id, d.x0, d.z0, d.rot, d);
@@ -2708,6 +2741,7 @@ function cambiarHabitacion(i) {
     m.estado = 'quieto';
   }
   if (viajes) viajes.alCambiarPlanta();
+  if (mascotaMoviendo) setTimeout(pintarMoverMascota, 50);
   sonido.pop();
   refrescarHud();
   guardar();
