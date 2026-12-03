@@ -1368,3 +1368,8 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## v202
 - Mover gatos entre plantas: al pulsar «✋ Mover» sale una barra (`#mover-mascota`, `pintarMoverMascota`) con «tocad el suelo» y botones para llevarlo a cualquier otra planta/habitación vuestra. Al cambiar de planta mientras se mueve (botón o flechas), el gato viene con vosotros (`mascotaMoviendo.hab = i` en `cambiarHabitacion`) y luego se toca el suelo para dejarlo donde queráis. «Cancelar» lo deja donde está.
+
+## v203
+- Azoteas en pisos de vecinos: Sol tiene azotea con césped (`azoteaJardin`: huerto, cerezo, columpio, hamaca, mesa de picnic, gnomo…) y Mateo una azotea sin césped (cajas, bici, tumbona, sombrilla, barbacoa, farola). Planta 4 (`PLANTA_AZOTEA`), a la altura del tejado (`edificio.ponerTipo('terraza')` para cualquier azotea, también la vuestra con jardín). En azoteas la suciedad es barro y polvo.
+- Camas para gatos nuevas (catálogo, categoría mascotas, con `camaMascota` y `alturaCama`): cojín (suelo), cesta de mimbre, hamaca columpio y cama en altura; la torre para gatos también vale de cama (duermen arriba del todo). Los gatos eligen cama libre (`elegirCama`: no ocupada, más cerca, prefieren su favorita `camaFavorita`) y la usan el 80-85 % de las veces (`irACama`); se ponen en el centro de la cama y suben/bajan suave (`yCamaVis`).
+- Ascensor: el botón de ampliar se cambia por «🏘️ Social · visitar vecinos y amigos». Ampliar sigue en Más → Casa/Obras y ahora amplía la habitación en la que estáis.

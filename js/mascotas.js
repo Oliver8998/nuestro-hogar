@@ -752,13 +752,42 @@ export class GestorMascotas {
     mirar();
   }
 
+  elegirCama(m) {
+    const camas = this.muebles.muebles.filter(x => {
+      const d = x.userData.def;
+      if (!(d.camaMascota || (d.id === 'caseta' && m.e.perro))) return false;
+      if (!m.e.gato && d.camaMascota && (d.id === 'cama-alta' || d.id === 'torre-gato' || d.id === 'hamaca-gato')) return false;
+      return !this.lista.some(o => o !== m && (o.camaObjetivo === x || (o.estado === 'dormir' && Math.hypot(o.grupo.position.x - x.position.x, o.grupo.position.z - x.position.z) < 0.35)));
+    });
+    if (!camas.length) return null;
+    const p = m.grupo.position;
+    const pesos = camas.map(x => 1 / (1 + x.position.distanceTo(p) * 0.3) * (m.camaFavorita === x.userData.uid ? 2.5 : 1));
+    let r = Math.random() * pesos.reduce((a, b) => a + b, 0);
+    for (let k = 0; k < camas.length; k++) {
+      r -= pesos[k];
+      if (r <= 0) return camas[k];
+    }
+    return camas[0];
+  }
+
+  irACama(m, cama, despues) {
+    m.camaObjetivo = cama;
+    const ok = this.ir(m, this.celdaDeMueble(cama), () => {
+      m.camaObjetivo = null;
+      if (!this.muebles.muebles.includes(cama)) return this.dormir(m, null);
+      despues();
+    });
+    if (!ok) m.camaObjetivo = null;
+    return ok;
+  }
+
   siesta(m) {
-    const cama = this.buscarMueble(d => d.camaMascota);
+    const cama = this.elegirCama(m);
     const dormir = c => {
       this.dormir(m, c);
       m.dormirHasta = m.t + 45 + Math.random() * 75;
     };
-    if (cama && Math.random() < 0.7 && this.ir(m, this.celdaDeMueble(cama), () => dormir(cama))) return true;
+    if (cama && Math.random() < 0.8 && this.irACama(m, cama, () => dormir(cama))) return true;
     dormir(null);
     return true;
   }
@@ -1791,8 +1820,8 @@ export class GestorMascotas {
     }
     if (m.paseo && this.siguePaseo(m)) return;
     if (m.energia < 25) {
-      const cama = this.buscarMueble(d => d.camaMascota || (d.id === 'caseta' && m.e.perro));
-      if (cama && this.ir(m, this.celdaDeMueble(cama), () => this.dormir(m, cama))) return;
+      const cama = this.elegirCama(m);
+      if (cama && Math.random() < 0.85 && this.irACama(m, cama, () => this.dormir(m, cama))) return;
       this.dormir(m, null);
       return;
     }
@@ -1878,7 +1907,13 @@ export class GestorMascotas {
     m.estado = 'dormir';
     m.tEstado = 8;
     m.alAcabar = null;
-    m.alturaCama = cama && cama.userData.def.camaMascota ? alturaReal(cama, m.grupo.position.x, m.grupo.position.z, 0.14) : 0;
+    if (cama && cama.userData.def.camaMascota) {
+      m.grupo.position.x = cama.position.x;
+      m.grupo.position.z = cama.position.z;
+      m.camaFavorita = cama.userData.uid;
+    }
+    m.alturaCama = cama && cama.userData.def.camaMascota ? alturaReal(cama, m.grupo.position.x, m.grupo.position.z, cama.userData.def.alturaCama ?? 0.14) : 0;
+    if (m.alturaCama > 0.3) this.eventos.particula('🐾', m);
   }
 
   truco(m, id) {
@@ -2714,6 +2749,8 @@ export class GestorMascotas {
     if (p.propio) cerrarOjos(p, ojosCerrados || parpadeo || (m.estado === 'sofa' && Math.sin(m.t * 0.3 + m.id.length) > 0.2));
     const desfase = p.propio && m.e.desfase ? (m.e.desfase[p.clip] || 0) * m.crecimiento() * (m.e.alto || 0.42) / 0.42 : 0;
     m.desfaseY = (m.desfaseY || 0) + (desfase - (m.desfaseY || 0)) * Math.min(1, dt * 8);
-    pos.y = alturaSalto + m.desfaseY + Math.max(m.alturaBase || 0, m.estado === 'dormir' ? (m.alturaCama || 0) : 0, m.estado === 'sofa' ? (m.alturaSofa || 0) : 0);
+    const yCama = m.estado === 'dormir' ? (m.alturaCama || 0) : 0;
+    m.yCamaVis = m.yCamaVis === undefined ? yCama : m.yCamaVis + (yCama - m.yCamaVis) * Math.min(1, dt * 5);
+    pos.y = alturaSalto + m.desfaseY + Math.max(m.alturaBase || 0, m.yCamaVis, m.estado === 'sofa' ? (m.alturaSofa || 0) : 0);
   }
 }

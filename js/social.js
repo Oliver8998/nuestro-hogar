@@ -92,12 +92,17 @@ export const VECINOS = {
       { nombre: 'Dormitorio', tam: [4, 4], decor: { suelo: 'ceniza', papel: 'estrellas' }, variantes: [
         [F('cama', 0.25, { k: 'cama', color: 2 }), J('mesita', 'cama', 'e', { r: 0, al: true, k: 'm' }), S('libros', 'm'), D('perchero', 0.9), I('caja', 0.92), A('planta', 0.95), C('pelota', 0.3, 0.6)],
         [I('cama', 0.1, { k: 'cama' }), J('mesita', 'cama', 's', { r: 1, al: true, k: 'm' }), S('lampara-lava', 'm'), F('perchero', 0.95), D('caja', 0.4), D('libros', 0.6)]
+      ] },
+      { nombre: 'Azotea', tam: [5, 5], decor: {}, variantes: [
+        [F('caja', 0.05, { k: 'c1' }), S('caja', 'c1'), F('caja', 0.2), F('bici', 0.55), D('tumbona', 0.25, { k: 'tum' }), D('sombrilla', 0.7), C('barbacoa', -0.15, 0.25),
+          I('farola', 0.9), A('maceta-grande', 0.9), C('silla', 0.3, -0.2, { r: 2 }), F('cactus', 0.98)],
+        [I('tumbona', 0.3), I('sombrilla', 0.75), F('barbacoa', 0.4), F('caja', 0.9, { k: 'c1' }), S('caja', 'c1'), D('bici', 0.5), C('mesa', 0.2, 0.2, { k: 'mesa' }), J('silla', 'mesa', 's'), J('silla', 'mesa', 'e'), A('farola', 0.1)]
       ] }
     ],
     suciedad: [['polvo', -0.5, 0.4], ['barro', 0.3, -0.2], ['bichos', 0.5, 0.6]]
   },
   sol: {
-    nombre: 'Sol', icono: '🌻', piso: 'Estudio de Sol', planta: '4ºA', record: 980, likes: 57, nivel: 1,
+    nombre: 'Sol', icono: '🌻', piso: 'Estudio de Sol', planta: '4ºA', record: 980, likes: 57, nivel: 1, azoteaJardin: true,
     saludo: '¡Bienvenidos a mi jungla! Si veis una planta mustia, salvadla, porfa 🌿',
     gracias: ['¡AAAH, me encanta! Ahora mismo lo pongo.', '¡Sois los mejores vecinos del mundo!'],
     habs: [
@@ -108,6 +113,10 @@ export const VECINOS = {
         [F('cama', 0.85, { k: 'cama', color: 3 }), J('mesita', 'cama', 'o', { r: 0, al: true, k: 'm' }), S('planta', 'm'), I('encimera', 0.2, { k: 'enc' }), I('cocina', 0.4), S('cafetera', 'enc'),
           D('sofa-dos', 0.45, { k: 'sofa' }), Fr('alfombra', 'sofa', 0, { r: 1 }), Fr('mesa-centro', 'sofa', 1, { k: 'mc' }), S('tocadiscos', 'mc'), F('arcade', 0.1),
           F('maceta-grande', 0.45), F('monstera', 0.6), D('monstera', 0.05), D('huerto', 0.9), I('planta', 0.8), I('cactus', 0.95), C('caballete', -0.2, 0.45), A('bonsai', 0.3), A('tulipanes', 0.5)]
+      ] },
+      { nombre: 'Azotea', tam: [6, 6], decor: {}, variantes: [
+        [F('huerto', 0.15), F('huerto', 0.45), F('cerezo', 0.85), I('columpio', 0.45), D('hamaca', 0.5), C('mesa-picnic', 0.05, 0.25), A('maceta-grande', 0.1), A('maceta-grande', 0.9), C('gnomo', 0.6, 0.65), F('farolillos', 0.65), I('planta', 0.95)],
+        [F('cerezo', 0.1), F('huerto', 0.55), F('huerto', 0.85), D('columpio', 0.5), C('fuente', -0.1, 0.1), I('hamaca', 0.5), A('maceta-grande', 0.5), C('gnomo', 0.55, -0.4), I('farolillos', 0.1), A('bonsai', 0.9)]
       ] }
     ],
     suciedad: [['barro', -0.3, 0.3]]
@@ -170,7 +179,7 @@ export const VECINOS = {
   }
 };
 
-const PISOS_NPC = { mama: [3, 5, 6, 7], mateo: [3, 2], sol: [3], amigos: [3, 2, 5], lola: [3, 2, 1, 5, 6, 0] };
+const PISOS_NPC = { mama: [3, 5, 6, 7], mateo: [3, 2, 4], sol: [3, 4], amigos: [3, 2, 5], lola: [3, 2, 1, 5, 6, 0] };
 const SUCIOS_NPC = { mama: ['polvo', 'telarana'], mateo: ['polvo', 'barro', 'bichos', 'telarana'], sol: ['barro', 'polvo'], amigos: ['polvo', 'barro', 'telarana', 'bichos'], lola: ['polvo', 'telarana'] };
 const PLANTAS_IDS = ['planta', 'cactus', 'jarron', 'cerezo', 'rosas', 'maceta-grande', 'monstera', 'bonsai', 'tulipanes'];
 const SED_H = 20;
@@ -377,8 +386,8 @@ export class Social {
     const ahora = Date.now();
     const horas = Math.min(72, (ahora - st.t) / 3600000);
     if (horas < 0.02) return st;
-    const tipos = SUCIOS_NPC[id] || ['polvo'];
     v.habs.forEach((h, i) => {
+      const tipos = h.nombre === 'Azotea' ? ['barro', 'polvo'] : SUCIOS_NPC[id] || ['polvo'];
       const L = st.suc[i] || (st.suc[i] = []);
       let quitar = Math.floor(horas / 9 + Math.random() * 0.6);
       while (quitar-- > 0 && L.length) L.splice(Math.floor(Math.random() * L.length), 1);
@@ -425,9 +434,9 @@ export class Social {
     const salas = {};
     v.habs.forEach((h, i) => { salas[`${nivel}-${i}`] = h.decor || {}; });
     const plantas = {};
-    v.habs.forEach((h, i) => { if (i > 0) plantas[h.nombre] = pisos[i] ?? (3 + i); });
+    v.habs.forEach((h, i) => { if (i > 0 && h.nombre !== 'Azotea') plantas[h.nombre] = pisos[i] ?? (3 + i); });
     return {
-      npc: id, npcHabs: v.habs.map(h => h.nombre), casa: { nivel }, tamSalon: v.habs[0].tam, plantas,
+      npc: id, npcHabs: v.habs.map(h => h.nombre), casa: { nivel }, tamSalon: v.habs[0].tam, plantas, azoteaJardin: !!v.azoteaJardin,
       tamPlantasDim: Object.fromEntries(v.habs.slice(1).map(h => [h.nombre, h.tam])), habs, decor: { salas },
       likes: v.likes + ((this.estado.likesNpc || {})[id] || 0), pareja: { casa: v.piso, nombres: [v.nombre] }
     };

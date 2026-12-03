@@ -243,6 +243,44 @@ export const CATALOGO = [
     [0x9bb8d9, 0xdbe7f3], [0xe58f9e, 0xf8dde2], [0x6cc08a, 0xd8efdf], [0x8b5a3c, 0xe8d8c4]
   ]}},
 
+  { id: 'cojin-gato', categoria: 'mascotas', nombre: 'Cojín para gatos', precio: 45, ancho: 1, fondo: 1, paraMascota: true, camaMascota: true, alturaCama: 0.095, piezas: [
+    [0.42, 0.07, 0.42, 0, 0.035, 0, 0xe8b4bd, 'cil'],
+    [0.32, 0.04, 0.32, 0, 0.075, 0, 0xf8dde2, 'cil']
+  ], colores: { grupos: [[0], [1]], paleta: [
+    [0xe8b4bd, 0xf8dde2], [0x9bb8d9, 0xdbe7f3], [0xf2d06b, 0xfaf0c8], [0x8c8c8c, 0xd0d0d0]
+  ]}},
+
+  { id: 'cesta-gato', categoria: 'mascotas', nombre: 'Cesta de mimbre', precio: 85, ancho: 2, fondo: 1, paraMascota: true, camaMascota: true, alturaCama: 0.19, piezas: [
+    [0.74, 0.17, 0.4, 0, 0.085, 0, 0xc9a66b, 'redonda', { radio: 0.4 }],
+    [0.64, 0.05, 0.32, 0, 0.165, 0, 0xc8453f, 'redonda', { radio: 0.4 }],
+    [0.6, 0.02, 0.03, 0, 0.19, -0.07, 0xf2efe9],
+    [0.6, 0.02, 0.03, 0, 0.19, 0.07, 0xf2efe9]
+  ], colores: { grupos: [[1]], paleta: [[0xc8453f], [0x5a8fc8], [0x6cc08a], [0xf2d06b]] }},
+
+  { id: 'hamaca-gato', categoria: 'mascotas', nombre: 'Hamaca columpio para gatos', precio: 160, ancho: 2, fondo: 1, paraMascota: true, camaMascota: true, alturaCama: 0.32, piezas: [
+    [0.04, 0.56, 0.04, -0.34, 0.28, -0.16, 0xb8875a, 'cil'],
+    [0.04, 0.56, 0.04, -0.34, 0.28, 0.16, 0xb8875a, 'cil'],
+    [0.04, 0.56, 0.04, 0.34, 0.28, -0.16, 0xb8875a, 'cil'],
+    [0.04, 0.56, 0.04, 0.34, 0.28, 0.16, 0xb8875a, 'cil'],
+    [0.72, 0.035, 0.035, 0, 0.56, -0.16, 0xb8875a],
+    [0.72, 0.035, 0.035, 0, 0.56, 0.16, 0xb8875a],
+    [0.72, 0.035, 0.36, 0, 0.03, 0, 0xb8875a],
+    [0.01, 0.24, 0.01, -0.27, 0.43, -0.12, 0xf0eae1, 'cil'],
+    [0.01, 0.24, 0.01, -0.27, 0.43, 0.12, 0xf0eae1, 'cil'],
+    [0.01, 0.24, 0.01, 0.27, 0.43, -0.12, 0xf0eae1, 'cil'],
+    [0.01, 0.24, 0.01, 0.27, 0.43, 0.12, 0xf0eae1, 'cil'],
+    [0.56, 0.04, 0.27, 0, 0.3, 0, 0x7fa3c6, 'redonda', { radio: 0.5 }]
+  ], colores: { grupos: [[11]], paleta: [[0x7fa3c6], [0xe58f9e], [0x93b884], [0xf2d06b], [0x9a9a9a]] }},
+
+  { id: 'cama-alta', categoria: 'mascotas', nombre: 'Cama en altura para gatos', precio: 190, ancho: 1, fondo: 1, paraMascota: true, camaMascota: true, alturaCama: 0.84, piezas: [
+    [0.38, 0.04, 0.38, 0, 0.02, 0, 0xd9c29a],
+    [0.07, 0.72, 0.07, 0, 0.38, 0, 0xc9a66b, 'cil'],
+    [0.44, 0.11, 0.44, 0, 0.77, 0, 0xd9c29a, 'cil'],
+    [0.36, 0.04, 0.36, 0, 0.82, 0, 0xe8b4bd, 'cil'],
+    [0.008, 0.22, 0.008, 0.2, 0.62, 0, 0xf0eae1, 'cil'],
+    [0.06, 0.06, 0.06, 0.2, 0.5, 0, 0xe58f9e, 'esfera']
+  ], colores: { grupos: [[2, 0], [3]], paleta: [[0xd9c29a, 0xe8b4bd], [0xf2efe9, 0x9bb8d9], [0x6a4a3a, 0xf2d06b], [0x9a9a9a, 0x9bd9c4]] }},
+
   { id: 'rascador', categoria: 'mascotas', nombre: 'Rascador', precio: 110, ancho: 1, fondo: 1, soporte: 0.9, piezas: [
     [0.44, 0.05, 0.44, 0, 0.025, 0, 0xd9c29a],
     [0.12, 0.8, 0.12, 0, 0.45, 0, 0xc9a66b, 'cil'],
@@ -953,7 +991,7 @@ export const CATALOGO = [
     [0.03, 0.02, 0.03, 0.04, 1.37, 0.03, 0xf2a03a, 'cono', { rz: -PI / 2 }]
   ], colores: { grupos: [[6]], paleta: [[0x6cc0e8], [0xf2d06b], [0x6cc08a], [0xe05050]] }},
 
-  { id: 'torre-gato', categoria: 'mascotas', nombre: 'Torre para gatos', precio: 300, ancho: 2, fondo: 2, soporte: 1.42, piezas: [
+  { id: 'torre-gato', categoria: 'mascotas', nombre: 'Torre para gatos', precio: 300, ancho: 2, fondo: 2, soporte: 1.42, camaMascota: true, alturaCama: 1.53, piezas: [
     [0.9, 0.06, 0.9, 0, 0.03, 0, 0xd9c29a],
     [0.12, 1.4, 0.12, -0.25, 0.73, -0.25, 0xc9a66b, 'cil'],
     [0.12, 0.9, 0.12, 0.25, 0.48, 0.25, 0xc9a66b, 'cil'],

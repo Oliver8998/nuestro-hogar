@@ -2677,7 +2677,7 @@ function aplicarEstiloCasa() {
   const hab = estado.habActual || 0;
   const ext = exteriorActual();
   sala.modoExterior(ext ? ext.tipo : null);
-  edificio.ponerTipo(tipoEdificio(ext, nivelCasa()));
+  edificio.ponerTipo(habsCasa()[hab] === 'Azotea' ? 'terraza' : tipoEdificio(ext, nivelCasa()));
   sala.pintarSuelo(ext ? ext.suelo : casa.suelo);
   ui.ponerNivelCasa(nivelCasa());
   ambiente.vista = ['calle', 'calle', 'tejados', 'jardin', 'colinas'][nivelCasa()];
@@ -3056,10 +3056,10 @@ function abrirHabitaciones() {
   const renombrable = actual !== 0 && actual !== INV && nombreAct && nombreAct !== 'Azotea' && (estado.ampliaciones || []).includes(nombreAct) && tienePlanta(actual);
   ui.abrirGen('🛗 Ascensor', `
     <p class="gen-intro">Cada planta del edificio es una habitación. Tocad una para ir, o comprad las que están a la venta.</p>
-    ${bannerOferta(['planta', 'ampliar'])}
+    ${bannerOferta(['planta'])}
     <div class="ascensor">${filas.join('')}</div>
     ${extra.length ? `<h4 class="gen-sub">Otros sitios</h4><div class="asc-extras">${extra.join('')}</div>` : ''}
-    ${ampliable ? `<button class="boton secundario asc-ampliar">📐 Ampliar ${nombreHab(actual)} (${tamHab(actual).join('×')} m)${multOferta('ampliar') < 1 ? ` <em class="etq-pct">-${Math.round((1 - multOferta('ampliar')) * 100)}%</em>` : ''}</button>` : ''}
+    <button class="boton secundario asc-social">🏘️ Social · visitar vecinos y amigos</button>
     ${renombrable ? `<button class="boton secundario asc-nombre">✏️ Ponerle nombre a «${nombreAct}»</button>` : ''}`);
   const caja = document.getElementById('gen-cuerpo') || document;
   caja.querySelectorAll('.asc-planta.mia, .asc-extra').forEach(b => b.addEventListener('click', () => {
@@ -3073,8 +3073,10 @@ function abrirHabitaciones() {
     ui.cerrarHojas();
     setTimeout(() => comprarPlanta(Number(b.dataset.n)), 200);
   }));
-  const amp = caja.querySelector('.asc-ampliar');
-  if (amp) amp.addEventListener('click', () => { sonido.tocar(); ui.cerrarHojas(); setTimeout(() => abrirAmpliar(), 250); });
+  void ampliable;
+  void paso;
+  const soc = caja.querySelector('.asc-social');
+  if (soc) soc.addEventListener('click', () => { sonido.tocar(); ui.cerrarHojas(); setTimeout(() => social.abrir(), 250); });
   const ren = caja.querySelector('.asc-nombre');
   if (ren) ren.addEventListener('click', () => { sonido.tocar(); ui.cerrarHojas(); setTimeout(() => renombrarPlanta(actual), 200); });
 }
@@ -3228,10 +3230,10 @@ function abrirObras(atras = null) {
     ${reformada ? '' : '<p class="gen-intro obra-aviso">🔨 Primero terminad de reformar el piso.</p>'}
     <div class="casas-lista">${(() => {
       const libre = plantaLibre();
-      if (libre === null) return `<div class="casa-fila siguiente"><span>📐</span><div><b>Ampliar el salón</b><small>Elegid hacia qué lado crece con las flechas · ahora ${tamHab(0).join('×')} m</small><button class="primario amp-salon">📐 Ampliar</button></div><em></em></div><div class="casa-fila pasada"><span>🏢</span><div><b>Todo el edificio es vuestro</b><small>No quedan plantas a la venta</small></div><em>✅</em></div>`;
+      if (libre === null) return `<div class="casa-fila siguiente"><span>📐</span><div><b>Ampliar ${puedeAmpliarAqui() ? nombreHab(estado.habActual || 0).toLowerCase() === 'salón' ? 'el salón' : `«${nombreHab(estado.habActual || 0)}»` : 'el salón'}</b><small>Elegid hacia qué lado crece con las flechas · ahora ${tamHab(puedeAmpliarAqui() ? estado.habActual || 0 : 0).join('×')} m</small><button class="primario amp-salon">📐 Ampliar</button></div><em></em></div><div class="casa-fila pasada"><span>🏢</span><div><b>Todo el edificio es vuestro</b><small>No quedan plantas a la venta</small></div><em>✅</em></div>`;
       const precio = libre === PLANTA_AZOTEA ? PRECIO_AZOTEA : precioPlanta();
       const pie = !reformada ? '<small class="falta">Terminad antes la reforma</small>' : `<button class="primario comprar-planta">🛗 Elegir planta en el ascensor</button>`;
-      return `<div class="casa-fila siguiente"><span>📐</span><div><b>Ampliar el salón</b><small>Elegid hacia qué lado crece con las flechas · ahora ${tamHab(0).join('×')} m</small><button class="primario amp-salon">📐 Ampliar</button></div><em></em></div><div class="casa-fila siguiente"><span>🏢</span><div><b>${libre === PLANTA_AZOTEA ? 'Comprar la azotea' : 'Comprar una planta'}</b><small>${libre === PLANTA_AZOTEA ? 'Lo más alto del edificio, al aire libre' : 'Una planta vacía del edificio para lo que queráis. Luego le ponéis nombre desde el ascensor'} · ${libre === PLANTA_AZOTEA ? `🪙 ${precio}` : htmlPrecio(precio, precioPlanta(true))}</small>${pie}</div><em></em></div>`;
+      return `<div class="casa-fila siguiente"><span>📐</span><div><b>Ampliar ${puedeAmpliarAqui() ? nombreHab(estado.habActual || 0).toLowerCase() === 'salón' ? 'el salón' : `«${nombreHab(estado.habActual || 0)}»` : 'el salón'}</b><small>Elegid hacia qué lado crece con las flechas · ahora ${tamHab(puedeAmpliarAqui() ? estado.habActual || 0 : 0).join('×')} m</small><button class="primario amp-salon">📐 Ampliar</button></div><em></em></div><div class="casa-fila siguiente"><span>🏢</span><div><b>${libre === PLANTA_AZOTEA ? 'Comprar la azotea' : 'Comprar una planta'}</b><small>${libre === PLANTA_AZOTEA ? 'Lo más alto del edificio, al aire libre' : 'Una planta vacía del edificio para lo que queráis. Luego le ponéis nombre desde el ascensor'} · ${libre === PLANTA_AZOTEA ? `🪙 ${precio}` : htmlPrecio(precio, precioPlanta(true))}</small>${pie}</div><em></em></div>`;
     })()}${OBRAS_VISIBLES.map(o => {
       const hecha = obraHecha(o);
       const bloqueada = n < o.nivel;
@@ -3250,6 +3252,7 @@ function abrirObras(atras = null) {
   if (ampS) ampS.addEventListener('click', () => {
     sonido.tocar();
     ui.cerrarHojas();
+    if (puedeAmpliarAqui()) { setTimeout(() => abrirAmpliar(), 300); return; }
     if ((estado.habActual || 0) !== 0) cambiarHabitacion(0);
     setTimeout(() => abrirAmpliar(), 700);
   });
@@ -4914,7 +4917,7 @@ function verHabitacionVisita(i) {
   }
   const ext = exteriorDe(habsCasa(e)[i], e);
   sala.modoExterior(ext ? ext.tipo : null);
-  edificio.ponerTipo(e.npc ? (ext ? ext.tipo : null) : tipoEdificio(ext, n));
+  edificio.ponerTipo(habsCasa(e)[i] === 'Azotea' ? 'terraza' : e.npc ? (ext ? ext.tipo : null) : tipoEdificio(ext, n));
   sala.pintarSuelo(ext ? ext.suelo : casa.suelo);
   sala.pintarParedes(h.paredes || vacia.paredes, n > 0 || i > 0 ? casa.pared : null);
   ambiente.vista = ['calle', 'calle', 'tejados', 'jardin', 'colinas'][n];
