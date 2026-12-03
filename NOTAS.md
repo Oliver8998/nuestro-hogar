@@ -1341,3 +1341,11 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
   - Visitante: si espera en el ascensor se pone en la cabina nueva (`posAscensor(false)`); si ya ha entrado, vuelve a buscar sitio libre junto al ascensor (`vida.reubicar` → `colocarDentro`). Si está andando o saliendo no se toca; si ya no hay ascensor se oculta.
   - `sitioDentro` busca el hueco libre más cercano en toda la habitación si los de al lado del ascensor están ocupados (antes se quedaba encima de un mueble o fuera).
   - Mascotas que quedan fuera de las paredes o dentro de un mueble se pasan a una casilla libre (`mascotas.reubicar`).
+
+## v197
+- Visitas: vuestras mascotas (ocultas) ya no suenan ni sacan partículas mientras estáis de visita (el «rrrr» grave era el ronroneo de vuestros gatos dormidos).
+- Pisos visitados como un edificio: cada habitación es una planta (`PISOS_NPC`, `e.plantas`); el ascensor, el edificio (`infoPlantas(e)`, `mueblesPlantas(e, hab)`) y las flechas naranjas (`plantasVecinas` → `social.irHab`) usan las plantas de la casa visitada, con el efecto de ascensor. Al volver se repintan las vuestras. Las habitaciones NPC se resuelven todas al entrar (`resolverPisoVisita`) para que se vean los muebles de las otras plantas.
+- Estado persistente de los vecinos en `estado.casasNpc[id]` (se sincroniza con la pareja): suciedad por habitación que aparece con el tiempo y que el vecino también va limpiando (`simularCasa`), riego de cada planta por clave (`npcKey`, sed a las 20 h), y regalos que se quedan puestos en su salón (últimos 3). Lo que limpiáis o regáis se guarda y no vuelve a salir.
+- Casas de amigos: limpiar/regar manda `{ ayuda, hab, sid|uid }` y su casa lo aplica de verdad (`quitarSuciedadRemota`, `regarRemoto`); mientras tanto se oculta en local (`estado.ayudasAmigo`). Premios por ayudas: 10 al día por casa.
+- Vecino con vida (`actualizarNpc`/`decidirNpc`): anda por la casa con rutas por la rejilla (`mascotas.rutaHasta`, `frenteDe`, `sitioLibre`), limpia suciedad, riega plantas sedientas, ve la tele (la enciende), juega a la arcade, pasea y se va a otras plantas por el ascensor; desde otra planta a veces vuelve a donde estáis o limpia por su cuenta. El 💬 le sigue; si no está, el bocadillo dice dónde está.
+- Saludo distinto de noche.

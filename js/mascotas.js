@@ -509,6 +509,27 @@ export class GestorMascotas {
     };
   }
 
+  rutaHasta(desde, hasta) {
+    usarRejilla(this.muebles);
+    const bloq = this.bloqueadas();
+    const r = camino(bloq, celdaDe(desde.x, desde.z), celdaDe(hasta.x, hasta.z));
+    if (!r) return null;
+    if (r.length) r[r.length - 1] = new THREE.Vector3(hasta.x, 0, hasta.z);
+    return r;
+  }
+
+  frenteDe(mueble) {
+    usarRejilla(this.muebles);
+    const c = this.celdaFrente(mueble);
+    return c ? centroCelda(c[0], c[1]) : null;
+  }
+
+  sitioLibre() {
+    usarRejilla(this.muebles);
+    const c = this.celdaLibreAlAzar(this.bloqueadas());
+    return c ? centroCelda(c[0], c[1]) : null;
+  }
+
   reubicar() {
     const libre = this.libreChoque();
     const bloq = this.bloqueadas();

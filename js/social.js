@@ -1,6 +1,6 @@
 import { paga } from './balance.js';
 import * as THREE from 'three';
-import { crearPersonaje } from './personajes.js';
+import { crearPersonaje, animarPersonaje } from './personajes.js';
 
 const INVITADOS = {
   mama: 'Mamá',
@@ -170,6 +170,13 @@ export const VECINOS = {
   }
 };
 
+const PISOS_NPC = { mama: [3, 5, 6, 7], mateo: [3, 2], sol: [3], amigos: [3, 2, 5], lola: [3, 2, 1, 5, 6, 0] };
+const SUCIOS_NPC = { mama: ['polvo', 'telarana'], mateo: ['polvo', 'barro', 'bichos', 'telarana'], sol: ['barro', 'polvo'], amigos: ['polvo', 'barro', 'telarana', 'bichos'], lola: ['polvo', 'telarana'] };
+const PLANTAS_IDS = ['planta', 'cactus', 'jarron', 'cerezo', 'rosas', 'maceta-grande', 'monstera', 'bonsai', 'tulipanes'];
+const SED_H = 20;
+const FRASES_TELE = ['😂', '📺', '😮', '🤣'];
+const FRASES_PASEO = ['Voy un momento arriba, ahora vuelvo.', 'Voy a ver cómo está la cocina…', 'Tengo que mirar una cosa abajo.'];
+
 const FRASES_GEMA = ['¡Anda! Algo brilla por aquí…', '💎 ¡Una gema escondida!', '¡Qué suerte! Estaba detrás del mueble.'];
 
 export class Social {
@@ -276,7 +283,9 @@ export class Social {
     this.estado.amigos = amigos.slice(-20);
     this.ctx.guardar();
     ui.cerrarHojas();
+    this.aplicarOcultos(codigo, datos);
     this.visita = { codigo, datos, nombre, hab: 0 };
+    this.npc = null;
     this.barra.classList.remove('es-npc');
     this.ctx.entrarVisita(datos);
     this.ctx.verHabitacionVisita(0);
@@ -301,10 +310,7 @@ export class Social {
   moverHab(d) {
     const v = this.visita;
     const n = this.ctx.habitacionesDe(v.datos).length;
-    v.hab = (v.hab + d + n) % n;
-    this.ctx.verHabitacionVisita(v.hab);
-    this.pintarBarra();
-    this.ctx.sonido.pop();
+    this.irHab((v.hab + d + n) % n);
   }
 
   miNombre() {
@@ -358,23 +364,121 @@ export class Social {
     setTimeout(() => r.remove(), 2600);
   }
 
+  casaNpc(id) {
+    if (!this.estado.casasNpc) this.estado.casasNpc = {};
+    let st = this.estado.casasNpc[id];
+    if (!st) st = this.estado.casasNpc[id] = { t: Date.now() - 10 * 3600000, suc: {}, agua: {} };
+    return st;
+  }
+
+  simularCasa(id) {
+    const v = VECINOS[id];
+    const st = this.casaNpc(id);
+    const ahora = Date.now();
+    const horas = Math.min(72, (ahora - st.t) / 3600000);
+    if (horas < 0.02) return st;
+    const tipos = SUCIOS_NPC[id] || ['polvo'];
+    v.habs.forEach((h, i) => {
+      const L = st.suc[i] || (st.suc[i] = []);
+      let quitar = Math.floor(horas / 9 + Math.random() * 0.6);
+      while (quitar-- > 0 && L.length) L.splice(Math.floor(Math.random() * L.length), 1);
+      let n = Math.floor(horas / (i === 0 ? 4 : 7) + Math.random() * 0.7);
+      while (n-- > 0 && L.length < (i === 0 ? 4 : 3)) {
+        let tipo = tipos[Math.floor(Math.random() * tipos.length)];
+        const huecos = [0, 1, 2, 3, 4, 5].filter(k => !L.some(x => x.tipo === 'telarana' && x.hueco === k));
+        if (tipo === 'telarana' && !huecos.length) tipo = 'polvo';
+        L.push({ ref: `n${ahora.toString(36)}${Math.random().toString(36).slice(2, 6)}`, tipo, u: Math.random() * 1.6 - 0.8, v: Math.random() * 1.6 - 0.8, ...(tipo === 'telarana' ? { hueco: huecos[Math.floor(Math.random() * huecos.length)] } : {}) });
+      }
+    });
+    for (const k of Object.keys(st.agua)) {
+      if (ahora - st.agua[k] > 30 * 3600000 && Math.random() < Math.min(0.9, horas / 24)) st.agua[k] = ahora - Math.random() * 8 * 3600000;
+    }
+    st.t = ahora;
+    return st;
+  }
+
   estadoVecino(id) {
     const v = VECINOS[id];
     const dia = Math.floor(Date.now() / 86400000);
     const turno = Math.floor(dia / 3) + (this.turnoExtra || 0);
     const nivel = v.nivel || 1;
+    const st = this.simularCasa(id);
+    const pisos = PISOS_NPC[id] || [];
     const habs = v.habs.map((h, i) => {
-      const sucio = i === 0 ? v.suciedad.filter((_, k) => (hashTexto(`${id}-${dia}-${k}`) % 100) < 75).map(([tipo, u, w]) => ({ tipo, u, v: w, auto: true })) : [];
       const lista = h.variantes[(hashTexto(`${id}-${h.nombre}`) + turno) % h.variantes.length];
-      return { muebles: lista.map(x => ({ ...x, auto: true, diseno: true })), suciedad: sucio, paredes: [null, null, null, null] };
+      const cuenta = {};
+      const muebles = lista.map(x => {
+        const n = cuenta[x.id] = (cuenta[x.id] || 0) + 1;
+        const key = `${h.nombre}:${x.id}:${n}`;
+        if (PLANTAS_IDS.includes(x.id) && st.agua[key] === undefined) st.agua[key] = Date.now() - (hashTexto(key) % 34) * 3600000;
+        return { ...x, auto: true, diseno: true, key };
+      });
+      if (i === 0) (st.regalos || []).forEach((r, k) => {
+        if (!r || !r.id) return;
+        const key = `regalo:${r.id}:${k}`;
+        if (PLANTAS_IDS.includes(r.id) && st.agua[key] === undefined) st.agua[key] = Date.now();
+        muebles.push({ id: r.id, en: k % 2 ? 'D' : 'A', t: 0.25 + 0.25 * k, color: r.color ?? undefined, auto: true, diseno: true, key });
+      });
+      const sucio = (st.suc[i] || []).map(d => ({ ...d, auto: true }));
+      return { muebles, suciedad: sucio, paredes: [null, null, null, null] };
     });
     const salas = {};
     v.habs.forEach((h, i) => { salas[`${nivel}-${i}`] = h.decor || {}; });
+    const plantas = {};
+    v.habs.forEach((h, i) => { if (i > 0) plantas[h.nombre] = pisos[i] ?? (3 + i); });
     return {
-      npc: id, npcHabs: v.habs.map(h => h.nombre), casa: { nivel }, tamSalon: v.habs[0].tam,
+      npc: id, npcHabs: v.habs.map(h => h.nombre), casa: { nivel }, tamSalon: v.habs[0].tam, plantas,
       tamPlantasDim: Object.fromEntries(v.habs.slice(1).map(h => [h.nombre, h.tam])), habs, decor: { salas },
       likes: v.likes + ((this.estado.likesNpc || {})[id] || 0), pareja: { casa: v.piso, nombres: [v.nombre] }
     };
+  }
+
+  plantaSedienta(m) {
+    const v = this.visita;
+    if (!v || !this.ctx.esPlanta(m)) return false;
+    const ahora = Date.now();
+    if (v.npc) {
+      const k = m.userData.npcKey;
+      if (!k) return false;
+      const t = this.casaNpc(v.npc).agua[k];
+      return t === undefined || ahora - t > SED_H * 3600000;
+    }
+    const dat = m.userData.datos;
+    const oc = this.ocultosAmigo(v.codigo).agua[`${v.hab}:${m.userData.uid}`];
+    if (oc && ahora - oc < 18 * 3600000) return false;
+    return !(dat && typeof dat.agua === 'number' && ahora - dat.agua < 18 * 3600000);
+  }
+
+  ocultosAmigo(codigo) {
+    if (!this.estado.ayudasAmigo) this.estado.ayudasAmigo = {};
+    let o = this.estado.ayudasAmigo[codigo];
+    if (!o || Date.now() - (o.t || 0) > 3 * 86400000) o = this.estado.ayudasAmigo[codigo] = { t: Date.now(), suc: [], agua: {} };
+    return o;
+  }
+
+  aplicarOcultos(codigo, datos) {
+    const o = this.ocultosAmigo(codigo);
+    const e = datos.estado;
+    const quita = l => (l || []).filter(d => !o.suc.includes(d.id));
+    (e.habs || []).forEach(h => { if (h) h.suciedad = quita(h.suciedad); });
+    if (datos.suciedad && datos.suciedad.lista) datos.suciedad.lista = quita(datos.suciedad.lista);
+  }
+
+  irHab(i) {
+    const v = this.visita;
+    if (!v) return;
+    const n = this.ctx.habitacionesDe(v.datos).length;
+    if (i < 0 || i >= n || i === v.hab) return;
+    const e = v.datos.estado;
+    const pa = this.ctx.plantaDe(v.hab, e);
+    const pd = this.ctx.plantaDe(i, e);
+    v.hab = i;
+    if (pa !== pd && this.ctx.camaraIso) {
+      this.ctx.camaraIso.desfaseY = (pa - pd) * 3;
+      this.ctx.efectoAscensor(pd > pa ? '▲' : '▼', `${this.ctx.nombrePlanta(pd)} · ${this.ctx.habitacionesDe(v.datos)[i] || ''}`);
+    } else this.ctx.sonido.pop();
+    this.ctx.verHabitacionVisita(i);
+    this.pintarBarra();
   }
 
   visitarVecino(id) {
@@ -386,13 +490,16 @@ export class Social {
     ui.aviso(`🛗 Subiendo al ${v.planta}…`);
     const datos = { estado: this.estadoVecino(id) };
     this.visita = { codigo: `npc-${id}`, npc: id, datos, nombre: v.piso, hab: 0 };
+    this.npc = { id, hab: 0, fig: null, ruta: [], est: 'idle', t: 4, tFuera: 0, llegar: false };
     this.barra.classList.add('es-npc');
     this.ctx.entrarVisita(datos);
     this.ctx.verHabitacionVisita(0);
     this.pintarBarra();
     this.barra.classList.remove('oculto');
     this.ctx.sonido.premio();
-    setTimeout(() => this.hablarNpc(v.saludo, 4200), 900);
+    const hora = new Date().getHours();
+    const saludo = hora >= 23 || hora < 7 ? '¿A estas horas? ¡Si estaba ya en pijama! Pasad, pasad…' : v.saludo;
+    setTimeout(() => this.hablarNpc(saludo, 4200), 900);
   }
 
   ayudasHoy(codigo) {
@@ -419,10 +526,7 @@ export class Social {
   limpiarMarcas() {
     for (const m of this.marcas) m.el.remove();
     this.marcas = [];
-    if (this.npcFigura) {
-      if (this.npcFigura.parent) this.npcFigura.parent.remove(this.npcFigura);
-      this.npcFigura = null;
-    }
+    this.quitarNpc();
     if (this.gemaMalla) {
       if (this.gemaMalla.parent) this.gemaMalla.parent.remove(this.gemaMalla);
       this.gemaMalla = null;
@@ -448,6 +552,7 @@ export class Social {
     m.el.classList.add('hecha');
     setTimeout(() => m.el.remove(), 400);
     this.marcas = this.marcas.filter(x => x !== m);
+    this.actualizarAyuda();
   }
 
   prepararAcciones() {
@@ -458,20 +563,21 @@ export class Social {
     const a = this.ayudasHoy(v.codigo);
     const amigo = !v.npc;
     const ahora = Date.now();
+    void amigo;
+    void ahora;
     gestor.muebles.forEach((m, k) => {
-      if (!this.ctx.esPlanta(m)) return;
+      if (!this.plantaSedienta(m)) return;
       const clave = `${v.hab}-${k}`;
-      if (a.regadas.includes(clave)) return;
-      const dat = m.userData.datos;
-      if (amigo && dat && typeof dat.agua === 'number' && ahora - dat.agua < 18 * 3600000) return;
       const alto = (m.userData.base || 0) + (m.userData.alto || 0.8) + 0.25;
-      this.marca('💧', new THREE.Vector3(m.position.x, alto, m.position.z), mk => this.regar(mk, m, clave), 'm-regar');
+      const mk = this.marca('💧', new THREE.Vector3(m.position.x, alto, m.position.z), x => this.regar(x, m, clave), 'm-regar');
+      mk.mueble = m;
     });
     for (const d of [...suciedad.lista]) {
       if (!d.grupo) continue;
       const p = d.grupo.position.clone();
       p.y = Math.max(p.y, 0) + 0.35;
-      this.marca('🧽', p, mk => this.limpiar(mk, d), 'm-limpiar');
+      const mk = this.marca('🧽', p, x => this.limpiar(x, d), 'm-limpiar');
+      mk.sucio = d;
     }
     const arc = gestor.muebles.find(m => m.userData.def.id === 'arcade');
     if (arc) {
@@ -492,20 +598,12 @@ export class Social {
         this.marca('✨', pos.clone().setY(0.18), mk => this.cogerGema(mk), 'm-gema');
       }
     }
-    if (v.npc && v.hab === 0) {
-      try {
-        const p = crearPersonaje(v.npc);
-        const hu = gestor.buscarHueco('taburete');
-        const x = hu ? (hu.x + 0.5) * 0.5 : 0;
-        const z = hu ? (hu.z + 0.5) * 0.5 : 0.6;
-        p.position.set(x, 0, z);
-        p.rotation.y = Math.atan2(-x, 3 - z);
-        this.ctx.escena.add(p);
-        this.npcFigura = p;
-        this.marca('💬', new THREE.Vector3(x, 1.75, z), () => this.hablarNpc(this.fraseNpc()), 'm-npc');
-      } catch (e) {}
-    }
-    const n = this.marcas.length;
+    if (v.npc) this.mostrarNpc();
+    this.actualizarAyuda();
+  }
+
+  actualizarAyuda() {
+    const n = this.marcas.filter(m => !m.el.classList.contains('m-npc')).length;
     const ayuda = this.barra.querySelector('.vb-ayuda');
     if (ayuda) ayuda.textContent = n ? 'Tocad 💧 para regar, 🧽 para limpiar y 🕹️ para batir su récord' : '¡Todo en orden por aquí! ✨';
   }
@@ -522,6 +620,11 @@ export class Social {
   hablarNpc(texto, ms = 3200) {
     const v = this.visita;
     if (!v) return;
+    if (v.npc && !this.npcFigura) {
+      const otra = this.npc ? this.ctx.habitacionesDe(v.datos)[this.npc.hab] : null;
+      this.ctx.ui.avisoSuave(`${VECINOS[v.npc].icono} ${VECINOS[v.npc].nombre}${otra ? ` está en ${otra === 'Baño' || otra === 'Almacén' || otra === 'Estudio' || otra === 'Salón' || otra === 'Comedor' || otra === 'Dormitorio' ? 'el' : 'la'} ${otra.toLowerCase()}` : ''}: ${texto}`);
+      return;
+    }
     const pos = this.npcFigura ? this.npcFigura.position.clone().setY(1.95) : new THREE.Vector3(0, 2, 0);
     const p = this.ctx.pantalla(pos);
     const el = document.createElement('div');
@@ -546,14 +649,22 @@ export class Social {
     const ok = await this.ctx.minijuegos.jugar('regar', { agua: 1 }, '🌱 Planta del vecino feliz · 🪙 8');
     this.ocupadoAccion = false;
     if (!ok) return;
-    const a = this.ayudasHoy(this.visita.codigo);
+    const v = this.visita;
+    const a = this.ayudasHoy(v.codigo);
     if (!a.regadas.includes(clave)) a.regadas.push(clave);
-    if (m.userData.datos) m.userData.datos.agua = Date.now();
+    if (!m.userData.datos) m.userData.datos = {};
+    m.userData.datos.agua = Date.now();
+    if (v.npc && m.userData.npcKey) this.casaNpc(v.npc).agua[m.userData.npcKey] = Date.now();
+    if (!v.npc) {
+      this.ocultosAmigo(v.codigo).agua[`${v.hab}:${m.userData.uid}`] = Date.now();
+      this.avisarAmigo({ ayuda: 'regar', hab: v.hab, uid: m.userData.uid, silencio: a.regadas.length > 1 });
+    }
     this.quitarMarca(mk);
-    this.ctx.ganar(8, 'Plantas del vecino');
-    this.ctx.xp(4);
+    if (this.darPremio(a)) {
+      this.ctx.ganar(8, 'Plantas del vecino');
+      this.ctx.xp(4);
+    }
     if (a.regadas.length === 1) this.hablarNpc(this.visita.npc ? '¡Gracias! Mis plantas os lo agradecen 🌿' : '💧 ¡Regada!');
-    if (a.regadas.length === 1) this.avisarAmigo({ ayuda: 'regar' });
     this.ctx.guardarSiempre();
   }
 
@@ -562,15 +673,289 @@ export class Social {
     const ok = await this.ctx.minijuegos.jugar(d.tipo === 'pis' || d.tipo === 'caca' ? 'barro' : d.tipo, null, '✨ Casa del vecino limpia · 🪙 10');
     this.ocupadoAccion = false;
     if (!ok) return;
-    const a = this.ayudasHoy(this.visita.codigo);
+    const v = this.visita;
+    const a = this.ayudasHoy(v.codigo);
     a.limpias++;
-    if (this.ctx.suciedad.lista.includes(d)) this.ctx.suciedad.quitar(d);
+    if (this.ctx.suciedad.lista.includes(d)) this.ctx.suciedad.limpiar(d, 'visita');
+    this.olvidarSucio(d);
+    if (!v.npc && d.ref) {
+      this.ocultosAmigo(v.codigo).suc.push(d.ref);
+      this.avisarAmigo({ ayuda: 'limpiar', hab: v.hab, sid: d.ref, silencio: a.limpias > 1 });
+    }
     this.quitarMarca(mk);
-    this.ctx.ganar(10, 'Limpieza vecinal');
-    this.ctx.xp(4);
-    if (a.limpias === 1) this.avisarAmigo({ ayuda: 'limpiar' });
+    if (this.darPremio(a)) {
+      this.ctx.ganar(10, 'Limpieza vecinal');
+      this.ctx.xp(4);
+    }
     if (a.limpias === 1 && this.visita.npc) this.hablarNpc('¡Uy, qué vergüenza! Gracias por limpiar 🙈');
     this.ctx.guardarSiempre();
+  }
+
+  quitarNpc() {
+    if (this.npcFigura) {
+      if (this.npcFigura.parent) this.npcFigura.parent.remove(this.npcFigura);
+      this.npcFigura = null;
+    }
+    if (this.npc) {
+      if (this.npc.teleOn && this.npc.teleOn.parent) this.apagarTele();
+      this.npc.fig = null;
+      this.npc.ruta = [];
+      this.npc.est = 'idle';
+      this.npc.t = 1.5 + Math.random() * 2;
+    }
+    this.marcaNpc = null;
+  }
+
+  mostrarNpc() {
+    const v = this.visita;
+    const n = this.npc;
+    if (!v || !n || n.hab !== v.hab || n.fig) return;
+    const { mascotas, sala } = this.ctx;
+    let p;
+    try { p = crearPersonaje(v.npc); } catch (e) { return; }
+    let pos = null;
+    if (n.llegar && sala.posAscensor) {
+      pos = sala.posAscensor(true);
+      n.llegar = false;
+      n.est = 'idle';
+      n.t = 0.2;
+    } else pos = (mascotas.sitioLibre && mascotas.sitioLibre()) || new THREE.Vector3(0, 0, 0.5);
+    p.position.set(pos.x, 0, pos.z);
+    p.rotation.y = Math.atan2(-pos.x, 3 - pos.z);
+    this.ctx.escena.add(p);
+    this.npcFigura = p;
+    n.fig = p;
+    this.marcaNpc = this.marca('💬', new THREE.Vector3(pos.x, 1.75, pos.z), () => this.hablarNpc(this.fraseNpc()), 'm-npc');
+  }
+
+  andarNpc(destino, alLlegar) {
+    const n = this.npc;
+    if (!n || !n.fig) return false;
+    const r = this.ctx.mascotas.rutaHasta(n.fig.position, destino);
+    if (!r) return false;
+    n.ruta = r;
+    n.est = 'andar';
+    n.alLlegar = alLlegar;
+    return true;
+  }
+
+  mirarA(obj) {
+    const f = this.npc && this.npc.fig;
+    if (!f || !obj) return;
+    f.rotation.y = Math.atan2(obj.x - f.position.x, obj.z - f.position.z);
+  }
+
+  apagarTele() {
+    const n = this.npc;
+    if (!n || !n.teleOn) return;
+    const t = n.teleOn;
+    n.teleOn = null;
+    if (t.parent && t.userData.encendido && this.ctx.gestor.alternarEncendido) this.ctx.gestor.alternarEncendido(t);
+  }
+
+  hacerNpc(anim, seg, alAcabar, icono = null) {
+    const n = this.npc;
+    if (!n || !n.fig) return;
+    animarPersonaje(n.fig, anim);
+    n.est = 'hacer';
+    n.t = seg;
+    n.alAcabar = alAcabar;
+    n.icono = icono;
+    n.tIcono = 0.4;
+  }
+
+  particulaNpc(emoji, k = 1) {
+    const f = this.npc && this.npc.fig;
+    if (!f) return;
+    const p = this.ctx.pantalla(new THREE.Vector3(f.position.x, 1.5, f.position.z));
+    this.ctx.ui.particula(emoji, p.x, p.y, k);
+  }
+
+  decidirNpc() {
+    const v = this.visita;
+    const n = this.npc;
+    const { gestor, suciedad, sala } = this.ctx;
+    const habs = this.ctx.habitacionesDe(v.datos);
+    const sucios = suciedad.lista.filter(d => !d.limpia && d.grupo);
+    const sedientas = gestor.muebles.filter(m => this.plantaSedienta(m));
+    const tele = gestor.muebles.find(m => m.userData.def.id === 'tele');
+    const arc = gestor.muebles.find(m => m.userData.def.id === 'arcade');
+    const ops = [
+      [sucios.length ? 0.3 : 0, () => {
+        const d = sucios[Math.floor(Math.random() * sucios.length)];
+        const dest = new THREE.Vector3(THREE.MathUtils.clamp(d.x, -sala.ancho() / 2 + 0.4, sala.ancho() / 2 - 0.4), 0, THREE.MathUtils.clamp(d.z, -sala.fondo() / 2 + 0.4, sala.fondo() / 2 - 0.4));
+        return this.andarNpc(dest, () => {
+          this.mirarA(d.grupo ? d.grupo.position : dest);
+          this.hacerNpc('interact-right', 2.4, () => {
+            if (suciedad.lista.includes(d)) suciedad.limpiar(d, 'visita');
+            this.olvidarSucio(d);
+            const mk = this.marcas.find(x => x.sucio === d);
+            if (mk) this.quitarMarca(mk);
+            this.particulaNpc('✨', 3);
+            this.ctx.guardarSiempre();
+          }, '🧽');
+        });
+      }],
+      [sedientas.length ? 0.28 : 0, () => {
+        const m = sedientas[Math.floor(Math.random() * sedientas.length)];
+        const dest = this.ctx.mascotas.frenteDe(m);
+        return dest && this.andarNpc(dest, () => {
+          this.mirarA(m.position);
+          this.hacerNpc('interact-right', 2, () => {
+            if (m.userData.npcKey) this.casaNpc(v.npc).agua[m.userData.npcKey] = Date.now();
+            const mk = this.marcas.find(x => x.mueble === m);
+            if (mk) this.quitarMarca(mk);
+            this.particulaNpc('💧', 2);
+            this.ctx.guardarSiempre();
+          }, '💧');
+        });
+      }],
+      [tele ? 0.2 : 0, () => {
+        const dest = this.ctx.mascotas.frenteDe(tele);
+        return dest && this.andarNpc(dest, () => {
+          this.mirarA(tele.position);
+          if (!tele.userData.encendido && gestor.alternarEncendido) { gestor.alternarEncendido(tele); n.teleOn = tele; }
+          this.hacerNpc('idle', 10 + Math.random() * 8, () => this.apagarTele(), FRASES_TELE);
+        });
+      }],
+      [arc ? 0.16 : 0, () => {
+        const dest = this.ctx.mascotas.frenteDe(arc);
+        return dest && this.andarNpc(dest, () => {
+          this.mirarA(arc.position);
+          this.hacerNpc('interact-right', 7 + Math.random() * 5, () => this.particulaNpc(Math.random() < 0.5 ? '🏆' : '😤', 2), ['🕹️', '👾', '⭐']);
+        });
+      }],
+      [0.25, () => {
+        const dest = this.ctx.mascotas.sitioLibre();
+        return dest && this.andarNpc(dest, () => { n.est = 'idle'; n.t = 2 + Math.random() * 4; });
+      }],
+      [habs.length > 1 ? 0.14 : 0, () => {
+        const dest = sala.posAscensor ? sala.posAscensor(true) : null;
+        if (!dest) return false;
+        return this.andarNpc(dest, () => {
+          const otras = habs.map((_, i) => i).filter(i => i !== n.hab);
+          const nueva = otras[Math.floor(Math.random() * otras.length)];
+          if (Math.random() < 0.5) this.hablarNpc(FRASES_PASEO[Math.floor(Math.random() * FRASES_PASEO.length)], 2400);
+          setTimeout(() => {
+            if (this.npc !== n || this.visita !== v) return;
+            this.quitarNpc();
+            n.hab = nueva;
+            n.tFuera = 18 + Math.random() * 25;
+          }, 900);
+          n.est = 'esperar';
+        });
+      }]
+    ];
+    const total = ops.reduce((a, o) => a + o[0], 0);
+    for (let intento = 0; intento < 4; intento++) {
+      let r = Math.random() * total;
+      for (const [w, f] of ops) {
+        r -= w;
+        if (r <= 0) {
+          if (w > 0 && f()) return;
+          break;
+        }
+      }
+    }
+    n.est = 'idle';
+    n.t = 2 + Math.random() * 3;
+  }
+
+  actualizarNpc(dt) {
+    const v = this.visita;
+    const n = this.npc;
+    if (!v || !n || !v.npc || !this.ctx.visitando()) return;
+    if (this.ocupadoAccion) return;
+    if (n.hab !== v.hab) {
+      n.tFuera -= dt;
+      if (n.tFuera > 0) return;
+      n.tFuera = 25 + Math.random() * 30;
+      const st = this.casaNpc(v.npc);
+      const L = st.suc[n.hab];
+      if (Math.random() < 0.45) {
+        n.hab = v.hab;
+        n.llegar = true;
+        this.mostrarNpc();
+        this.ctx.sonido.tono && this.ctx.sonido.tono(1175, 0, 0.2, { tipo: 'sine', volumen: 0.04 });
+        setTimeout(() => this.hablarNpc(['¡Ya estoy aquí!', '¿Qué tal por aquí?', 'Uf, qué escaleras… menos mal que hay ascensor.'][Math.floor(Math.random() * 3)], 2400), 700);
+      } else if (L && L.length && Math.random() < 0.6) {
+        L.splice(Math.floor(Math.random() * L.length), 1);
+        const h = v.datos.estado.habs[n.hab];
+        if (h) h.suciedad = (st.suc[n.hab] || []).map(d => ({ ...d, auto: true }));
+      }
+      return;
+    }
+    const f = n.fig;
+    if (!f) return;
+    f.position.y = 0;
+    if (this.marcaNpc) this.marcaNpc.pos.set(f.position.x, 1.75, f.position.z);
+    if (n.est === 'andar') {
+      const obj = n.ruta[0];
+      if (!obj) {
+        n.est = 'idle';
+        n.t = 0.5;
+        animarPersonaje(f, 'idle');
+        const cb = n.alLlegar;
+        n.alLlegar = null;
+        if (cb) cb();
+        return;
+      }
+      animarPersonaje(f, 'walk');
+      const dx = obj.x - f.position.x;
+      const dz = obj.z - f.position.z;
+      const d = Math.hypot(dx, dz);
+      const paso = 1.05 * dt;
+      if (d > 0.001) {
+        let dif = Math.atan2(dx, dz) - f.rotation.y;
+        dif = Math.atan2(Math.sin(dif), Math.cos(dif));
+        f.rotation.y += dif * Math.min(1, dt * 10);
+      }
+      if (d <= paso) {
+        f.position.x = obj.x;
+        f.position.z = obj.z;
+        n.ruta.shift();
+      } else {
+        f.position.x += dx / d * paso;
+        f.position.z += dz / d * paso;
+      }
+      return;
+    }
+    if (n.est === 'esperar') return;
+    n.t -= dt;
+    if (n.est === 'hacer') {
+      n.tIcono -= dt;
+      if (n.icono && n.tIcono <= 0) {
+        n.tIcono = 1.6 + Math.random();
+        const ic = Array.isArray(n.icono) ? n.icono[Math.floor(Math.random() * n.icono.length)] : n.icono;
+        this.particulaNpc(ic, 1);
+        if (Array.isArray(n.icono) && n.icono.includes('🕹️') && this.ctx.sonido.tono) this.ctx.sonido.tono(660 + Math.random() * 600, 0, 0.06, { tipo: 'square', volumen: 0.012, piso: true });
+      }
+      if (n.t <= 0) {
+        animarPersonaje(f, 'idle');
+        const cb = n.alAcabar;
+        n.alAcabar = null;
+        n.est = 'idle';
+        n.t = 2 + Math.random() * 4;
+        if (cb) cb();
+      }
+      return;
+    }
+    if (n.t <= 0) this.decidirNpc();
+  }
+
+  darPremio(a) {
+    a.premios = (a.premios || 0) + 1;
+    return a.premios <= 10;
+  }
+
+  olvidarSucio(d) {
+    const v = this.visita;
+    if (!v || !v.npc) return;
+    const st = this.casaNpc(v.npc);
+    const L = st.suc[v.hab];
+    if (L && d.ref) st.suc[v.hab] = L.filter(x => x.ref !== d.ref);
+    const h = v.datos.estado.habs[v.hab];
+    if (h && d.ref) h.suciedad = (h.suciedad || []).filter(x => x.ref !== d.ref);
   }
 
   recordVisita() {
@@ -652,6 +1037,8 @@ export class Social {
       this.ctx.sonido.premio();
       this.reaccion('🎁');
       if (v.npc) {
+        const st = this.casaNpc(v.npc);
+        st.regalos = [...(st.regalos || []), { id: it.id, color: it.color ?? null }].slice(-3);
         const vec = VECINOS[v.npc];
         this.hablarNpc(vec.gracias[Math.floor(Math.random() * vec.gracias.length)], 3800);
         const vuelta = Math.max(15, Math.round((info.precio || 60) * 0.35));
@@ -688,6 +1075,8 @@ export class Social {
 
   volver(silencio = false) {
     if (!this.visita) return;
+    this.quitarNpc();
+    this.npc = null;
     this.limpiarMarcas();
     this.visita = null;
     this.barra.classList.add('oculto');
@@ -697,6 +1086,12 @@ export class Social {
 
   recibir(m) {
     const d = m.datos || {};
+    if (d.ayuda && d.sid && this.ctx.quitarSuciedadRemota) this.ctx.quitarSuciedadRemota(d.hab || 0, d.sid);
+    if (d.ayuda && d.uid && this.ctx.regarRemoto) this.ctx.regarRemoto(d.hab || 0, d.uid);
+    if (d.ayuda && d.silencio) {
+      this.ctx.guardar();
+      return;
+    }
     if (d.regalo || d.ayuda) {
       const quien = d.de || 'Alguien';
       if (d.regalo && this.ctx.infoItem(d.regalo.id)) {
@@ -932,7 +1327,7 @@ export class Social {
       this.gemaMalla.rotation.y += dt * 2;
       this.gemaMalla.position.y = 0.08 + Math.sin(this.t * 3) * 0.02;
     }
-    if (this.npcFigura) this.npcFigura.position.y = 0;
+    this.actualizarNpc(dt);
     const f = this.fiesta;
     if (!f) return;
     for (const p of f.figuras) {
