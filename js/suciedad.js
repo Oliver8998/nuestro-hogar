@@ -269,6 +269,20 @@ export class Suciedad {
     return d;
   }
 
+  reubicarTelaranas() {
+    const hx = this.mascotas.muebles.lx * 0.5;
+    const hz = this.mascotas.muebles.lz * 0.5;
+    for (const d of this.lista) {
+      if (d.tipo !== 'telarana' || d.hueco === undefined || !d.grupo) continue;
+      const h = HUECOS_TELARANA[d.hueco];
+      if (!h) continue;
+      d.x = Math.sign(h.pos[0]) * (hx - (3 - Math.abs(h.pos[0])));
+      d.z = Math.sign(h.pos[2]) * (hz - (3 - Math.abs(h.pos[2])));
+      d.grupo.position.x = d.x;
+      d.grupo.position.z = d.z;
+    }
+  }
+
   quitar(d) {
     this.lista = this.lista.filter(x => x !== d);
     d.limpia = true;

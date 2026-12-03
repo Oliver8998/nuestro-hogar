@@ -1349,3 +1349,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Casas de amigos: limpiar/regar manda `{ ayuda, hab, sid|uid }` y su casa lo aplica de verdad (`quitarSuciedadRemota`, `regarRemoto`); mientras tanto se oculta en local (`estado.ayudasAmigo`). Premios por ayudas: 10 al día por casa.
 - Vecino con vida (`actualizarNpc`/`decidirNpc`): anda por la casa con rutas por la rejilla (`mascotas.rutaHasta`, `frenteDe`, `sitioLibre`), limpia suciedad, riega plantas sedientas, ve la tele (la enciende), juega a la arcade, pasea y se va a otras plantas por el ascensor; desde otra planta a veces vuelve a donde estáis o limpia por su cuenta. El 💬 le sigue; si no está, el bocadillo dice dónde está.
 - Saludo distinto de noche.
+
+## v198
+- Telarañas: se recolocan en su esquina (`suciedad.reubicarTelaranas`, por `hueco` y el tamaño actual) cada vez que cambia el tamaño de la habitación (`aplicarTam` y `reubicarPersonajes`). Antes se quedaban con la posición del tamaño con el que se crearon (p. ej. la de una visita a una planta más grande) y salían fuera del piso sin poder limpiarse.

@@ -472,6 +472,7 @@ function aplicarTam() {
   sala.fondoAscensor(visitando ? pVis : plantaDe(estado.habActual || 0));
   vetarAscensor();
   gestor.ajustarTam(ancho, fondo, E, patio ? patio.fondo : 0);
+  try { suciedad.reubicarTelaranas(); } catch (e) {}
   camaraIso.ajustar(ancho, fondo, E, patio ? patio.fondo : 0);
   edificio.ponerPlanta(visitando ? pVis : plantaDe(estado.habActual || 0), visitando ? (eVis ? infoPlantas(eVis) : {}) : infoPlantas(), animarPlanta, visitando ? (eVis ? mueblesPlantas(eVis, social.visita.hab || 0) : {}) : enPiso() ? {} : mueblesPlantas());
   animarPlanta = false;
@@ -487,6 +488,7 @@ function reubicarPersonajes() {
   if (visitando) return;
   if (vida && vida.reubicar) vida.reubicar();
   if (mascotas && mascotas.reubicar) mascotas.reubicar();
+  try { suciedad.reubicarTelaranas(); } catch (e) {}
 }
 
 function sacarDelAscensor() {
