@@ -36,7 +36,7 @@ import { Sync } from './sync.js';
 import { Pareja } from './pareja.js';
 import { Casa2 } from './casa2.js';
 import { Mascotas2, TRUCOS } from './mascotas2.js';
-import { Social, VECINOS } from './social.js';
+import { Social, SALONES_ANTIGUOS } from './social.js';
 import { Sorpresas } from './sorpresas.js';
 import { mostradorActual, periodoMostrador, msHastaCambio, textoCambio } from './mostrador.js';
 import { Lofi } from './lofi.js';
@@ -309,6 +309,7 @@ function todasHabitaciones() {
 
 
 function habsCasa(e = estado) {
+  if (Array.isArray(e.npcHabs)) return e.npcHabs.slice();
   const n = (e.casa && e.casa.nivel) || 0;
   const lista = CASAS[n].habitaciones.filter(h => h !== 'Terraza');
   for (const nombre of [...(e.ampliaciones || []), ...(e.obras || []).map(id => OBRAS.find(o => o.id === id)).filter(o => o && !o.filas).map(o => o.nombre)]) {
@@ -552,7 +553,7 @@ function instantanea() {
 
 let casaAntesVisita = null;
 
-const LISTAS_VECINOS = Object.values(VECINOS).flatMap(v => v.habs).map(l => l.map(x => x.id)).filter(l => l.length >= 6);
+const LISTAS_VECINOS = SALONES_ANTIGUOS;
 function repararFugaVisita() {
   if (visitando || !estado.bienvenida) return false;
   const quitarDe = muebles => {
@@ -4669,6 +4670,91 @@ function colocarAutoVisita(lista, semilla) {
   }
 }
 
+function colocarDisenoVisita(lista) {
+  const lx = gestor.lx, lz = gestor.lz;
+  const puestos = {};
+  const FRENTE = ['s', 'e', 'n', 'o'];
+  const MIRA = { n: 0, o: 1, s: 2, e: 3 };
+  const cabe = (def, x, z, rot, encima) => {
+    const a = def.suelo ? { valido: !gestor.vetado(x, z, ...gestor.medidas(def, rot)) && x >= -lx && z >= -lz && x + gestor.medidas(def, rot)[0] <= lx && z + gestor.medidas(def, rot)[1] <= lz, base: 0 } : gestor.apoyo({ userData: { def, alto: def.alto || 0 } }, x, z, rot);
+    return a.valido && (encima ? a.base > 0.01 : a.base < 0.01);
+  };
+  for (const d of lista) {
+    const def = gestor.def(d.id);
+    if (!def) continue;
+    let rot = 0, x = 0, z = 0, mover = [];
+    const ref = d.sobre || d.junto || d.frente ? puestos[d.sobre || d.junto || d.frente] : null;
+    if ((d.sobre || d.junto || d.frente) && !ref) continue;
+    const t = d.t ?? 0.5;
+    if (d.en === 'F' || d.en === 'A') {
+      rot = d.en === 'F' ? 0 : 2;
+      if (d.r !== undefined) rot = d.r;
+      const [w, f] = gestor.medidas(def, rot);
+      x = Math.round(-lx + t * (2 * lx - w));
+      z = d.en === 'F' ? -lz : lz - f;
+      mover = [[1, 0], [-1, 0], [2, 0], [-2, 0], [3, 0], [-3, 0], [4, 0], [-4, 0], [5, 0], [-5, 0]];
+    } else if (d.en === 'I' || d.en === 'D') {
+      rot = d.en === 'I' ? 1 : 3;
+      if (d.r !== undefined) rot = d.r;
+      const [w, f] = gestor.medidas(def, rot);
+      z = Math.round(-lz + t * (2 * lz - f));
+      x = d.en === 'I' ? -lx : lx - w;
+      mover = [[0, 1], [0, -1], [0, 2], [0, -2], [0, 3], [0, -3], [0, 4], [0, -4], [0, 5], [0, -5]];
+    } else if (d.en === 'C') {
+      rot = d.r || 0;
+      const [w, f] = gestor.medidas(def, rot);
+      x = Math.round((d.u || 0) * lx - w / 2);
+      z = Math.round((d.v || 0) * lz - f / 2);
+      mover = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1], [2, 0], [-2, 0], [0, 2], [0, -2]];
+    } else if (d.sobre) {
+      rot = d.r ?? ref.rot;
+      const [w, f] = gestor.medidas(def, rot);
+      x = Math.round(ref.x + ref.w / 2 - w / 2) + (d.dx || 0);
+      z = Math.round(ref.z + ref.f / 2 - f / 2) + (d.dz || 0);
+      mover = [];
+      for (let i = 0; i < ref.w; i++) for (let j = 0; j < ref.f; j++) mover.push([ref.x + i - x, ref.z + j - z]);
+    } else {
+      const lado = d.frente ? FRENTE[ref.rot] : d.lado;
+      rot = d.r ?? MIRA[lado];
+      const [w, f] = gestor.medidas(def, rot);
+      const gap = d.dist || 0;
+      if (lado === 'n' || lado === 's') {
+        x = d.al ? (ref.rot === 3 ? ref.x + ref.w - w : ref.x) : Math.round(ref.x + ref.w / 2 - w / 2);
+        z = lado === 'n' ? ref.z - f - gap : ref.z + ref.f + gap;
+        if (d.al && (ref.rot === 0 || ref.rot === 2)) x = Math.round(ref.x + ref.w / 2 - w / 2);
+      } else {
+        z = d.al ? (ref.rot === 2 ? ref.z + ref.f - f : ref.z) : Math.round(ref.z + ref.f / 2 - f / 2);
+        x = lado === 'o' ? ref.x - w - gap : ref.x + ref.w + gap;
+        if (d.al && (ref.rot === 1 || ref.rot === 3)) z = Math.round(ref.z + ref.f / 2 - f / 2);
+      }
+      x += d.dx || 0;
+      z += d.dz || 0;
+      mover = lado === 'n' || lado === 's' ? [[1, 0], [-1, 0], [0, lado === 'n' ? -1 : 1], [2, 0], [-2, 0]] : [[0, 1], [0, -1], [lado === 'o' ? -1 : 1, 0], [0, 2], [0, -2]];
+    }
+    let pos = null;
+    for (const [mx, mz] of [[0, 0], ...mover]) {
+      if (cabe(def, x + mx, z + mz, rot, !!d.sobre)) { pos = [x + mx, z + mz]; break; }
+    }
+    if (!pos && !d.sobre) {
+      for (const [pa, r] of [['F', 0], ['I', 1], ['D', 3], ['A', 2]]) {
+        const [w, f] = gestor.medidas(def, r);
+        const n = pa === 'F' || pa === 'A' ? 2 * lx - w : 2 * lz - f;
+        for (let k = 0; k <= n && !pos; k++) {
+          const px = pa === 'F' || pa === 'A' ? -lx + k : pa === 'I' ? -lx : lx - w;
+          const pz = pa === 'I' || pa === 'D' ? -lz + k : pa === 'F' ? -lz : lz - f;
+          if (cabe(def, px, pz, r, false)) { pos = [px, pz]; rot = r; }
+        }
+        if (pos) break;
+      }
+    }
+    if (!pos) continue;
+    const m = gestor.anadir(d.id, pos[0], pos[1], rot, { color: d.color, datos: d.datos ? { ...d.datos } : undefined });
+    if (!m) continue;
+    const [w, f] = gestor.medidas(def, rot);
+    if (d.k) puestos[d.k] = { x: pos[0], z: pos[1], w, f, rot };
+  }
+}
+
 function verHabitacionVisita(i) {
   const datos = social.visita.datos;
   const e = datos.estado;
@@ -4686,7 +4772,8 @@ function verHabitacionVisita(i) {
     if (d.auto) autos.push(d);
     else gestor.anadir(d.id, d.x0, d.z0, d.rot, d);
   }
-  if (autos.length) colocarAutoVisita(autos, `${(social.visita && social.visita.codigo) || 'v'}-${i}`);
+  if (autos.some(d => d.diseno)) colocarDisenoVisita(autos);
+  else if (autos.length) colocarAutoVisita(autos, `${(social.visita && social.visita.codigo) || 'v'}-${i}`);
   for (const d of h.suciedad || []) {
     if (d.auto) {
       const L = Math.max(0.5, tamHab(i, e)[0] / 2 - 0.6);

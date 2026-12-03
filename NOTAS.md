@@ -1328,3 +1328,10 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Bug de visitas: mientras visitabais, `sync.enviar` podía subir la instantánea con los muebles del vecino como si fueran vuestra habitación (y luego volvía al bajar la partida). Ahora `todasHabitaciones()` no toca nada estando de visita e `instantanea()` usa la copia de vuestra casa hecha al entrar (`casaAntesVisita`).
 - Reparación automática (`repararFugaVisita`, al arrancar y cada 20 s): si en una habitación vuestra está completo el salón de un vecino (listas de VECINOS con 6+ muebles), se quitan esos muebles (se queda con los vuestros si había repetidos), se guarda y se sube. Aviso «🧹 Hemos quitado X muebles de los vecinos…».
 - Pisos de vecinos: los muebles `auto` ya no se amontonan en el centro (`colocarAutoVisita`): grandes y decoración pegados a las paredes (mejor las del fondo), separados entre sí, y alfombra/mesa de centro en medio; colocación fija por vecino y habitación.
+
+## v195
+- Pisos de vecinos diseñados a mano (social.js): cada vecino tiene sus plantas (`habs: [{ nombre, tam, decor, variantes }]`) y el juego las enseña con `npcHabs` (habsCasa), `tamSalon`/`tamPlantasDim` y la decoración de suelo, papel, cortinas, LED y bombilla por planta (`decor.salas`).
+  - Pilar (rica): Salón, Cocina, Comedor, Dormitorio, Baño y Almacén. Mamá: Salón, Cocina, Dormitorio y Baño. Dani: Salón, Cocina y Dormitorio. Mateo: Salón y Dormitorio. Sol (pobre): un estudio con todo dentro.
+  - Variantes de distribución que cambian cada 3 días (`turno`, `social.turnoExtra` para probar).
+  - Mini-lenguaje de colocación: `F/I/D/A(id, t)` pegado a la pared del fondo/izquierda/derecha/frente mirando hacia dentro, `C(id, u, v)` en medio, `S(id, k)` encima de otro, `J(id, k, lado)` al lado (n/s/o/e, `al` para alinear con el cabecero), `Fr(id, k, dist)` delante de otro mirándolo (sofá frente a la tele, silla en el escritorio). Lo coloca `colocarDisenoVisita` (main.js), que si no cabe lo corre por la pared y, si no, lo busca en otra pared.
+- `SALONES_ANTIGUOS` mantiene las listas viejas para la reparación de la fuga de muebles.

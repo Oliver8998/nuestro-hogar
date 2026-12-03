@@ -27,60 +27,144 @@ function hashTexto(t) {
   return h >>> 0;
 }
 
-const M = (id, extra = {}) => ({ id, auto: true, ...extra });
+const F = (id, t, x = {}) => ({ id, en: 'F', t, ...x });
+const I = (id, t, x = {}) => ({ id, en: 'I', t, ...x });
+const D = (id, t, x = {}) => ({ id, en: 'D', t, ...x });
+const A = (id, t, x = {}) => ({ id, en: 'A', t, ...x });
+const C = (id, u, v, x = {}) => ({ id, en: 'C', u, v, ...x });
+const S = (id, sobre, x = {}) => ({ id, sobre, ...x });
+const J = (id, junto, lado, x = {}) => ({ id, junto, lado, ...x });
+const Fr = (id, frente, dist = 0, x = {}) => ({ id, frente, dist, ...x });
+
+export const SALONES_ANTIGUOS = [
+  ['sofa', 'mesa-centro', 'tele', 'alfombra', 'planta', 'monstera', 'rosas', 'reloj-pie', 'lampara', 'arcade'],
+  ['arcade', 'escritorio', 'ordenador', 'silla', 'libreria', 'cactus', 'lampara-arco', 'radio'],
+  ['sofa-dos', 'monstera', 'planta', 'cactus', 'tulipanes', 'maceta-grande', 'tocadiscos', 'alfombra', 'arcade', 'lampara'],
+  ['arcade', 'sofa', 'tele', 'consola', 'mesa-centro', 'nevera', 'planta', 'radio'],
+  ['mostrador-tienda', 'libreria', 'frutero', 'butaca', 'planta', 'rosas', 'pecera', 'arcade', 'lampara']
+];
+
+const BANO = (x = {}) => [
+  I('banera', 0, { k: 'banera' }), F('lavabo', 0.55, { k: 'lav' }), F('inodoro', 0.97), D('toallero', 0.35),
+  Fr('alfombra-bano', 'banera', 0), D('planta', 0.95), ...(x.extra || [])
+];
+
 export const VECINOS = {
   mama: {
-    nombre: 'Mamá', icono: '👵', piso: 'Casa de Mamá', planta: '5º', record: 640, likes: 31,
+    nombre: 'Mamá', icono: '👵', piso: 'Casa de Mamá', planta: '5º', record: 640, likes: 31, nivel: 3,
     saludo: '¡Ay, qué alegría que vengáis! Pasad, pasad, que tengo las plantas sedientas.',
     gracias: ['¡Qué detalle, cariño! Os lo guardo con mucho amor.', 'Uy, no hacía falta… ¡pero me encanta!'],
-    tam: [6, 6],
     habs: [
-      [M('sofa'), M('mesa-centro'), M('tele'), M('alfombra'), M('planta'), M('monstera'), M('rosas'), M('reloj-pie'), M('lampara'), M('arcade')],
-      [M('cama'), M('tulipanes'), M('perchero'), M('bonsai')]
+      { nombre: 'Salón', tam: [6, 6], decor: { suelo: 'roble', papel: 'flores', cortina: 'lino', bombilla: 'calida' }, variantes: [
+        [F('tele', 0.5, { k: 'tv' }), Fr('alfombra', 'tv', 1), Fr('mesa-centro', 'tv', 2, { k: 'mc' }), Fr('sofa', 'tv', 4, { color: 1 }), S('rosas', 'mc'),
+          F('reloj-pie', 0.06), F('planta', 0.94), I('butaca', 0.35, { k: 'but', color: 2 }), J('mesita', 'but', 's', { r: 1, k: 'mes' }), S('lampara-mesa', 'mes'),
+          I('monstera', 0.92), D('arcade', 0.1), D('lampara', 0.55), D('libreria', 0.85)],
+        [I('tele', 0.45, { k: 'tv' }), Fr('alfombra', 'tv', 1, { r: 1 }), Fr('mesa-centro', 'tv', 2, { k: 'mc' }), Fr('sofa', 'tv', 4), S('jarron', 'mc'),
+          F('piano', 0.82, { k: 'piano' }), F('reloj-pie', 0.5), F('monstera', 0.05), D('arcade', 0.92), I('lampara', 0.95), F('planta', 0.3), D('butaca', 0.1, { color: 1 })]
+      ] },
+      { nombre: 'Cocina', tam: [5, 4], decor: { suelo: 'hidraulico', papel: 'vichy', cortina: 'mostaza' }, variantes: [
+        [F('nevera', 0, { k: 'nev' }), F('encimera', 0.42, { k: 'enc' }), F('cocina', 0.64), F('encimera', 0.86, { k: 'enc2' }), S('cafetera', 'enc'), S('especiero', 'enc2'),
+          C('mesa', 0, 0.45, { k: 'mesa' }), J('silla', 'mesa', 'o'), J('silla', 'mesa', 'e'), J('silla', 'mesa', 's'), S('frutero', 'mesa'), I('lavadora', 0.55), D('planta', 0.95)],
+        [I('nevera', 0, { k: 'nev' }), I('encimera', 0.45, { k: 'enc' }), I('cocina', 0.7), S('microondas', 'enc'), F('encimera', 0.55, { k: 'enc2' }), S('cafetera', 'enc2'),
+          C('isla', 0.25, 0.3, { k: 'isla' }), J('taburete', 'isla', 's', { dx: -1 }), J('taburete', 'isla', 's', { dx: 1 }), S('frutero', 'isla'), D('lavadora', 0.1), D('planta', 0.95)]
+      ] },
+      { nombre: 'Dormitorio', tam: [5, 5], decor: { suelo: 'roble', papel: 'rayas', cortina: 'rosa' }, variantes: [
+        [F('cama-doble', 0.5, { k: 'cama', color: 1 }), J('mesita', 'cama', 'o', { r: 0, al: true, k: 'm1' }), J('mesita', 'cama', 'e', { r: 0, al: true, k: 'm2' }), S('lampara-mesa', 'm1'), S('jarron', 'm2'),
+          I('comoda', 0.65, { k: 'com' }), S('velas', 'com'), D('espejo', 0.35), D('perchero', 0.9), Fr('alfombra', 'cama', 0), F('bonsai', 0.02)],
+        [I('cama-doble', 0.4, { k: 'cama' }), J('mesita', 'cama', 'n', { r: 1, al: true, k: 'm1' }), S('lampara-mesa', 'm1'), F('comoda', 0.75, { k: 'com' }), S('jarron', 'com'),
+          F('perchero', 0.97), D('espejo', 0.6), D('butaca', 0.15), F('tulipanes', 0.35)]
+      ] },
+      { nombre: 'Baño', tam: [4, 4], decor: { suelo: 'terrazo', papel: 'rayas', cortina: 'azul' }, variantes: [BANO(), [F('banera', 0.0, { k: 'banera' }), I('lavabo', 0.9), D('inodoro', 0.15), D('toallero', 0.6), Fr('alfombra-bano', 'banera', 0), F('planta', 0.97)]] }
     ],
     suciedad: [['polvo', 0.4, 0.5], ['telarana', 0, 0]]
   },
   mateo: {
-    nombre: 'Mateo', icono: '🤓', piso: 'Piso de Mateo', planta: '2ºB', record: 1420, likes: 12,
+    nombre: 'Mateo', icono: '🤓', piso: 'Piso de Mateo', planta: '2ºB', record: 1420, likes: 12, nivel: 1,
     saludo: 'Hola, vecinos… perdonad el desorden. ¿Os atrevéis con mi récord en la recreativa?',
     gracias: ['Vaya… gracias. Nadie me regala nunca nada.', '¡Esto es justo lo que necesitaba! Bueno, creo.'],
-    tam: [6, 5],
     habs: [
-      [M('arcade'), M('escritorio'), M('ordenador'), M('silla'), M('libreria'), M('cactus'), M('lampara-arco'), M('radio')],
-      [M('cama'), M('libros'), M('planta')]
+      { nombre: 'Salón', tam: [5, 5], decor: { suelo: 'ceniza', led: 'azul', bombilla: 'fria' }, variantes: [
+        [F('escritorio', 0.3, { k: 'esc' }), S('ordenador', 'esc'), Fr('silla', 'esc', 0), J('impresora', 'esc', 'e', { r: 0 }), F('libreria', 0.78, { k: 'lib' }), F('cactus', 1),
+          I('arcade', 0.15), I('sofa-dos', 0.7, { k: 'sofa', color: 2 }), Fr('mesa-centro', 'sofa', 1, { k: 'mc' }), S('radio', 'mc'), D('lampara-arco', 0.3), D('caja', 0.85, { k: 'caja' }), S('caja', 'caja'), C('libros', 0.5, 0.6)],
+        [I('escritorio', 0.25, { k: 'esc' }), S('ordenador', 'esc'), Fr('silla', 'esc', 0), F('arcade', 0.5), F('libreria', 0.9), D('sofa-dos', 0.55, { k: 'sofa' }), Fr('mesa-centro', 'sofa', 1, { k: 'mc' }), S('consola', 'mc'),
+          I('caja', 0.8, { k: 'caja' }), S('caja', 'caja'), I('caja', 0.95), C('libros', -0.1, 0.7), F('cactus', 0.05), D('lampara', 0.05)]
+      ] },
+      { nombre: 'Dormitorio', tam: [4, 4], decor: { suelo: 'ceniza', papel: 'estrellas' }, variantes: [
+        [F('cama', 0.25, { k: 'cama', color: 2 }), J('mesita', 'cama', 'e', { r: 0, al: true, k: 'm' }), S('libros', 'm'), D('perchero', 0.9), I('caja', 0.92), A('planta', 0.95), C('pelota', 0.3, 0.6)],
+        [I('cama', 0.1, { k: 'cama' }), J('mesita', 'cama', 's', { r: 1, al: true, k: 'm' }), S('lampara-lava', 'm'), F('perchero', 0.95), D('caja', 0.4), D('libros', 0.6)]
+      ] }
     ],
     suciedad: [['polvo', -0.5, 0.4], ['barro', 0.3, -0.2], ['bichos', 0.5, 0.6]]
   },
   sol: {
-    nombre: 'Sol', icono: '🌻', piso: 'Estudio de Sol', planta: '4ºA', record: 980, likes: 57,
+    nombre: 'Sol', icono: '🌻', piso: 'Estudio de Sol', planta: '4ºA', record: 980, likes: 57, nivel: 1,
     saludo: '¡Bienvenidos a mi jungla! Si veis una planta mustia, salvadla, porfa 🌿',
     gracias: ['¡AAAH, me encanta! Ahora mismo lo pongo.', '¡Sois los mejores vecinos del mundo!'],
-    tam: [6, 6],
     habs: [
-      [M('sofa-dos'), M('monstera'), M('planta'), M('cactus'), M('tulipanes'), M('maceta-grande'), M('tocadiscos'), M('alfombra'), M('arcade'), M('lampara')],
-      [M('cama'), M('rosas'), M('bonsai')]
+      { nombre: 'Estudio', tam: [6, 6], decor: { suelo: 'blanca', papel: 'hojas', cortina: 'estor', led: 'calida' }, variantes: [
+        [I('cama', 0.75, { k: 'cama', color: 3 }), J('mesita', 'cama', 'n', { r: 1, al: true, k: 'm' }), S('lampara-mesa', 'm'), F('encimera', 0.12, { k: 'enc' }), F('cocina', 0.32), S('cafetera', 'enc'),
+          F('sofa-dos', 0.78, { k: 'sofa' }), Fr('alfombra', 'sofa', 0), Fr('mesa-centro', 'sofa', 1, { k: 'mc' }), S('tocadiscos', 'mc'),
+          D('maceta-grande', 0.02), D('monstera', 0.22), D('arcade', 0.48), D('huerto', 0.78), A('planta', 0.55), A('cactus', 0.8), F('monstera', 0.55), C('caballete', 0.15, 0.55), F('bonsai', 1), I('tulipanes', 0.3)],
+        [F('cama', 0.85, { k: 'cama', color: 3 }), J('mesita', 'cama', 'o', { r: 0, al: true, k: 'm' }), S('planta', 'm'), I('encimera', 0.2, { k: 'enc' }), I('cocina', 0.4), S('cafetera', 'enc'),
+          D('sofa-dos', 0.45, { k: 'sofa' }), Fr('alfombra', 'sofa', 0, { r: 1 }), Fr('mesa-centro', 'sofa', 1, { k: 'mc' }), S('tocadiscos', 'mc'), F('arcade', 0.1),
+          F('maceta-grande', 0.45), F('monstera', 0.6), D('monstera', 0.05), D('huerto', 0.9), I('planta', 0.8), I('cactus', 0.95), C('caballete', -0.2, 0.45), A('bonsai', 0.3), A('tulipanes', 0.5)]
+      ] }
     ],
     suciedad: [['barro', -0.3, 0.3]]
   },
   amigos: {
-    nombre: 'Dani', icono: '🎮', piso: 'Piso de Dani', planta: '3ºC', record: 2150, likes: 22,
+    nombre: 'Dani', icono: '🎮', piso: 'Piso de Dani', planta: '3ºC', record: 2150, likes: 22, nivel: 2,
     saludo: '¡Ey! Mi casa es vuestra casa. Si me ganáis en la arcade os invito a algo.',
     gracias: ['¡Toma ya! Gracias, de verdad.', '¡Me flipa! Os debo una.'],
-    tam: [6, 6],
     habs: [
-      [M('arcade'), M('sofa'), M('tele'), M('consola'), M('mesa-centro'), M('nevera'), M('planta'), M('radio')],
-      [M('cama'), M('cactus')]
+      { nombre: 'Salón', tam: [6, 6], decor: { suelo: 'nogal', papel: 'estrellas', led: 'morado', bombilla: 'rosa' }, variantes: [
+        [F('tele', 0.5, { k: 'tv' }), J('consola', 'tv', 'e', { r: 0 }), Fr('alfombra', 'tv', 1), Fr('puff', 'tv', 2, { dx: -1, color: 2 }), Fr('puff', 'tv', 2, { dx: 1, color: 3 }), Fr('sofa', 'tv', 4, { color: 2 }),
+          D('arcade', 0.12), I('estanteria', 0.3, { k: 'est' }), S('libros', 'est'), I('lampara-lava', 0.6), F('planta', 0.96), D('radio', 0.6), D('neon-corazon', 0.85), F('bici', 0.08, { r: 0 })],
+        [I('tele', 0.5, { k: 'tv' }), J('consola', 'tv', 's', { r: 1 }), Fr('alfombra', 'tv', 1, { r: 1 }), Fr('sofa', 'tv', 4), F('arcade', 0.15), F('arcade', 0.45), F('estanteria', 0.8, { k: 'est' }), S('radio', 'est'),
+          D('puff-corazon', 0.1), I('lampara-lava', 0.95), F('planta', 1), D('neon-corazon', 0.95)]
+      ] },
+      { nombre: 'Cocina', tam: [4, 4], decor: { suelo: 'terrazo', papel: 'ladrillo' }, variantes: [
+        [F('nevera', 0, { k: 'nev' }), F('encimera', 0.6, { k: 'enc' }), F('cocina', 0.95), S('microondas', 'enc'), C('mesa', 0.1, 0.45, { k: 'mesa' }), J('silla', 'mesa', 's'), J('silla', 'mesa', 'e'), S('frutero', 'mesa'), I('caja', 0.9)]
+      ] },
+      { nombre: 'Dormitorio', tam: [5, 4], decor: { suelo: 'ceniza', papel: 'estrellas', led: 'azul' }, variantes: [
+        [F('cama', 0.2, { k: 'cama', color: 2 }), J('mesita', 'cama', 'o', { r: 0, al: true, k: 'm' }), S('lampara-lava', 'm'), I('escritorio', 0.85, { k: 'esc' }), S('ordenador', 'esc'), Fr('silla', 'esc', 0),
+          D('bici', 0.5), F('cactus', 0.95), F('perchero', 0.7)],
+        [I('cama', 0.2, { k: 'cama' }), F('escritorio', 0.75, { k: 'esc' }), S('ordenador', 'esc'), Fr('silla', 'esc', 0), D('perchero', 0.1), D('bici', 0.8), I('cactus', 0.95)]
+      ] }
     ],
     suciedad: [['polvo', 0.2, 0.6], ['caca', -0.6, -0.4], ['barro', 0.6, -0.5], ['telarana', 0, 0]]
   },
   lola: {
-    nombre: 'Pilar', icono: '🛍️', piso: 'Casa de Pilar', planta: 'Bajo B', record: 760, likes: 44,
+    nombre: 'Pilar', icono: '🛍️', piso: 'Casa de Pilar', planta: 'Bajo B', record: 760, likes: 44, nivel: 4,
     saludo: '¡Hola, clientes favoritos! Aquí guardo lo que no cabe en la tienda… y alguna sorpresa.',
     gracias: ['¡Qué apañados! Esto lo pongo en el escaparate.', '¡Gracias, tesoros! Lo voy a cuidar un montón.'],
-    tam: [6, 6],
     habs: [
-      [M('mostrador-tienda'), M('libreria'), M('frutero'), M('butaca'), M('planta'), M('rosas'), M('pecera'), M('arcade'), M('lampara')],
-      [M('cama'), M('tulipanes'), M('reloj-pie')]
+      { nombre: 'Salón', tam: [7, 6], decor: { suelo: 'marmol', papel: 'rayas', cortina: 'granate', bombilla: 'calida' }, variantes: [
+        [F('chimenea', 0.5, { k: 'chim' }), Fr('alfombra', 'chim', 1), Fr('mesa-centro', 'chim', 2, { k: 'mc' }), Fr('sofa', 'chim', 4, { color: 3 }), S('rosas', 'mc'),
+          I('butaca', 0.4, { k: 'b1', color: 1 }), D('butaca', 0.4, { color: 1 }), J('mesita', 'b1', 'n', { r: 1, k: 'mes' }), S('lampara-mesa', 'mes'),
+          F('reloj-pie', 0.06), F('monstera', 0.94), I('piano', 0.9), D('arcade', 0.9), D('acuario', 0.1, { k: 'acu' })],
+        [I('chimenea', 0.45, { k: 'chim' }), Fr('alfombra', 'chim', 1, { r: 1 }), Fr('mesa-centro', 'chim', 2, { k: 'mc' }), Fr('sofa', 'chim', 4), S('jarron', 'mc'),
+          F('piano', 0.2), F('reloj-pie', 0.5), F('libreria', 0.7), F('monstera', 0.95), A('arcade', 0.9), I('lampara-arco', 0.95), D('sillon-huevo', 0.05)]
+      ] },
+      { nombre: 'Cocina', tam: [6, 5], decor: { suelo: 'ajedrez', papel: 'vichy', cortina: 'lino' }, variantes: [
+        [F('nevera', 0, { k: 'nev' }), F('encimera', 0.38, { k: 'enc' }), F('cocina', 0.58), F('encimera', 0.78, { k: 'enc2' }), F('encimera', 0.98, { k: 'enc3' }), S('cafetera', 'enc'), S('microondas', 'enc2'), S('especiero', 'enc3'),
+          C('isla', 0, 0.25, { k: 'isla' }), J('taburete', 'isla', 's', { dx: -1 }), J('taburete', 'isla', 's'), J('taburete', 'isla', 's', { dx: 1 }), S('frutero', 'isla'), I('lavadora', 0.6), D('planta', 0.9), D('huerto', 0.4)]
+      ] },
+      { nombre: 'Comedor', tam: [5, 5], decor: { suelo: 'nogal', papel: 'flores', cortina: 'granate' }, variantes: [
+        [C('mesa', 0, 0.1, { k: 'mesa' }), J('silla', 'mesa', 'n'), J('silla', 'mesa', 's'), J('silla', 'mesa', 'o'), J('silla', 'mesa', 'e'), S('jarron', 'mesa'),
+          F('recibidor', 0.5, { k: 'rec' }), S('velas', 'rec'), F('planta', 0.05), F('planta', 0.95), I('tocadiscos', 0.5), D('lampara', 0.15), D('pecera', 0.7)]
+      ] },
+      { nombre: 'Dormitorio', tam: [6, 6], decor: { suelo: 'blanca', papel: 'lunares', cortina: 'rosa', led: 'rosa' }, variantes: [
+        [F('cama-doble', 0.5, { k: 'cama', color: 2 }), J('mesita', 'cama', 'o', { r: 0, al: true, k: 'm1' }), J('mesita', 'cama', 'e', { r: 0, al: true, k: 'm2' }), S('lampara-mesa', 'm1'), S('lampara-mesa', 'm2'),
+          Fr('alfombra', 'cama', 0), I('comoda', 0.6, { k: 'com' }), S('jarron', 'com'), D('espejo', 0.3), D('perchero', 0.6), D('sillon-huevo', 0.9), I('reloj-pie', 0.95)],
+        [I('cama-doble', 0.35, { k: 'cama' }), J('mesita', 'cama', 'n', { r: 1, al: true, k: 'm1' }), S('lampara-mesa', 'm1'), F('comoda', 0.7, { k: 'com' }), S('velas', 'com'), F('espejo', 0.95),
+          D('sillon-huevo', 0.1), D('perchero', 0.5), A('monstera', 0.95)]
+      ] },
+      { nombre: 'Baño', tam: [4, 4], decor: { suelo: 'marmol', papel: 'rayas', cortina: 'lino' }, variantes: [BANO({ extra: [A('jarron', 0.9)] })] },
+      { nombre: 'Almacén', tam: [5, 4], decor: { suelo: 'ceniza', papel: 'ladrillo' }, variantes: [
+        [F('estanteria', 0.15), F('estanteria', 0.5), F('estanteria', 0.85), I('mostrador-tienda', 0.5, { k: 'most' }), S('cafetera', 'most'),
+          C('caja', 0.3, 0.3, { k: 'c1' }), S('caja', 'c1', { k: 'c2' }), S('caja', 'c2'), C('caja', 0.5, 0.3), C('caja', 0.3, 0.6), D('banco-trabajo', 0.6, { k: 'banco' }), S('regalos', 'banco'), D('frutero', 0.05)]
+      ] }
     ],
     suciedad: [['polvo', -0.4, -0.5]]
   }
@@ -132,7 +216,7 @@ export class Social {
     const vecinos = Object.entries(VECINOS).map(([id, v]) => {
       const a = this.ayudasHoy(`npc-${id}`);
       const hechas = (a.regadas || []).length + (a.limpias || 0) + (a.arcade ? 1 : 0);
-      return `<button class="vecino-fila" data-vecino="${id}"><span class="vec-ico">${v.icono}</span><div><b>${v.piso}</b><small>${v.planta} · ❤️ ${v.likes + ((this.estado.likesNpc || {})[id] || 0)}${hechas ? ` · 🤝 ${hechas} ayudas hoy` : ''}</small></div><em>Visitar ›</em></button>`;
+      return `<button class="vecino-fila" data-vecino="${id}"><span class="vec-ico">${v.icono}</span><div><b>${v.piso}</b><small>${v.planta} · ${v.habs.length > 1 ? `🏠 ${v.habs.length} plantas` : '🏠 1 planta'} · ❤️ ${v.likes + ((this.estado.likesNpc || {})[id] || 0)}${hechas ? ` · 🤝 ${hechas} ayudas hoy` : ''}</small></div><em>Visitar ›</em></button>`;
     }).join('');
     const cuerpo = ui.abrirGen('🏘️ Social', `
       <p class="gen-intro">Visitad a vuestros vecinos y amigos: dadles un me gusta, dejadles regalos, regadles las plantas, limpiad un poco o batid su récord en la arcade. Algunos días hay una 💎 escondida que solo encuentra quien visita…</p>
@@ -277,11 +361,20 @@ export class Social {
   estadoVecino(id) {
     const v = VECINOS[id];
     const dia = Math.floor(Date.now() / 86400000);
-    const habs = v.habs.map((lista, i) => {
+    const turno = Math.floor(dia / 3) + (this.turnoExtra || 0);
+    const nivel = v.nivel || 1;
+    const habs = v.habs.map((h, i) => {
       const sucio = i === 0 ? v.suciedad.filter((_, k) => (hashTexto(`${id}-${dia}-${k}`) % 100) < 75).map(([tipo, u, w]) => ({ tipo, u, v: w, auto: true })) : [];
-      return { muebles: lista.map(x => ({ ...x })), suciedad: sucio, paredes: [null, null, null, null] };
+      const lista = h.variantes[(hashTexto(`${id}-${h.nombre}`) + turno) % h.variantes.length];
+      return { muebles: lista.map(x => ({ ...x, auto: true, diseno: true })), suciedad: sucio, paredes: [null, null, null, null] };
     });
-    return { npc: id, casa: { nivel: 1 }, tamSalon: v.tam, tamPlantasDim: { Dormitorio: [4, 4] }, habs, likes: v.likes + ((this.estado.likesNpc || {})[id] || 0), pareja: { casa: v.piso, nombres: [v.nombre] } };
+    const salas = {};
+    v.habs.forEach((h, i) => { salas[`${nivel}-${i}`] = h.decor || {}; });
+    return {
+      npc: id, npcHabs: v.habs.map(h => h.nombre), casa: { nivel }, tamSalon: v.habs[0].tam,
+      tamPlantasDim: Object.fromEntries(v.habs.slice(1).map(h => [h.nombre, h.tam])), habs, decor: { salas },
+      likes: v.likes + ((this.estado.likesNpc || {})[id] || 0), pareja: { casa: v.piso, nombres: [v.nombre] }
+    };
   }
 
   visitarVecino(id) {
