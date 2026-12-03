@@ -102,12 +102,13 @@ export class Mas {
     const tiles = [
       ...extras,
       { id: 'fotos', icono: '📸', texto: 'Fotos', sub: 'Foto de la casa, cuadros y el diario' },
+      { id: 'historial', icono: '📜', texto: 'Historial', sub: 'Todas las compras y mejoras' },
       { id: 'ajustes', icono: '⚙️', texto: 'Ajustes', sub: 'Nombres, fechas, sonido y copia' }
     ];
     const tile = t => `<button class="mas-tile${t.bloqueo ? ' bloqueado' : ''}" data-id="${t.id}"><span>${t.bloqueo ? '🔒' : t.icono}</span><b>${t.texto}</b><small>${t.bloqueo || t.sub}</small>${!t.bloqueo && t.insignia ? `<i class="insignia">${t.insignia}</i>` : ''}</button>`;
     const GRUPOS = [
       ['💑 Vosotros', ['juntos', 'mascotas', 'fotos']],
-      ['🏠 La casa', ['acogedor', 'pedidos', 'casas', 'reformas', 'cocina', 'inmobiliaria']],
+      ['🏠 La casa', ['acogedor', 'pedidos', 'casas', 'reformas', 'cocina', 'inmobiliaria', 'historial']],
       ['🏘️ El barrio', ['amigos']],
       ['⭐ Progreso', ['nivel', 'gemas', 'objetivos']]
     ];
@@ -131,6 +132,7 @@ export class Mas {
       if (extra) extra.accion();
       else if (id === 'fotos') this.abrirFotos();
       else if (id === 'ajustes') this.abrirAjustes();
+      else if (id === 'historial' && window.abrirHistorial) window.abrirHistorial();
     }));
   }
 

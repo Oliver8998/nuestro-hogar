@@ -136,11 +136,11 @@ export class Juegos {
     const premio = this.premioSiguiente || (intro && intro.premio) || null;
     this.premioSiguiente = null;
     if (!intro) {
-      const clave = nombre === 'Tender la ropa' ? 'tender' : nombre === 'Atrapa los copos' ? 'copos' : nombre.startsWith('Entrenar:') ? 'entrenar' : nombre === 'Carrera de mascotas' ? 'carrera' : nombre.startsWith('Paseo con') ? 'paseo' : null;
+      const clave = nombre.startsWith('Bañar a') ? 'bano' : nombre === 'Tender la ropa' ? 'tender' : nombre === 'Atrapa los copos' ? 'copos' : nombre.startsWith('Entrenar:') ? 'entrenar' : nombre === 'Carrera de mascotas' ? 'carrera' : nombre.startsWith('Paseo con') ? 'paseo' : null;
       if (clave) intro = { clave };
     }
     const clave = intro && intro.clave;
-    const cuenta = !!clave && /^(trab:|fav:|tender$|copos$|carrera$|paseo$|entrenar$)/.test(clave);
+    const cuenta = !!clave && /^(trab:|fav:|tender$|copos$|carrera$|paseo$|entrenar$|bano$)/.test(clave);
     return conIntro(intro ? { icono, nombre, sonido: this.sonido, premio, ...intro } : null, () => { this.pintarPremio(premio); return this.customYa(icono, nombre, montar, { clave: clave || nombre, cuenta }); });
   }
 

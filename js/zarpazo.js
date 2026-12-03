@@ -191,11 +191,10 @@ export class Zarpazo {
     capa.id = 'zarpazo';
     capa.innerHTML = `
       <canvas class="zp-lienzo"></canvas>
-      <div class="zp-cab"><b>🐾 El zarpazo de ${this.nombreGato}</b><span class="zp-tickets"></span><button class="zp-cerrar" aria-label="Cerrar">✕</button></div>
-      <div class="zp-pie">
-        <p class="zp-ayuda">Arrastra hacia abajo para cargar y a los lados para apuntar. Rompe los bloques ? del aire para ganar extras y mira en qué caja cae el ovillo.</p>
-        <div class="zp-fila"><span class="zp-coste"></span><button class="zp-premios">🎁 Premios</button></div>
-      </div>
+      <button class="zp-cerrar" aria-label="Cerrar">✕</button>
+      <div class="zp-hud"><div class="zp-dinero">🪙 <span class="zp-monedas"></span></div><div class="zp-tickets"></div></div>
+      <div class="zp-pie"><button class="zp-premios">🎁 Premios</button></div>
+      <div class="zp-pago oculto"></div>
       <div class="zp-fuerza"><i></i></div>`;
     document.body.appendChild(capa);
     this.capa = capa;
@@ -207,6 +206,7 @@ export class Zarpazo {
     await this.pintarAlfombra();
     this.refrescarCoste();
     this.eventos();
+    this.mostrarPago();
     this.bucle = t => this.frame(t);
     this.raf = requestAnimationFrame(this.bucle);
   }
@@ -717,11 +717,8 @@ export class Zarpazo {
   refrescarCoste() {
     const e = this.ev.alEstadoRuleta();
     const coste = e.coste;
-    const el = this.capa.querySelector('.zp-coste');
     this.capa.querySelector('.zp-tickets').textContent = `🎟️ ${e.tickets || 0}`;
-    if (e.gratis) el.innerHTML = '🎁 ¡Tirada gratis!';
-    else if (e.tickets > 0) el.innerHTML = '🎟️ Gasta 1 ticket';
-    else el.innerHTML = `🪙 ${coste} por zarpazo`;
+    this.capa.querySelector('.zp-monedas').textContent = e.monedas ?? '';
     this.puedePagar = !!(e.gratis || e.tickets > 0 || (e.monedas ?? Infinity) >= coste);
     this.capa.classList.toggle('sin-pago', !this.puedePagar);
   }
@@ -758,33 +755,60 @@ export class Zarpazo {
   confirmarPago() {
     const e = this.ev.alEstadoRuleta();
     if (e.gratis || this.confirmado) return true;
-    if (this.preguntando) return false;
-    this.refrescarCoste();
-    if (!this.puedePagar) {
-      if (this.ev.alSonido) this.ev.alSonido('error');
-      this.ui.aviso(`No tenéis tickets ni 🪙 ${e.coste} para el zarpazo`, true);
-      return false;
-    }
-    const ticket = e.tickets > 0;
-    this.preguntando = true;
-    this.ui.dialogo({
-      prisa: true,
-      titulo: ticket ? '🎟️ ¿Gastar un ticket?' : `🪙 ¿Pagar ${e.coste} monedas?`,
-      texto: ticket ? `Este zarpazo os cuesta 1 ticket. Os quedarán ${e.tickets - 1}.` : `Este zarpazo cuesta 🪙 ${e.coste}. Os quedarán 🪙 ${(e.monedas || 0) - e.coste}.`,
-      botones: [
-        { texto: ticket ? '🎟️ Gastar 1 ticket' : `🪙 Pagar ${e.coste}`, tipo: 'primario', accion: () => { this.preguntando = false; this.confirmado = true; this.ui.aviso('🐾 ¡Listo! Arrastra para lanzar el ovillo'); } },
-        { texto: 'Mejor no', tipo: 'secundario', accion: () => { this.preguntando = false; } }
-      ]
-    });
-    setTimeout(() => { if (!document.querySelector('#dialogo.abierto')) this.preguntando = false; }, 400);
+    this.mostrarPago();
     return false;
+  }
+
+  mostrarPago() {
+    const capa = this.capa && this.capa.querySelector('.zp-pago');
+    if (!capa) return;
+    const e = this.ev.alEstadoRuleta();
+    this.refrescarCoste();
+    if (e.gratis) {
+      this.confirmado = true;
+      capa.classList.add('oculto');
+      return;
+    }
+    const ticket = (e.tickets || 0) > 0;
+    const monedas = (e.monedas ?? Infinity) >= e.coste;
+    capa.innerHTML = `
+      <div class="zp-pago-caja">
+        <b class="zp-pago-tit">🐾 El zarpazo de ${this.nombreGato}</b>
+        <p>Lanza el ovillo: arrastra hacia abajo para cargar y a los lados para apuntar.</p>
+        <button class="zp-pagar-ticket primario"${ticket ? '' : ' disabled'}>🎟️ Gastar 1 ticket <small>(tenéis ${e.tickets || 0})</small></button>
+        <button class="zp-pagar-monedas"${monedas ? '' : ' disabled'}>🪙 Pagar ${e.coste} monedas</button>
+        ${this.ev.alPuedeAnuncio && this.ev.alPuedeAnuncio() ? '<button class="zp-pagar-anuncio">📺 Ver un anuncio · tirada gratis</button>' : ''}
+        ${!ticket && !monedas ? '<p class="zp-pago-falta">No tenéis tickets ni monedas suficientes</p>' : ''}
+        <button class="zp-pago-salir">Salir</button>
+      </div>`;
+    capa.classList.remove('oculto');
+    this.preguntando = true;
+    const elegir = usaTicket => {
+      this.confirmado = true;
+      this.pagoTicket = usaTicket;
+      this.preguntando = false;
+      capa.classList.add('oculto');
+      if (this.ev.alSonido) this.ev.alSonido('pop');
+    };
+    capa.querySelector('.zp-pagar-ticket').addEventListener('click', () => elegir(true));
+    capa.querySelector('.zp-pagar-monedas').addEventListener('click', () => elegir(false));
+    capa.querySelector('.zp-pago-salir').addEventListener('click', () => { this.preguntando = false; this.cerrar(); });
+    const ba = capa.querySelector('.zp-pagar-anuncio');
+    if (ba) ba.addEventListener('click', async () => {
+      const ok = await this.ev.alVerAnuncio('zarpazo');
+      if (!ok) return;
+      this.preguntando = false;
+      this.confirmado = true;
+      capa.classList.add('oculto');
+      this.refrescarCoste();
+    });
   }
 
   mostrarGasto(texto) {
     const el = document.createElement('div');
     el.className = 'zp-gasto';
     el.textContent = texto;
-    const ref = this.capa.querySelector(texto.includes('🎟️') ? '.zp-tickets' : '.zp-coste');
+    const ref = this.capa.querySelector(texto.includes('🎟️') ? '.zp-tickets' : '.zp-dinero');
     const r = ref ? ref.getBoundingClientRect() : { left: innerWidth / 2, bottom: 80, width: 0 };
     el.style.left = `${r.left + r.width / 2}px`;
     el.style.top = `${r.bottom + 4}px`;
@@ -992,10 +1016,11 @@ export class Zarpazo {
     const sim = this.simular(v);
     this.reparto = barajar(REPARTO);
     const antes = this.ev.alEstadoRuleta();
-    const res = this.ev.alGirar(this.reparto[sim.casilla]);
+    const res = this.ev.alGirar(this.reparto[sim.casilla], { conTicket: this.pagoTicket !== false });
     if (!res) return;
     this.confirmado = false;
-    if (!antes.gratis) this.mostrarGasto(antes.tickets > 0 ? '-1 🎟️' : `-${antes.coste} 🪙`);
+    if (!antes.gratis) this.mostrarGasto(this.pagoTicket !== false && antes.tickets > 0 ? '-1 🎟️' : `-${antes.coste} 🪙`);
+    this.pagoTicket = undefined;
     const bonos = {};
     const total = { monedas: 0, tickets: 0 };
     for (const e of sim.eventos) {
@@ -1118,7 +1143,14 @@ export class Zarpazo {
     if (this.cierrePendiente) {
       this.cierrePendiente = false;
       this.cerrar();
+      return;
     }
+    const esperar = () => {
+      if (!this.capa || !this.capa.isConnected || this.estado !== 'apuntar' || this.confirmado) return;
+      if (document.querySelector('#dialogo.abierto')) { setTimeout(esperar, 400); return; }
+      this.mostrarPago();
+    };
+    setTimeout(esperar, 600);
   }
 
   verPremios() {

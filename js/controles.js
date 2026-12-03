@@ -1,5 +1,14 @@
 import * as THREE from 'three';
 
+function ondaToque(x, y) {
+  const o = document.createElement('div');
+  o.className = 'onda-toque';
+  o.style.left = `${x}px`;
+  o.style.top = `${y}px`;
+  document.body.appendChild(o);
+  setTimeout(() => o.remove(), 500);
+}
+
 export class Controles {
   constructor(canvas, camaraIso, gestor, sala, mascotas, entregas, eventos) {
     this.canvas = canvas;
@@ -64,10 +73,40 @@ export class Controles {
   }
 
   seleccionar(mueble) {
+    if (this.pendiente && this.pendiente !== mueble) this.devolverPendiente(true);
     if (this.seleccionado && this.seleccionado !== mueble) this.gestor.resaltar(this.seleccionado, null);
     this.seleccionado = mueble;
     if (mueble) this.gestor.resaltar(mueble, 'sel');
     this.eventos.alSeleccionar(mueble);
+  }
+
+  devolverPendiente(silencio = false) {
+    const m = this.pendiente;
+    if (!m) return;
+    this.pendiente = null;
+    this.gestor.cancelar(m);
+    if (!silencio && this.eventos.alAviso) this.eventos.alAviso('↩️ Ha vuelto a su sitio');
+    if (this.seleccionado === m) this.eventos.alSeleccionar(m);
+  }
+
+  moverSeleccionadoA(x, y) {
+    const m = this.seleccionado;
+    if (!m || this.gestor.tieneEncima(m)) return false;
+    const s = this.puntoColocacion(x, y, m);
+    if (!s) return false;
+    this.gestor.arrastrar(m, s.x, s.z);
+    const t = m.userData.tmp;
+    if (t && t.valido) {
+      this.pendiente = null;
+      const movido = this.gestor.soltar(m);
+      if (movido) this.eventos.alCambiar(m);
+      this.eventos.alSeleccionar(m);
+    } else {
+      this.pendiente = m;
+      if (this.eventos.alAviso) this.eventos.alAviso(t && t.vetado ? '🛗 Delante del ascensor no se puede poner nada' : '🚫 Ahí no cabe. Tócalo o arrástralo a un sitio libre', true);
+      this.eventos.alSeleccionar(m);
+    }
+    return true;
   }
 
   empezarColocacion(item, info) {
@@ -288,7 +327,7 @@ export class Controles {
         });
         return;
       }
-      if (hit) {
+      if (hit && !(this.seleccionado && hit.mueble !== this.seleccionado && hit.mueble.userData.def.suelo && !this.seleccionado.userData.def.suelo)) {
         const mueble = hit.mueble;
         this.tocarAlSoltar = null;
         if (mueble === this.seleccionado) {
@@ -391,6 +430,7 @@ export class Controles {
     if (!p) return;
     this.punteros.delete(e.pointerId);
     const esToque = Math.hypot(e.clientX - p.xIni, e.clientY - p.yIni) < 8;
+    if (esToque && this.modo !== 'gesto') ondaToque(e.clientX, e.clientY);
     if (['espera', 'mundo', 'paquete', 'mascota', 'bloqueado', 'arrastrar', 'pared', 'rotar', 'mueble', 'seleccion'].includes(this.modo)) this.tragarClick = performance.now() + 450;
 
     this.cancelarEspera();
@@ -413,11 +453,20 @@ export class Controles {
       this.modo = 'nada';
     } else if (this.modo === 'arrastrar') {
       this.gestor.mostrarRejilla(false);
-      const vetado = !!(this.seleccionado.userData.tmp && this.seleccionado.userData.tmp.vetado);
-      const movido = this.gestor.soltar(this.seleccionado);
-      if (!movido && vetado) this.eventos.alAviso('🛗 Delante del ascensor no se puede poner nada', true);
-      if (movido) this.eventos.alCambiar(this.seleccionado);
-      else if (esToque && this.tocarAlSoltar === this.seleccionado) this.eventos.alInteractuar(this.seleccionado);
+      const tmp = this.seleccionado.userData.tmp;
+      const vetado = !!(tmp && tmp.vetado);
+      if (tmp && !tmp.valido) {
+        this.pendiente = this.seleccionado;
+        this.eventos.alAviso(vetado ? '🛗 Delante del ascensor no se puede poner nada' : '🚫 Ahí no cabe. Muévelo a un sitio libre', true);
+        this.eventos.alSeleccionar(this.seleccionado);
+        this.tocarAlSoltar = null;
+        this.modo = 'nada';
+        return;
+      }
+      const movido = tmp ? this.gestor.soltar(this.seleccionado) : false;
+      if (!tmp && !this.pendiente) this.gestor.soltar(this.seleccionado);
+      if (movido) { this.pendiente = null; this.eventos.alCambiar(this.seleccionado); this.eventos.alSeleccionar(this.seleccionado); }
+      else if (esToque && this.tocarAlSoltar === this.seleccionado && !this.pendiente) this.eventos.alInteractuar(this.seleccionado);
       this.tocarAlSoltar = null;
       this.modo = 'nada';
     } else if (this.modo === 'bloqueado') {
@@ -440,6 +489,15 @@ export class Controles {
     } else if (this.modo === 'rotar') {
       const ahora = performance.now();
       this.cam.soltar(!esToque && ahora - this.tMovimiento < 80);
+      if (esToque && !this.capturaToque && this.eventos.moverParedA && this.eventos.moverParedA(this.rayo(e.clientX, e.clientY))) {
+        this.modo = 'nada';
+        return;
+      }
+      if (esToque && this.seleccionado && !this.capturaToque && this.moverSeleccionadoA(e.clientX, e.clientY)) {
+        this.ultimoToque = { t: 0, x: 0, y: 0 };
+        this.modo = 'nada';
+        return;
+      }
       if (esToque) {
         this.seleccionar(null);
         this.eventos.alSeleccionarMascota(null);

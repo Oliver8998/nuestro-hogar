@@ -434,6 +434,7 @@ export class ObjetosPared {
 
   deseleccionar() {
     if (!this.sel) return;
+    if (this.sel.pendiente) this.devolverPendiente(true);
     if (this.ctx.terminarEdicion) this.ctx.terminarEdicion();
     if (this.arrastrando) this.cancelarArrastre();
     this.resaltar(null);
@@ -500,7 +501,8 @@ export class ObjetosPared {
       const zp = this.ctx.sala.zonaPuerta && this.ctx.sala.zonaPuerta();
       s.enPuerta = !!(zp && zp.pared === prueba.pared && Math.abs(rect.x - zp.x) < (rect.w + zp.w) / 2 + 0.03 && Math.abs(rect.y - zp.y) < (rect.h + zp.h) / 2 + 0.03);
     }
-    if (ok && (r.pared !== prueba.pared || Math.abs(r.x - prueba.x) > 0.001 || Math.abs(r.y - prueba.y) > 0.001)) {
+    if (r.pared !== prueba.pared || Math.abs(r.x - prueba.x) > 0.001 || Math.abs(r.y - prueba.y) > 0.001) {
+      if (!s.pendiente && !s.guardado) s.guardado = { pared: s.orig.pared, x: s.orig.x, y: s.orig.y };
       Object.assign(r, { pared: prueba.pared, x: +prueba.x.toFixed(3), y: +prueba.y.toFixed(3) });
       s.movido = true;
       this.mover3D();
@@ -533,23 +535,60 @@ export class ObjetosPared {
     this.arrastrando = false;
     if (s.malo) {
       s.malo = false;
-      const volver = s.movido;
       s.movido = false;
-      if (volver) {
-        Object.assign(s.ref, s.orig);
-        this.mover3D();
-      }
-      this.resaltar('sel');
+      this.marcarPendiente(s);
       this.ctx.sonido.error && this.ctx.sonido.error();
-      this.ctx.ui.aviso(s.enPuerta ? '🛗 En la puerta del ascensor no se puede poner nada' : 'Ahí no cabe, vuelve a su sitio', true);
+      this.ctx.ui.aviso(s.enPuerta ? '🛗 En la puerta del ascensor no se puede poner nada' : '🚫 Ahí no cabe. Muévelo a un hueco libre', true);
       return;
     }
     if (this.modoResalte !== 'sel') this.resaltar('sel');
     if (!s.movido) return;
     s.movido = false;
+    s.pendiente = false;
+    s.guardado = null;
+    if (this.ctx.refrescarMenu) this.ctx.refrescarMenu();
     this.ctx.sonido.colocar();
     this.ctx.guardar();
     if (this.ctx.marcarEdicion) this.ctx.marcarEdicion();
+  }
+
+  marcarPendiente(s) {
+    if (!s.guardado) s.guardado = { pared: s.orig.pared, x: s.orig.x, y: s.orig.y };
+    s.pendiente = true;
+    this.resaltar('mal');
+    if (this.ctx.refrescarMenu) this.ctx.refrescarMenu();
+  }
+
+  devolverPendiente(silencio = false) {
+    const s = this.sel;
+    if (!s || !s.pendiente) return;
+    Object.assign(s.ref, s.guardado);
+    s.pendiente = false;
+    s.guardado = null;
+    this.mover3D();
+    this.resaltar('sel');
+    if (!silencio) this.ctx.ui.aviso('↩️ Ha vuelto a su sitio');
+    if (this.ctx.refrescarMenu) this.ctx.refrescarMenu();
+  }
+
+  moverA(rayo) {
+    const s = this.sel;
+    if (!s || this.arrastrando || !this.puedeMover()) return false;
+    const h = this.buscar(rayo);
+    if (h) return false;
+    const p = this.puntoPared(rayo);
+    if (!p) return false;
+    const gm = this.ctx.gestor && this.ctx.gestor.intersectar ? this.ctx.gestor.intersectar(rayo) : null;
+    if (gm && gm.punto && rayo.ray.origin.distanceTo(gm.punto) < rayo.ray.origin.distanceTo(this.ctx.sala.paredes[p.pared].localToWorld(new THREE.Vector3(p.x, p.y, 0)))) return false;
+    const r = s.ref;
+    s.orig = s.pendiente ? s.orig : { pared: r.pared, x: r.x, y: r.y };
+    s.off = { x: 0, y: 0 };
+    this.arrastrando = true;
+    s.movido = false;
+    s.malo = false;
+    this.arrastrar(rayo);
+    this.soltar();
+    return true;
   }
 
   cancelarArrastre() {

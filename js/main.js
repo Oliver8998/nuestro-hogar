@@ -40,6 +40,7 @@ import { Social } from './social.js';
 import { Sorpresas } from './sorpresas.js';
 import { mostradorActual, periodoMostrador, msHastaCambio, textoCambio } from './mostrador.js';
 import { Lofi } from './lofi.js';
+import { PACKS_REALES, pagosDisponibles, preciosTienda, comprarPack, puedeVerAnuncio, verAnuncio, anunciosHoy } from './pagos.js';
 import { Trabajos } from './trabajos.js';
 import { activarTraduccion, idioma } from './i18n.js';
 import { Guia } from './guia.js';
@@ -174,8 +175,9 @@ const mascotas = new GestorMascotas(escena, gestor, {
     if (tipo === 'pop') sonido.pop();
     else if (tipo === 'miau') sonido.maullido(m ? 1.25 - 0.25 * m.madurez() : 1, 0.8 + Math.random() * 0.5);
     else if (tipo === 'ronroneo') sonido.ronroneo(1.8);
-    else if (tipo === 'aranar') [0, 0.35, 0.7, 1.05, 1.4, 1.75, 2.1].forEach((t, k) => setTimeout(() => sonido.ruido(0.16, { freq: 2400 + (k % 2) * 900, q: 1.2, volumen: 0.035 }), (0.35 + t) * 1000));
-    else if (tipo === 'bufido') sonido.ruido(0.55, { freq: 3200, q: 0.7, volumen: 0.06 });
+    else if (tipo === 'ronroneo-dormido') sonido.ronroneo(3.2, 0.22);
+    else if (tipo === 'aranar') [0, 0.35, 0.7, 1.05, 1.4, 1.75, 2.1].forEach((t, k) => setTimeout(() => sonido.ruido(0.16, { freq: 2400 + (k % 2) * 900, q: 1.2, volumen: 0.035, piso: true }), (0.35 + t) * 1000));
+    else if (tipo === 'bufido') sonido.ruido(0.55, { freq: 3200, q: 0.7, volumen: 0.06, piso: true });
     else sonido.tic();
   }
 });
@@ -621,7 +623,7 @@ function pintarPresencia() {
   const conectada = presencia.act && presencia.act !== 'fuera' && Date.now() - presencia.t < 25000;
   const texto = conectada ? presencia.act : 'Sin conexión';
   const sinLeer = chat ? chat.noLeidos() : 0;
-  const html = `<i class="${conectada ? 'on' : ''}"></i><span><b>${escaparHtml(nombre)}</b><small>${escaparHtml(texto)}</small></span><em class="pp-chat">💬${sinLeer ? `<u>${sinLeer}</u>` : ''}</em>`;
+  const html = `<i class="${conectada ? 'on' : ''}"></i><span><b>${escaparHtml(nombre)}</b><small>${escaparHtml(texto)}</small></span><em class="pp-chat"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 5.5C4 4.1 5.1 3 6.5 3h11C18.9 3 20 4.1 20 5.5v8c0 1.4-1.1 2.5-2.5 2.5H10l-4.2 3.6c-.5.4-1.1 0-1.1-.6V16H6.5C5.1 16 4 14.9 4 13.5z" fill="#fff"/></svg>${sinLeer ? `<u>${sinLeer}</u>` : ''}</em>`;
   if (el.dataset.html !== html) {
     el.dataset.html = html;
     el.innerHTML = html;
@@ -938,6 +940,7 @@ function gastarGemas(n, motivo) {
     return false;
   }
   estado.gemas -= n;
+  apuntarHistorial('💎', motivo.charAt(0).toUpperCase() + motivo.slice(1), -n, '💎');
   refrescarHud();
   guardar();
   return true;
@@ -976,8 +979,13 @@ const PACKS_GEMAS = [
 
 function abrirGemas() {
   sonido.tocar();
+  const anuncio = puedeVerAnuncio(estado, 'gemas', 3);
   const cuerpo = ui.abrirGen('💎 Gemas', `
     <p class="gemas-info">Tenéis <b>💎 ${estado.gemas || 0}</b>. Las gemas sirven para ir más rápido: que un pedido llegue ya, limpiar la casa al instante o cambiarlas por monedas.<br><small>Se ganan con logros, misiones del día, subiendo de nivel y en el zarpazo del gato.</small></p>
+    <h4 class="gen-sub">💎 Conseguir gemas</h4>
+    <button class="gem-anuncio"${anuncio ? '' : ' disabled'}><span>📺</span><div><b>Ver un anuncio</b><small>${anuncio ? `+2 💎 gratis · quedan ${3 - ((anunciosHoy(estado).por.gemas) || 0)} hoy` : 'Mañana podréis ver más'}</small></div><em>+2 💎</em></button>
+    <div class="gemas-reales">${PACKS_REALES.map((p, i) => `<button data-real="${i}">${p.etiqueta ? `<i>${p.etiqueta}</i>` : ''}<span class="gr-ico">${['💎', '💎💎', '👜', '🧰', '💰'][i]}</span><b>${p.gemas}${p.extra ? ` <small>+${p.extra}</small>` : ''}</b><em data-precio="${p.id}">${p.precio}</em></button>`).join('')}</div>
+    <h4 class="gen-sub">🪙 Cambiar gemas por monedas</h4>
     <div class="gemas-tienda">${PACKS_GEMAS.map((p, i) => `<button data-i="${i}"><b>🪙 ${p.monedas}</b><span>💎 ${p.gemas}</span></button>`).join('')}</div>
     <div class="dialogo-botones" style="margin-top:14px"><button class="secundario" id="gem-pedidos">📦 Mis pedidos</button><button class="secundario" id="gem-limpiar">🧹 Limpiar ya</button></div>`);
   cuerpo.querySelectorAll('.gemas-tienda button').forEach(b => b.addEventListener('click', () => {
@@ -993,6 +1001,38 @@ function abrirGemas() {
     ui.aviso(`🪙 +${pk.monedas} monedas`);
   }));
   cuerpo.querySelector('#gem-pedidos').addEventListener('click', () => { ui.cerrarHojas(); setTimeout(() => abrirPedidos(), 200); });
+  preciosTienda().then(pr => { for (const [id, txt] of Object.entries(pr)) { const el = cuerpo.querySelector(`[data-precio="${id}"]`); if (el) el.textContent = txt; } });
+  const ba = cuerpo.querySelector('.gem-anuncio');
+  ba.addEventListener('click', async () => {
+    if (!puedeVerAnuncio(estado, 'gemas', 3)) return;
+    sonido.tocar();
+    const ok = await verAnuncio(estado, 'gemas');
+    if (!ok) return;
+    ganarGemas(2, 'Por ver un anuncio');
+    guardar();
+    ui.cerrarHojas();
+    setTimeout(() => abrirGemas(), 250);
+  });
+  cuerpo.querySelectorAll('[data-real]').forEach(b => b.addEventListener('click', async () => {
+    const pk = PACKS_REALES[Number(b.dataset.real)];
+    sonido.tocar();
+    if (!(await pagosDisponibles())) {
+      ui.dialogo({ titulo: '🛒 Muy pronto', texto: `Las compras de gemas con dinero real se activarán cuando el juego esté publicado en la tienda de aplicaciones. Este pack os dará 💎 ${pk.gemas + (pk.extra || 0)} por ${pk.precio}.`, botones: [{ texto: 'Vale', tipo: 'primario' }] });
+      return;
+    }
+    const r = await comprarPack(pk);
+    if (!r.ok) {
+      if (r.motivo !== 'cancelado') ui.aviso('No se ha podido completar la compra', true);
+      return;
+    }
+    const total = pk.gemas + (pk.extra || 0);
+    ganarGemas(total, `Compra de ${total} gemas`);
+    if (!Array.isArray(estado.compras)) estado.compras = [];
+    estado.compras.push({ t: Date.now(), id: pk.id, token: r.token });
+    apuntarHistorial('💳', `Pack de ${total} gemas`, 0, pk.precio);
+    guardar();
+    ui.cerrarHojas();
+  }));
   cuerpo.querySelector('#gem-limpiar').addEventListener('click', () => {
     ui.cerrarHojas();
     if (!suciedad.lista.length) ui.aviso('✨ La casa ya está limpia');
@@ -1250,11 +1290,39 @@ function pista(i, x) {
   pistaMov = { i, x, t: Date.now() };
 }
 
+function apuntarHistorial(icono, texto, n, moneda = '🪙') {
+  if (!Array.isArray(estado.historial)) estado.historial = [];
+  estado.historial.push({ t: Date.now(), i: icono, x: texto, n, m: moneda, q: (sync && sync.yo !== undefined) ? sync.yo : null });
+  if (estado.historial.length > 300) estado.historial = estado.historial.slice(-300);
+}
+window.pista = (i, x) => pista(i, x);
+
+function abrirHistorial() {
+  const lista = (estado.historial || []).slice().reverse();
+  const nombres = (estado.pareja && estado.pareja.nombres) || [];
+  const mes = t => new Date(t).toLocaleDateString(idioma() === 'en' ? 'en-GB' : 'es-ES', { month: 'long', year: 'numeric' });
+  const dia = t => new Date(t).toLocaleDateString(idioma() === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'short' });
+  const total = lista.filter(h => h.m === '🪙').reduce((a, h) => a - h.n, 0);
+  const gemas = lista.filter(h => h.m === '💎').reduce((a, h) => a - h.n, 0);
+  let html = `<div class="movs-resumen"><div><small>Invertido en el hogar</small><b class="menos">🪙 ${total}</b></div><div><small>Gemas usadas</small><b class="menos">💎 ${gemas}</b></div></div>`;
+  let actual = '';
+  html += lista.map(h => {
+    const m = mes(h.t);
+    const cab = m !== actual ? `<h5 class="movs-dia">${m}</h5>` : '';
+    actual = m;
+    const quien = h.q !== null && h.q !== undefined && nombres[h.q] ? `<small class="hist-quien">${escaparHtml(nombres[h.q])}</small>` : '';
+    return `${cab}<div class="mov hist"><span>${h.i}</span><b>${escaparHtml(h.x)}<small>${dia(h.t)}</small>${quien}</b><em class="menos">${h.n ? `−${Math.abs(h.n)} ${h.m}` : h.m}</em></div>`;
+  }).join('') || '<p class="vacio">Aquí irán apareciendo todas las compras y mejoras que hagáis en casa.</p>';
+  ui.abrirGen('📜 Historial de compras y mejoras', html);
+}
+window.abrirHistorial = () => abrirHistorial();
+
 function anotarMovimiento(n) {
   if (!n) return;
   const p = pistaMov && Date.now() - pistaMov.t < 4000 && (n > 0) === pistaMov.x.startsWith('+') ? pistaMov : null;
   if (p) pistaMov = null;
   const mov = { t: Date.now(), n, i: p ? p.i : n > 0 ? '🪙' : '🛒', x: p ? p.x.replace(/^\+/, '') : n > 0 ? 'Monedas ganadas' : 'Compras' };
+  if (n < 0 && p) apuntarHistorial(p.i, mov.x, n, '🪙');
   if (n > 0) asegurarSemana().monedas += n;
   if (!Array.isArray(estado.movs)) estado.movs = [];
   const ult = estado.movs[estado.movs.length - 1];
@@ -1288,7 +1356,10 @@ function abrirMovimientos() {
     return `${cab}<div class="mov"><span>${m.i}</span><b>${escaparHtml(m.x)}</b><em class="${m.n > 0 ? 'mas' : 'menos'}">${m.n > 0 ? '+' : '−'}${Math.abs(m.n)}</em></div>`;
   }).join('');
   html += filas || '<p class="vacio">Todavía no hay movimientos esta semana.</p>';
-  ui.abrirGen('🪙 Vuestras monedas', html);
+  html += '<button class="boton secundario hist-abrir" style="width:100%;margin-top:10px">📜 Ver historial de compras y mejoras</button>';
+  const c = ui.abrirGen('🪙 Vuestras monedas', html);
+  const b = c && c.querySelector && c.querySelector('.hist-abrir');
+  if (b) b.addEventListener('click', () => { sonido.tocar(); abrirHistorial(); });
 }
 
 function refrescarHud() {
@@ -1411,6 +1482,11 @@ function pintarConfirmar() {
     bar.innerHTML = '<button class="ce-deshacer">↩️ Deshacer</button><button class="ce-confirmar primario">✅ Confirmar</button>';
     document.body.appendChild(bar);
     bar.querySelector('.ce-confirmar').addEventListener('click', () => {
+      if (hayPendiente()) {
+        sonido.error();
+        ui.aviso('🚫 Ahí no cabe: movedlo a un sitio libre (o deshaced)', true);
+        return;
+      }
       sonido.arreglo();
       const clave = edicion && edicion.clave;
       terminarEdicion();
@@ -1418,7 +1494,9 @@ function pintarConfirmar() {
       else controles.seleccionar(null);
     });
     bar.querySelector('.ce-deshacer').addEventListener('click', () => {
-      if (!edicion) return;
+      if (controles.pendiente) controles.devolverPendiente(true);
+      if (paredObjs && paredObjs.sel && paredObjs.sel.pendiente) paredObjs.devolverPendiente(true);
+      if (!edicion) { refrescarMenu(); return; }
       const e = edicion;
       try { e.deshacer(); } catch (err) {}
       sonido.pop();
@@ -1429,7 +1507,14 @@ function pintarConfirmar() {
       ui.aviso('↩️ Lo habéis dejado como estaba');
     });
   }
-  bar.classList.toggle('oculto', !(edicion && edicion.cambiado));
+  const pend = hayPendiente();
+  bar.classList.toggle('oculto', !((edicion && edicion.cambiado) || pend));
+  bar.classList.toggle('con-pendiente', pend);
+  bar.querySelector('.ce-confirmar').innerHTML = pend ? '🚫 No cabe' : '✅ Confirmar';
+}
+
+function hayPendiente() {
+  return !!((controles && controles.pendiente) || (paredObjs && paredObjs.sel && paredObjs.sel.pendiente));
 }
 
 function opcionesMueble(m) {
@@ -1678,6 +1763,7 @@ function seleccionarMascota(m) {
 }
 
 function refrescarMenu() {
+  pintarConfirmar();
   if (mascotaSel) ui.abrirMenu(opcionesMascota(mascotaSel), cabeceraMascota(mascotaSel));
   else if (controles && controles.seleccionado) {
     const def = controles.seleccionado.userData.def;
@@ -1930,13 +2016,25 @@ const ui = new UI(miniaturas, {
     ui.cerrarHojas();
     setTimeout(() => seleccionarMascota(m), 250);
   },
+  alPuedeAnuncio(motivo = 'zarpazo') {
+    return puedeVerAnuncio(estado, motivo, 2);
+  },
+  async alVerAnuncio(motivo = 'zarpazo') {
+    const ok = await verAnuncio(estado, motivo);
+    if (ok && motivo === 'zarpazo') {
+      estado.gratis = true;
+      ui.tiradaGratis(true);
+      guardar();
+    }
+    return ok;
+  },
   alEstadoRuleta() {
     const gato = mascotas.lista.find(m => m.especie === 'gato');
     return { gratis: estado.gratis, tickets: estado.tickets, coste: costeTirada(), monedas: estado.monedas, nombreGato: gato ? gato.nombre : null };
   },
-  alGirar(indiceForzado) {
+  alGirar(indiceForzado, op = {}) {
     if (estado.gratis) estado.gratis = false;
-    else if (estado.tickets > 0) estado.tickets--;
+    else if (estado.tickets > 0 && (op.conTicket !== false || estado.monedas < costeTirada())) estado.tickets--;
     else if (estado.monedas >= costeTirada()) {
       estado.monedas -= costeTirada();
       pista('🐾', 'Zarpazo');
@@ -2068,6 +2166,7 @@ controles = new Controles(canvas, camaraIso, gestor, sala, mascotas, entregas, {
     return null;
   },
   distCuadro: r => Math.min(paredObjs ? paredObjs.distancia(r) : Infinity, mas && !visitando ? mas.cuadros.distancia(r) : Infinity),
+  moverParedA: r => !!(paredObjs && paredObjs.moverA(r)),
   tocarCuadro: r => {
     if (mas && mas.cuadros.colocando) return mas.cuadros.tocar(r);
     if (paredObjs && paredObjs.tocar(r)) return true;
@@ -3226,15 +3325,16 @@ function enMenu() {
   return !!i && i.style.display !== 'none' && !i.classList.contains('fuera');
 }
 
+let tCiudad = 30;
 let libreChoque = null;
 let tLibreChoque = 0;
 function evitarChoques(dt) {
   const cuerpos = mascotas.cuerposChoque();
   const robot = suciedad.robot;
-  if (robot && robot.malla.visible) cuerpos.push({ p: robot.malla.position, r: 0.18, peso: 3, fijo: robot.estado === 'limpiar', y: 0 });
+  if (robot && robot.malla.visible) cuerpos.push({ p: robot.malla.position, r: 0.18, peso: 50, fijo: true, y: 0 });
   if (suciedad.visita) cuerpos.push({ p: suciedad.visita.malla.position, r: 0.24, fijo: true, y: 0 });
   if (vida.visitante) cuerpos.push({ p: vida.visitante.position, r: 0.28, fijo: true, y: 0 });
-  mascotas.obstaculos = cuerpos.filter(c => c.fijo || c.peso === 3).map(c => ({ p: c.p, r: c.r }));
+  mascotas.obstaculos = cuerpos.filter(c => c.fijo || c.peso >= 50).map(c => ({ p: c.p, r: c.r }));
   if (cuerpos.length < 2) return;
   tLibreChoque -= dt;
   if (!libreChoque || tLibreChoque <= 0) {
@@ -3634,6 +3734,7 @@ sync = new Sync({
   },
   directo: (evento, datos) => {
     if (evento === 'chat' && chat) chat.recibir(datos);
+    if (evento === 'escribiendo' && chat) chat.escribiendo(datos.de);
     if (evento === 'duo' && duo) duo.recibir(datos);
     if (evento === 'reaccion') mostrarReaccion(datos.emoji, datos.de);
     if (evento === 'toque') marcaToque(datos.x, datos.z, datos.de);
@@ -4158,6 +4259,7 @@ function actualizarFlecha(dt) {
 experiencia.pintarPill();
 
 paredObjs = new ObjetosPared({
+  gestor,
   estado: () => estado, ui, sonido, sala, telefono, ambiente,
   polvoVentana: () => polvoVentana(),
   limpiarVentana: () => limpiarVentana(),
@@ -4572,6 +4674,27 @@ function tocarIcono(rayo) {
     if (d < dMejor) { dMejor = d; mejor = o; }
   }
   if (!mejor) return null;
+  const f = resolverIcono(mejor);
+  return f ? () => pulsarSprite(mejor, f) : null;
+}
+
+function pulsarSprite(sp, fn) {
+  const base = sp.userData.escalaPulso || sp.scale.clone();
+  sp.userData.escalaPulso = base;
+  const t0 = performance.now();
+  sonido.tic();
+  const paso = () => {
+    const k = Math.min(1, (performance.now() - t0) / 260);
+    const e = 1 + Math.sin(k * Math.PI) * 0.45;
+    sp.scale.set(base.x * e, base.y * e, base.z || 1);
+    if (k < 1) requestAnimationFrame(paso);
+    else sp.scale.copy(base);
+  };
+  requestAnimationFrame(paso);
+  setTimeout(fn, 180);
+}
+
+function resolverIcono(mejor) {
   const dueno = test => { for (let p = mejor; p; p = p.parent) if (test(p)) return p; return null; };
   if (vida.visitante && dueno(p => p === vida.visitante)) return () => vida.atenderVisita();
   if (dueno(p => p === vida.cuadroLuz || p === vida.gotera)) return () => vida.arreglarAveria();
@@ -4644,29 +4767,54 @@ function abrirNoticias() {
   const vistas = noticiasVistas();
   const lista = listaNoticias(Date.now(), 1);
   try { localStorage.setItem('hogar-noticias-vistas', String(Date.now())); } catch {}
-  const dia = t => {
-    const d = new Date(t);
-    const hoy = new Date();
-    const ayer = new Date(Date.now() - 86400000);
-    if (d.toDateString() === hoy.toDateString()) return 'Hoy';
-    if (d.toDateString() === ayer.toDateString()) return 'Ayer';
-    return d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' });
+  const hoy = new Date();
+  const fecha = (f => f.charAt(0).toUpperCase() + f.slice(1))(hoy.toLocaleDateString(idioma() === 'en' ? 'en-GB' : 'es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+  const numero = Math.floor((hoy - new Date(2026, 0, 1)) / 86400000) + 1;
+  const titular = t => {
+    const m = t.match(/^(.{12,70}?)[:.](\s|$)/);
+    return m ? [m[1], t.slice(m[0].length).trim()] : [t, ''];
   };
-  let ultimo = '';
-  const html = lista.map((n, k) => {
-    const cab = dia(n.t);
-    const sep = cab !== ultimo ? `<h4 class="not-dia">${cab}</h4>` : '';
-    ultimo = cab;
-    const hora = new Date(n.t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-    const hoyOferta = n.tipo === 'oferta' && cab === 'Hoy';
-    return `${sep}<div class="noticia not-${n.tipo}${n.t > vistas ? ' not-nueva' : ''}"><span class="not-ico">${n.icono}</span><div><small>${n.tipo === 'oferta' ? (hoyOferta ? '🏷️ Oferta de hoy' : '🏷️ Oferta (ya pasó)') : n.titulo} · ${hora}</small><p>${n.tipo === 'oferta' ? `<b>${(t => t.charAt(0).toUpperCase() + t.slice(1))(n.titulo.replace(/^Oferta de hoy: /, ''))}</b><br>` : ''}${n.texto}</p>${n.ir && (n.tipo !== 'oferta' || hoyOferta) ? `<button class="boton secundario not-ir" data-k="${k}">${n.boton || 'Ver'}</button>` : ''}</div></div>`;
-  }).join('');
-  const cuerpo = ui.abrirGen('📰 El periódico de hoy', `<div class="noticias">${html || '<p class="vacio">Hoy todavía no ha salido nada. La paloma trae el periódico cuando hay noticias.</p>'}</div>`);
-  cuerpo.querySelectorAll('.not-ir').forEach(b => b.addEventListener('click', () => {
+  const btn = (n, k) => n.ir ? `<button class="pe-ir" data-k="${k}">${n.boton || 'Ir'} →</button>` : '';
+  const oferta = lista.map((n, k) => [n, k]).find(([n]) => n.tipo === 'oferta');
+  const barrio = lista.map((n, k) => [n, k]).filter(([n]) => n.tipo === 'barrio');
+  const trucos = lista.map((n, k) => [n, k]).filter(([n]) => n.tipo === 'truco');
+  const nueva = n => n.t > vistas ? '<i class="pe-nuevo">NUEVO</i>' : '';
+  let cuerpo = '';
+  if (!lista.length) cuerpo = '<p class="pe-vacio">Hoy todavía no ha salido ninguna edición. La paloma trae el periódico cuando hay noticias.</p>';
+  else {
+    const [p0, k0] = barrio[0] || trucos[0];
+    const [t0, r0] = titular(p0.texto);
+    cuerpo += `<article class="pe-portada">${nueva(p0)}<div class="pe-foto">${p0.icono === '📰' ? '🏙️' : p0.icono}</div><h2>${escaparHtml(t0)}</h2>${r0 ? `<p class="pe-entradilla">${escaparHtml(r0)}</p>` : ''}${btn(p0, k0)}</article>`;
+    const resto = [...barrio.slice(p0.tipo === 'barrio' ? 1 : 0), ...trucos.slice(p0.tipo === 'truco' ? 1 : 0)];
+    const cols = resto.filter(([n]) => n.tipo === 'barrio').map(([n, k]) => {
+      const [t, r] = titular(n.texto);
+      return `<article class="pe-breve">${nueva(n)}<h3>${escaparHtml(t)}</h3>${r ? `<p>${escaparHtml(r)}</p>` : ''}${btn(n, k)}</article>`;
+    }).join('');
+    const consejos = resto.filter(([n]) => n.tipo === 'truco').map(([n, k]) => `<li>${nueva(n)}<span>${n.icono}</span><p>${n.texto}${btn(n, k)}</p></li>`).join('');
+    cuerpo += `<div class="pe-columnas">
+      <div class="pe-col">${cols || ''}${oferta ? `<aside class="pe-anuncio">${nueva(oferta[0])}<small>PUBLICIDAD</small><b>${oferta[0].icono} ${escaparHtml(oferta[0].titulo.replace(/^Oferta de hoy: /, ''))}</b><p>${oferta[0].texto}</p>${btn(oferta[0], oferta[1])}</aside>` : ''}</div>
+      <div class="pe-col"><section class="pe-consejos"><h4>Consejos del día</h4><ul>${consejos}</ul></section>
+      <section class="pe-tiempo"><h4>El tiempo</h4><p>${ambiente.icono()} ${({ sol: 'Sol y cielo despejado. Buen día para ventilar la casa.', nubes: 'Nubes y claros. Ni frío ni calor.', lluvia: 'Lluvia: ideal para manta, sofá y peli.', nieve: '¡Nieve! Abrigaos bien antes de salir.' })[ambiente.clima] || 'Tiempo tranquilo en el barrio.'}</p></section></div>
+    </div>`;
+  }
+  const capa = document.createElement('div');
+  capa.id = 'periodico';
+  capa.innerHTML = `<div class="pe-hoja">
+    <button class="pe-cerrar" aria-label="Cerrar">✕</button>
+    <header class="pe-cabecera"><div class="pe-fila"><span>Nº ${numero}</span><span>Edición del edificio</span><span>1 🪙</span></div><h1>La Gaceta del Portal</h1><div class="pe-fila pe-fecha"><span>${fecha}</span></div></header>
+    ${cuerpo}
+    <footer class="pe-pie">Traído por la paloma del tejado 🕊️ · Vuelve mañana con más noticias</footer>
+  </div>`;
+  document.body.appendChild(capa);
+  requestAnimationFrame(() => capa.classList.add('abierto'));
+  const cerrar = () => { capa.classList.remove('abierto'); setTimeout(() => capa.remove(), 300); };
+  capa.querySelector('.pe-cerrar').addEventListener('click', () => { sonido.tocar(); cerrar(); });
+  capa.addEventListener('click', e => { if (e.target === capa) cerrar(); });
+  capa.querySelectorAll('.pe-ir').forEach(b => b.addEventListener('click', () => {
     const n = lista[Number(b.dataset.k)];
     sonido.tocar();
-    ui.cerrarHojas();
-    setTimeout(() => irNoticia(n.ir), 220);
+    cerrar();
+    setTimeout(() => irNoticia(n.ir), 260);
   }));
   pintarChipsVida();
 }
@@ -4703,6 +4851,22 @@ function revisarDeseosMostrador() {
     botones: [{ texto: '🛒 Ir a la tienda', tipo: 'primario', accion: () => setTimeout(() => ui.abrirTienda('mostrador'), 250) }, { texto: 'Luego', tipo: 'secundario' }]
   });
 }
+function regaloAlbanil() {
+  if (!estado.bienvenida || visitando || estado.regaloAlbanil) return;
+  const p = estado.pareja || {};
+  const textos = [p.casa || '', ...(p.nombres || [])].join(' ');
+  if (!/alba[ñn]il/i.test(textos)) return;
+  estado.regaloAlbanil = true;
+  const antes = estado.monedas;
+  estado.monedas += 2000;
+  pista('🎁', '+Regalo del albañil');
+  guardar();
+  ui.monedas(antes);
+  refrescarHud();
+  ui.dialogo({ prisa: true, titulo: '🎁 ¡Regalo para la casa!', texto: 'Os han llegado 🪙 2000 monedas para seguir con las obras. ¡A gastarlas bien!', botones: [{ texto: '¡Gracias!', tipo: 'primario' }] });
+}
+setTimeout(regaloAlbanil, 8000);
+setInterval(regaloAlbanil, 30000);
 setTimeout(revisarDeseosMostrador, 25000);
 setInterval(revisarDeseosMostrador, 60000);
 
@@ -5171,6 +5335,15 @@ if (new URLSearchParams(location.search).has('debug')) window.__h = { abrirHabit
 renderer.setAnimationLoop(() => {
   const dt = Math.min(reloj.getDelta(), 0.1);
   revisarPresencia(dt);
+  const enTienda = !!document.querySelector('#tienda.abierta');
+  const fueraPiso = enTienda || !!document.querySelector('#juego:not(.oculto), #minijuego.abierto, #arcade, #zarpazo, #intro-juego, #foto-editor');
+  sonido.ponerEnPiso(!fueraPiso && !enMenu());
+  lofi.actualizar(ambiente.hora, enMenu() || (!enTienda && (!!usos.musica || !!social.fiesta)), enTienda ? 'tienda' : null);
+  tCiudad -= dt;
+  if (tCiudad <= 0) {
+    tCiudad = 45 + Math.random() * 110;
+    if (!fueraPiso && !document.hidden) sonido.ciudad();
+  }
   if (enMenu() || juegoTapando()) { sync.actualizar(dt); return; }
   camaraIso.actualizar(dt);
   sala.actualizarParedes(camaraIso.direccionHorizontal());
@@ -5190,7 +5363,6 @@ renderer.setAnimationLoop(() => {
   casa2.actualizar(dt);
   social.actualizar(dt);
   sorpresas.actualizar(dt);
-  lofi.actualizar(ambiente.hora, !!usos.musica || !!social.fiesta);
   globalThis.semillaCalle = (sync && sync.codigo) || 'solo';
   gestor.actualizar(dt);
   interacciones.actualizar(dt);
@@ -5214,6 +5386,7 @@ renderer.setAnimationLoop(() => {
   if (viajes && !visitando) viajes.actualizar(dt);
   suciedad.visibilidadParedes(sala.visibles());
   suciedad.actualizar(dt, hayTrampa());
+  mascotas.conRobot(suciedad.robot, dt);
   evitarChoques(dt);
   tMisiones += dt;
   if (tMisiones > 1) {

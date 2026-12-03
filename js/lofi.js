@@ -3,6 +3,7 @@ import { audio } from './sonido.js';
 const ESTILOS = {
   manana: { bpm: 84, corte: 2600, acordes: [[60, 64, 67, 71], [57, 60, 64, 67], [62, 65, 69, 72], [55, 59, 62, 65]], escala: [72, 74, 76, 79, 81, 84], hat: 0.5, melodia: 0.38 },
   tarde: { bpm: 76, corte: 1900, acordes: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 64], [48, 52, 55, 62]], escala: [69, 72, 74, 76, 79, 81], hat: 0.4, melodia: 0.3 },
+  tienda: { bpm: 112, corte: 4200, acordes: [[60, 64, 67, 72], [65, 69, 72, 76], [62, 65, 69, 74], [67, 71, 74, 77]], escala: [72, 74, 76, 79, 81, 84, 86], hat: 0.6, melodia: 0.55, tienda: true },
   noche: { bpm: 66, corte: 1200, acordes: [[57, 60, 64, 71], [53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 64]], escala: [69, 71, 72, 76, 79], hat: 0, melodia: 0.22 }
 };
 
@@ -122,8 +123,30 @@ export class Lofi {
     src.stop(t + dur + 0.02);
   }
 
+  programarTienda(t, e) {
+    const corchea = 60 / e.bpm / 2;
+    const paso = this.paso % 8;
+    const compas = Math.floor(this.paso / 8) % e.acordes.length;
+    const acorde = e.acordes[compas];
+    const tt = t + (paso % 2 ? corchea * 0.08 : 0);
+    if (paso === 0 || paso === 3 || paso === 6) acorde.slice(1).forEach((n, i) => this.nota(hz(n), tt + i * 0.01, corchea * 0.9, { tipo: 'triangle', vol: 0.02, ataque: 0.005 }));
+    if (paso === 0 || paso === 4) this.nota(hz(acorde[0] - 24), tt, corchea * 1.6, { tipo: 'sine', vol: 0.11, ataque: 0.01 });
+    if (paso === 2 || paso === 6) this.nota(hz(acorde[2] - 24), tt, corchea * 1.2, { tipo: 'sine', vol: 0.08, ataque: 0.01 });
+    const arp = e.escala[(this.paso * 3 + compas * 2) % e.escala.length];
+    if (Math.random() < e.melodia) {
+      this.nota(hz(arp), tt, corchea * 0.7, { tipo: 'sine', vol: 0.034, ataque: 0.003 });
+      this.nota(hz(arp) * 3, tt, corchea * 0.3, { tipo: 'sine', vol: 0.006, ataque: 0.002 });
+    }
+    if (paso === 0 || paso === 4) this.golpe(tt, 'bombo');
+    if (paso === 2 || paso === 6) this.golpe(tt, 'caja');
+    if (paso % 2 === 1 || Math.random() < 0.3) this.golpe(tt, 'hat');
+    this.paso++;
+    return corchea;
+  }
+
   programar(t) {
     const e = ESTILOS[this.estilo];
+    if (e.tienda) return this.programarTienda(t, e);
     const corchea = 60 / e.bpm / 2;
     const paso = this.paso % 8;
     const compas = Math.floor(this.paso / 8) % e.acordes.length;
@@ -150,7 +173,7 @@ export class Lofi {
     return corchea;
   }
 
-  actualizar(hora, silenciar) {
+  actualizar(hora, silenciar, modo = null) {
     if (!this.activo || !this.sonido.activo) {
       if (this.master && this.master.gain.value > 0.001) this.master.gain.setTargetAtTime(0, this.c.currentTime, 0.3);
       return;
@@ -158,7 +181,13 @@ export class Lofi {
     if (!this.c && !this.montar()) return;
     const c = this.c;
     if (c.state === 'suspended') return;
-    this.estilo = hora >= 7 && hora < 13 ? 'manana' : hora >= 13 && hora < 20 ? 'tarde' : 'noche';
+    const antes = this.estilo;
+    this.estilo = modo === 'tienda' ? 'tienda' : hora >= 7 && hora < 13 ? 'manana' : hora >= 13 && hora < 20 ? 'tarde' : 'noche';
+    if (antes !== this.estilo && (antes === 'tienda' || this.estilo === 'tienda')) {
+      this.paso = 0;
+      this.master.gain.cancelScheduledValues(c.currentTime);
+      this.master.gain.setValueAtTime(0.0001, c.currentTime);
+    }
     const objetivo = silenciar || document.hidden ? 0 : 0.5 * this.volumen;
     this.master.gain.setTargetAtTime(objetivo, c.currentTime, 0.6);
     this.filtro.frequency.setTargetAtTime(ESTILOS[this.estilo].corte, c.currentTime, 2);
@@ -167,6 +196,6 @@ export class Lofi {
   }
 
   nombreEstilo() {
-    return { manana: 'Mañana tranquila ☀️', tarde: 'Tarde de sofá 🌤️', noche: 'Noche suave 🌙' }[this.estilo];
+    return { manana: 'Mañana tranquila ☀️', tarde: 'Tarde de sofá 🌤️', noche: 'Noche suave 🌙', tienda: 'Tienda de Pilar 🛍️' }[this.estilo];
   }
 }

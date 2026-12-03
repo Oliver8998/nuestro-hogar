@@ -151,6 +151,43 @@ export class Inicio {
     </div>`;
   }
 
+  vistaPartidas() {
+    const c = this.cuenta;
+    const llenos = [0, 1, 2].filter(i => c.partidas[i]);
+    let ver = this.huecoVer;
+    if (ver === 3 && !hayPruebas()) ver = null;
+    if (ver == null || (ver !== 3 && !c.partidas[ver])) ver = c.partidas[HUECO] ? HUECO : (llenos.length ? llenos[0] : null);
+    let principal = '';
+    if (ver === 3) {
+      principal = `<div class="ini-casa ini-sel"><div class="ini-casa-cab"><span>🧪</span><div><b>Partida de pruebas</b><small>Dinero infinito · solo en este móvil</small></div></div></div>
+        <button class="primario grande latido ini-jugar" data-jugar="3">▶ Probar</button>`;
+    } else if (ver != null) {
+      const p = c.partidas[ver];
+      const r = this.resumenHueco(ver);
+      const tipo = r && r.tipo === 'amigos' ? '🤝' : '💑';
+      principal = `<div class="ini-casa ini-sel">
+          <div class="ini-casa-cab"><span>${r ? r.icono : '🏠'}</span><div><b>${escapar(r ? r.casa : 'Casa')}</b><small>${tipo} ${escapar((r && r.nombres) || p.hogar)}</small></div><button class="ini-mas" data-salir="${ver}" aria-label="Opciones">⋯</button></div>
+          ${r ? `<div class="ini-stats-mini"><span>🪙<b>${r.monedas}</b></span><span>🔥<b>${r.racha}</b></span><span>🕯️<b>${r.acogedor}</b></span></div>` : ''}
+        </div>
+        <button class="primario grande latido ini-jugar" data-jugar="${ver}">▶ ¡A jugar!</button>`;
+    } else {
+      principal = `<button class="primario grande latido" data-hueco="0">🏠 Crear vuestra primera casa</button>`;
+    }
+    const chip = i => {
+      const p = c.partidas[i];
+      if (!p) return `<button class="ini-hueco vacio" data-hueco="${i}"><i>➕</i><small>Nueva</small></button>`;
+      const r = this.resumenHueco(i);
+      return `<button class="ini-hueco${i === ver ? ' sel' : ''}" data-ver="${i}"><i>${r ? r.icono : '🏠'}</i><small>${escapar(r ? r.casa : `Partida ${i + 1}`)}</small>${i === HUECO ? '<em>●</em>' : ''}</button>`;
+    };
+    const pruebas = hayPruebas() ? `<button class="ini-hueco${ver === 3 ? ' sel' : ''}" data-ver="3"><i>🧪</i><small>Pruebas</small></button>` : '';
+    return `<div class="inicio-caja ini-partidas sin-fondo">
+        ${principal}
+        <div class="ini-huecos">${[0, 1, 2].map(chip).join('')}${pruebas}</div>
+        <p class="inicio-error oculto"></p>
+        <div class="ini-pie"><span>Partidas: con tu pareja, con amigos…</span><button class="enlace" id="in-salir">Cerrar sesión</button></div>
+      </div>`;
+  }
+
   guardarCuenta() {
     if (this.cuenta) localStorage.setItem(CLAVE_CUENTA, JSON.stringify(this.cuenta));
     else localStorage.removeItem(CLAVE_CUENTA);
@@ -253,12 +290,7 @@ export class Inicio {
         </div>`,
       partidas: c ? `
         ${this.cabecera(`¡Hola, ${escapar(c.nombre)}!`)}
-        <div class="inicio-caja ini-partidas">
-          ${[0, 1, 2].map(i => this.tarjetaPartida(i)).join('')}
-          ${hayPruebas() ? `<div class="ini-partida pruebas${HUECO === 3 ? ' activa' : ''}"><div class="ini-casa-cab"><span>🧪</span><div><b>Partida de pruebas</b><small>Dinero infinito · solo en este móvil</small></div></div><button class="primario ini-jugar" data-jugar="3">▶ Probar</button></div>` : ''}
-          <p class="inicio-error oculto"></p>
-          <div class="ini-pie"><span>Hasta 3 partidas: con tu pareja, con amigos…</span><button class="enlace" id="in-salir">Cerrar sesión</button></div>
-        </div>` : '',
+        ${this.vistaPartidas()}` : '',
       nueva: c ? `
         ${this.cabecera(`Partida ${hs + 1}`)}
         <div class="inicio-caja">
@@ -310,6 +342,7 @@ export class Inicio {
     if ($('#in-unirse')) $('#in-unirse').addEventListener('click', e => this.empezarPartida(e.currentTarget, $('#in-codigo').value.trim().toUpperCase()));
     this.capa.querySelectorAll('.ini-tipo').forEach(b => b.addEventListener('click', () => { this.ctx.sonido.tocar(); this.tipoSel = b.dataset.tipo; this.pintar('nueva'); }));
     this.capa.querySelectorAll('[data-hueco]').forEach(b => b.addEventListener('click', () => { this.ctx.sonido.tocar(); this.huecoSel = Number(b.dataset.hueco); this.tipoSel = 'pareja'; this.pintar('nueva'); }));
+    this.capa.querySelectorAll('[data-ver]').forEach(b => b.addEventListener('click', () => { this.ctx.sonido.tocar(); this.huecoVer = Number(b.dataset.ver); this.pintar('partidas'); }));
     this.capa.querySelectorAll('[data-jugar]').forEach(b => b.addEventListener('click', e => this.jugarHueco(e.currentTarget, Number(b.dataset.jugar))));
     this.capa.querySelectorAll('[data-salir]').forEach(b => b.addEventListener('click', () => this.otraCasa(Number(b.dataset.salir))));
     if ($('#in-casa')) $('#in-casa').addEventListener('click', e => this.entrarEnCasa(e.currentTarget));

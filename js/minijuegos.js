@@ -98,13 +98,7 @@ export class Minijuegos {
     const el = this.capa.querySelector('.mj-premio');
     el.classList.toggle('oculto', !premio);
     el.textContent = premio ? `🎁 ${premio}` : '';
-    let visto = [];
-    try { visto = JSON.parse(localStorage.getItem('hogar-intro-limpieza')) || []; } catch (e) {}
-    if (visto.includes(tipo)) return this.jugarYa(tipo);
-    return conIntro({ clave: `limp:${tipo}`, icono: info.emoji, nombre: info.titulo, como: info.instruccion, premio, sonido: this.sonido }, () => {
-      try { localStorage.setItem('hogar-intro-limpieza', JSON.stringify([...visto, tipo])); } catch (e) {}
-      return this.jugarYa(tipo);
-    }).then(r => r ?? false);
+    return conIntro({ clave: `limp:${tipo}`, icono: info.emoji, nombre: info.titulo, que: info.que || '', como: info.instruccion, premio, sonido: this.sonido }, () => this.jugarYa(tipo)).then(r => r ?? false);
   }
 
   jugarYa(tipo) {

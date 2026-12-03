@@ -325,7 +325,7 @@ export class EscenaTienda {
     const s = this.suelto;
     if (!s || el.classList.contains('oculto') || !el.childElementCount) return;
     if (!s.altoColores || s.entrada < 1) s.altoColores = new THREE.Box3().setFromObject(s.env).max.y;
-    const v = new THREE.Vector3(this.soporte.position.x, Math.max(s.altoColores, 1) + 0.12, this.soporte.position.z);
+    const v = new THREE.Vector3(this.soporte.position.x, Math.max(s.altoColores, 1) + 0.3, this.soporte.position.z);
     v.project(this.camara);
     const r = this.canvas.getBoundingClientRect();
     const x = (v.x + 1) / 2 * r.width + r.left;

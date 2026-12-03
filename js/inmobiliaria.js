@@ -133,6 +133,7 @@ export class Inmobiliaria {
     }
     const t = TIPOS_PISO[oferta.tipo];
     this.estado.monedas -= oferta.precio;
+    if (window.pista) window.pista('🏘️', `Piso de inversión: ${oferta.calle}`);
     this.estado.inversion = {
       calle: oferta.calle, tipo: oferta.tipo, precio: oferta.precio, compra: Date.now(), acogedor: 0,
       hab: { muebles: t.trastos.map(([id, x0, z0], k) => ({ id, x0, z0, rot: 0, base: 0, uid: `tr${Date.now()}${k}` })), suciedad: [], paredes: [null, null, null, null], sucio: t.sucio },

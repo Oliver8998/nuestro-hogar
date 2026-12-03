@@ -611,6 +611,7 @@ export class Casa2 {
           texto: `Comprar · 🪙 ${precio}`, tipo: 'primario', accion: () => {
             if (this.ctx.pedidosLlenos && this.ctx.pedidosLlenos()) return;
             this.estado.monedas -= precio;
+            if (window.pista) window.pista('🪵', `Reforma: ${it.nombre}`);
             if (this.ctx.pedirReforma) {
               this.ctx.pedirReforma(cat, id, it.nombre, precio, k);
               this.abrirReformas(cat);
@@ -711,6 +712,7 @@ export class Casa2 {
         return;
       }
       this.estado.monedas -= ing.precio;
+      if (window.pista) window.pista('🧺', `Despensa: ${ing.nombre || b.dataset.compra}`);
       this.anadirIngrediente(b.dataset.compra);
       this.ctx.sonido.comprar();
       this.ctx.refrescarHud();

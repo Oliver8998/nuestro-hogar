@@ -10,7 +10,7 @@ export const ESPECIES = {
   conejo: { nombre: 'Conejo', kenney: 'animal-bunny', precio: 180, texto: 'Tranquilo y suave como una nube', color: 0xf2ede6, secundario: 0xf6c9d0, orejas: 'largas', cola: 'bola', tam: 0.85, velocidad: 0.6, salta: true, dientes: true, bigotes: true, pies: 0.12, salto: 0.45 },
   pato: { nombre: 'Pollito', kenney: 'animal-chick', precio: 160, texto: 'Pequeñito, amarillo y muy curioso', ave: true, color: 0xf7d84a, secundario: 0xf7d84a, pico: 0xf08c2a, tam: 0.8, velocidad: 0.5, salto: 0.5, aletea: true },
   cerdito: { nombre: 'Cerdito', kenney: 'animal-pig', precio: 200, texto: 'Glotón, rosita y muy cariñoso', color: 0xf4a6b8, secundario: 0xf8c8d4, orejas: 'redondas', cola: 'corta', tam: 0.95, velocidad: 0.5, salto: 0.4 },
-  gato: { nombre: 'Gato', kenney: 'animal-cat', glb: './assets/gato/gato.glb', alto: 0.74, giro: 0.6, crece: 7, desfase: { stretch: 0.05, idle5: 0.05, pounce: 0.02, run: 0.012 }, huesos: ['head', 'neck2'], clips: { idle0: ['cat_idle', 1], idle1: ['cat_idle', 0.8], idle2: ['cat_sit', 0.8], idle3: ['cat_sit', 1], idle4: ['cat_lie', 1], idle5: ['cat_stretch', 1], idle6: ['cat_groom', 1], wave: ['cat_wave', 1], jump: ['cat_jump', 1], pounce: ['cat_pounce', 1], belly: ['cat_belly', 1], groom: ['cat_groom', 1], swat: ['cat_swat', 1], stretch: ['cat_stretch', 1], walk: ['Walking', 1], run: ['Running', 1], scratch: ['cat_scratch', 1], eat: ['cat_eat', 1], dance: ['cat_jump', 1], static: ['cat_lie', 1], sleep: ['cat_sleep', 1], lie: ['cat_lie', 1], sit: ['cat_sit', 1], 'gesture-positive': ['cat_sit', 1], 'gesture-negative': ['cat_swat', 0.8] }, precio: 250, texto: 'Peludito y achuchable. Llega siendo un bebé y va creciendo', color: 0xf0a860, secundario: 0xfff3e0, orejas: 'punta', cola: 'larga', tam: 1, velocidad: 0.7, gato: true, rayas: true, calcetines: 0xfff3e0, salto: 0.85 },
+  gato: { nombre: 'Gato', kenney: 'animal-cat', glb: './assets/gato/gato.glb?v=192', alto: 0.74, giro: 0.6, crece: 7, desfase: { stretch: 0.05, idle5: 0.05, pounce: 0.02, run: 0.012 }, huesos: ['head', 'neck2'], clips: { idle0: ['cat_idle', 1], idle1: ['cat_idle', 0.8], idle2: ['cat_sit', 0.8], idle3: ['cat_sit', 1], idle4: ['cat_lie', 1], idle5: ['cat_stretch', 1], idle6: ['cat_groom', 1], wave: ['cat_wave', 1], jump: ['cat_jump', 1], pounce: ['cat_pounce', 1], belly: ['cat_belly', 1], groom: ['cat_groom', 1], swat: ['cat_swat', 1], stretch: ['cat_stretch', 1], walk: ['Walking', 1], run: ['Running', 1], scratch: ['cat_scratch', 1], eat: ['cat_eat', 1], dance: ['cat_jump', 1], static: ['cat_lie', 1], sleep: ['cat_sleep', 1], lie: ['cat_lie', 1], sit: ['cat_sit', 1], 'gesture-positive': ['cat_sit', 1], 'gesture-negative': ['cat_swat', 0.8] }, precio: 250, texto: 'Peludito y achuchable. Llega siendo un bebé y va creciendo', color: 0xf0a860, secundario: 0xfff3e0, orejas: 'punta', cola: 'larga', tam: 1, velocidad: 0.7, gato: true, rayas: true, calcetines: 0xfff3e0, salto: 0.85 },
   koala: { nombre: 'Koala', kenney: 'animal-koala', precio: 300, texto: 'Dormilón y abrazable', color: 0x9a9aa6, secundario: 0xe0e0e6, orejas: 'redondas', cola: null, tam: 0.95, velocidad: 0.4, salto: 0.6 },
   perro: { nombre: 'Perro', kenney: 'animal-dog', precio: 350, texto: 'Leal, juguetón y siempre contento', color: 0xc9925a, secundario: 0xf5e6d0, orejas: 'caidas', cola: 'corta', tam: 1.15, velocidad: 0.85, perro: true, hocico: 'largo', parche: true, salto: 0.55, levantaPata: true },
   loro: { nombre: 'Loro', kenney: 'animal-parrot', precio: 380, texto: 'Repite todo lo que oye por casa', ave: true, loro: true, color: 0x4caf50, secundario: 0xf2d06b, pico: 0x3d3d3d, tam: 0.85, velocidad: 0.5, salto: 1.9, vuela: true },
@@ -437,7 +437,7 @@ export class GestorMascotas {
 
   cuerposChoque() {
     const fuera = ['banar', 'paseo'];
-    return this.lista.filter(m => m.grupo.visible && !m.encima && !m.salto && (m.alturaBase || 0) < 0.05 && !fuera.includes(m.estado) && !m.cogida).map(m => {
+    return this.lista.filter(m => m.grupo.visible && !m.montaRobot && !m.encima && !m.salto && (m.alturaBase || 0) < 0.05 && !fuera.includes(m.estado) && !m.cogida).map(m => {
       const anda = m.estado === 'andar' || m.estado === 'correr';
       const ang = m.objetivoAngulo || 0;
       return { p: m.grupo.position, r: anda || !(m.partes && m.partes.propio) || this.lista.some(o => o !== m && (o.estado === 'andar' || o.estado === 'correr') && o.grupo.position.distanceTo(m.grupo.position) < 1) ? this.radioChoque(m) : this.radioChoque(m) * 1.33, peso: anda ? 1 : 12, y: 0, mueve: anda, vx: anda ? Math.sin(ang) : 0, vz: anda ? Math.cos(ang) : 0 };
@@ -1443,6 +1443,83 @@ export class GestorMascotas {
     }, 'correr');
   }
 
+  conRobot(robot, dt) {
+    const antes = this.estadoRobot;
+    this.estadoRobot = robot && robot.malla.visible ? robot.estado : 'casa';
+    const gatos = this.lista.filter(m => m.especie === 'gato' && !m.viajando && m.grupo.visible);
+    for (const m of gatos) {
+      if (m.montaRobot) {
+        const r = m.montaRobot;
+        m.tMonta = (m.tMonta || 0) + dt;
+        if (!robot || r !== robot || !robot.malla.visible || robot.estado === 'casa' || m.tMonta > 25) {
+          m.montaRobot = null;
+          m.grupo.position.y = 0;
+          m.alturaBase = 0;
+          const off = new THREE.Vector3(0.32, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), m.grupo.rotation.y + Math.PI / 2);
+          m.grupo.position.add(off);
+          m.estado = 'quieto';
+          m.t = 0;
+          this.eventos.particula('😸', m, 2);
+          continue;
+        }
+        const p = robot.malla.position;
+        m.grupo.position.set(p.x, 0.1, p.z);
+        m.grupo.rotation.y = robot.malla.rotation.y;
+        continue;
+      }
+      if (m.persigue) {
+        m.persigue.t -= dt;
+        m.persigue.cada -= dt;
+        if (!robot || !robot.malla.visible || m.persigue.t <= 0) { m.persigue = null; continue; }
+        if (m.persigue.cada <= 0) {
+          m.persigue.cada = 0.6;
+          const p = robot.malla.position;
+          if (m.grupo.position.distanceTo(p) > 0.5 && !this.ir(m, celdaDe(p.x, p.z), null, 'correr')) m.persigue = null;
+          else if (Math.random() < 0.4) this.accion(m, 'manotazo', 0.8, { objetivoMirar: p.clone() });
+        }
+      }
+      if (m.vaAMontar) {
+        m.vaAMontar.t -= dt;
+        const p = robot && robot.malla.position;
+        if (!robot || !robot.malla.visible || robot.estado === 'casa' || m.vaAMontar.t <= 0) { m.vaAMontar = null; continue; }
+        if (m.grupo.position.distanceTo(p) < 0.62) {
+          m.vaAMontar = null;
+          m.montaRobot = robot;
+          m.tMonta = 0;
+          m.ruta = [];
+          m.estado = 'quieto';
+          this.eventos.particula('😺', m, 2);
+          if (this.eventos.sonido) this.eventos.sonido('miau', m);
+        } else if ((m.vaAMontar.cada -= dt) <= 0) {
+          m.vaAMontar.cada = 0.5;
+          if (!this.ir(m, celdaDe(p.x, p.z), null, 'correr')) m.vaAMontar = null;
+        }
+      }
+    }
+    if (!robot || antes !== 'casa' || this.estadoRobot === 'casa') return;
+    const libres = gatos.filter(m => !m.montaRobot && !m.persigue && !m.vaAMontar && m.estado !== 'dormir' && !m.cogida && !m.encima && m.grupo.position.distanceTo(robot.malla.position) < 4.5);
+    const forzada = this.forzarReaccion;
+    this.forzarReaccion = null;
+    if (!libres.length || (!forzada && Math.random() > 0.6)) return;
+    const m = libres[Math.floor(Math.random() * libres.length)];
+    const r = forzada === 'susto' ? 0 : forzada === 'perseguir' ? 0.5 : forzada === 'montar' ? 0.9 : Math.random();
+    if (r < 0.38) {
+      this.accion(m, 'bufar', 1.1, { objetivoMirar: robot.malla.position.clone() });
+      this.eventos.particula('🙀', m, 2);
+      setTimeout(() => {
+        if (!this.lista.includes(m) || m.montaRobot) return;
+        const c = this.celdaLibreAlAzar(this.bloqueadas());
+        if (c) this.ir(m, c, null, 'correr');
+      }, 1100);
+    } else if (r < 0.72) {
+      m.persigue = { t: 7 + Math.random() * 5, cada: 0.2 };
+      this.eventos.particula('❗', m, 2);
+    } else {
+      m.vaAMontar = { t: 10, cada: 0 };
+      this.eventos.particula('😼', m, 2);
+    }
+  }
+
   verTele(tele, seg = 45) {
     const gatos = this.lista.filter(m => m.especie === 'gato' && !m.viajando && m.grupo.visible);
     const mira = tele.position.clone();
@@ -1734,6 +1811,14 @@ export class GestorMascotas {
     }
 
     for (const m of this.lista) {
+      if (m.montaRobot) {
+        m.t += dt;
+        if (m.partes && m.partes.mixer) {
+          ponerClip(m.partes, 'sit', 0.2);
+          m.partes.mixer.update(dt);
+        }
+        continue;
+      }
       if (m.viajando) {
         m.t += dt;
         if (m.partes && m.partes.mixer) {
@@ -2063,7 +2148,14 @@ export class GestorMascotas {
         m.tParticula -= dt;
         if (m.tParticula <= 0) {
           m.tParticula = 1.6;
-          this.eventos.particula('💤', m);
+          this.eventos.particula(Math.random() < 0.5 ? '💤' : 'Zz', m);
+        }
+        if (m.e.gato && this.eventos.sonido) {
+          m.tRonroneo = (m.tRonroneo ?? 2 + Math.random() * 3) - dt;
+          if (m.tRonroneo <= 0) {
+            m.tRonroneo = 5 + Math.random() * 4;
+            this.eventos.sonido('ronroneo-dormido', m);
+          }
         }
         if (m.energia >= 95 && !(m.dormirHasta && m.t < m.dormirHasta)) {
           m.dormirHasta = 0;

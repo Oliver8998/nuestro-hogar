@@ -144,6 +144,70 @@ function bici(x, Y, z, ruedas) {
   ];
 }
 
+function extruir(puntos, ancho, bisel = 0.04) {
+  const sh = new THREE.Shape();
+  puntos.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y)));
+  sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: ancho - bisel * 2, bevelEnabled: true, bevelThickness: bisel, bevelSize: bisel, bevelSegments: 2, curveSegments: 6 });
+  g.translate(0, 0, -(ancho - bisel * 2) / 2);
+  return g.toNonIndexed();
+}
+
+function curva(x0, y0, cx, cy, x1, y1, n = 5) {
+  const pts = [];
+  for (let k = 1; k <= n; k++) {
+    const t = k / n;
+    pts.push([(1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1, (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y1]);
+  }
+  return pts;
+}
+
+function geoCoche() {
+  const cuerpo = extruir([
+    [-1.0, 0.22], [1.0, 0.22], [1.04, 0.36],
+    ...curva(1.04, 0.36, 1.04, 0.56, 0.86, 0.58),
+    [0.42, 0.63], [-0.78, 0.64],
+    ...curva(-0.78, 0.64, -1.02, 0.63, -1.03, 0.46),
+    [-1.03, 0.3]
+  ], 0.94, 0.035);
+  const techo = extruir([[0.3, 0.96], [0.08, 1.04], [-0.6, 1.04], [-0.76, 0.96]], 0.82, 0.02);
+  const pilares = [];
+  for (const z of [0.4, -0.4]) {
+    pilares.push(pieza(0.07, 0.34, 0.03, -0.24, 0.8, z * 1.01));
+  }
+  const retrovisores = [pieza(0.1, 0.07, 0.09, 0.32, 0.68, 0.52), pieza(0.1, 0.07, 0.09, 0.32, 0.68, -0.52)];
+  return unir([cuerpo, techo, ...pilares, ...retrovisores]);
+}
+
+function geoCristal() {
+  return extruir([[0.44, 0.62], [0.1, 0.97], [-0.62, 0.97], [-0.82, 0.62]], 0.8, 0.02);
+}
+
+function geoNegro() {
+  const p = [
+    pieza(0.08, 0.12, 0.96, 1.02, 0.28, 0), pieza(0.08, 0.12, 0.96, -1.03, 0.28, 0),
+    pieza(0.03, 0.08, 0.36, 1.07, 0.42, 0)
+  ];
+  for (const [rx, rz] of [[0.62, 0.475], [0.62, -0.475], [-0.62, 0.475], [-0.62, -0.475]]) {
+    const a = new THREE.CircleGeometry(0.26, 12, 0, Math.PI);
+    if (rz < 0) a.rotateY(Math.PI);
+    a.translate(rx, 0.2, rz + Math.sign(rz) * 0.012);
+    p.push(a.toNonIndexed());
+  }
+  return unir(p);
+}
+
+function geoLlantas() {
+  const p = [];
+  for (const [rx, rz] of [[0.62, 0.5], [0.62, -0.5], [-0.62, 0.5], [-0.62, -0.5]]) {
+    const w = new THREE.CylinderGeometry(0.11, 0.11, 0.04, 12);
+    w.rotateX(Math.PI / 2);
+    w.translate(rx, 0.2, rz);
+    p.push(w.toNonIndexed());
+  }
+  return unir(p);
+}
+
 function unir(lista) {
   return mergeGeometries(lista.map(g => {
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
@@ -178,7 +242,7 @@ export class Calle {
 
     const ruedas = [];
     for (const [rx, rz] of [[0.62, 0.45], [0.62, -0.45], [-0.62, 0.45], [-0.62, -0.45]]) {
-      const w = new THREE.CylinderGeometry(0.2, 0.2, 0.16, 10);
+      const w = new THREE.CylinderGeometry(0.2, 0.2, 0.18, 14);
       w.rotateX(Math.PI / 2);
       w.translate(rx, 0.2, rz);
       ruedas.push(w.toNonIndexed());
@@ -219,12 +283,14 @@ export class Calle {
       R.add(im);
       return im;
     };
-    this.mCuerpo = crear(unir([pieza(2.0, 0.5, 0.95, 0, 0.42, 0), pieza(0.95, 0.06, 0.87, -0.1, 1.08, 0)]), mat(0xffffff, { roughness: 0.45, metalness: 0.2 }));
-    this.mCristal = crear(pieza(1.05, 0.42, 0.85, -0.1, 0.86, 0), mat(0x9fc3d6, { roughness: 0.2 }));
+    this.mCuerpo = crear(geoCoche(), mat(0xffffff, { roughness: 0.35, metalness: 0.25 }));
+    this.mCristal = crear(geoCristal(), mat(0x3d5566, { roughness: 0.12, metalness: 0.4 }));
     this.mRuedas = crear(unir(ruedas), mat(0x26282b, { roughness: 0.9 }));
-    this.mFaros = crear(unir([pieza(0.04, 0.1, 0.18, 1.0, 0.5, 0.3), pieza(0.04, 0.1, 0.18, 1.0, 0.5, -0.3)]), this.matFaro);
-    this.mPilotos = crear(unir([pieza(0.04, 0.1, 0.18, -1.0, 0.5, 0.3), pieza(0.04, 0.1, 0.18, -1.0, 0.5, -0.3)]), this.matPiloto);
-    this.mTaxi = crear(pieza(0.3, 0.12, 0.2, -0.1, 1.17, 0), mat(0xffe27a, { emissive: 0xffd040, emissiveIntensity: 0.3 }));
+    this.mNegro = crear(geoNegro(), mat(0x2e3033, { roughness: 0.6, side: THREE.DoubleSide }));
+    this.mLlantas = crear(geoLlantas(), mat(0xc9ccd1, { roughness: 0.35, metalness: 0.6 }));
+    this.mFaros = crear(unir([pieza(0.05, 0.09, 0.2, 1.04, 0.47, 0.3), pieza(0.05, 0.09, 0.2, 1.04, 0.47, -0.3)]), this.matFaro);
+    this.mPilotos = crear(unir([pieza(0.05, 0.1, 0.18, -1.04, 0.5, 0.32), pieza(0.05, 0.1, 0.18, -1.04, 0.5, -0.32)]), this.matPiloto);
+    this.mTaxi = crear(pieza(0.3, 0.12, 0.2, -0.25, 1.13, 0), mat(0xffe27a, { emissive: 0xffd040, emissiveIntensity: 0.3 }));
     const col = new THREE.Color();
     lista.forEach((d, i) => {
       let c = COLORES[Math.floor(r() * COLORES.length)];
@@ -599,10 +665,10 @@ export class Calle {
       if (d.horiz) v.set(d.s, this.Y, d.carril);
       else v.set(d.carril, this.Y, d.s);
       m4.compose(v, q.setFromAxisAngle(eje, d.giro), d.escala);
-      for (const m of [this.mCuerpo, this.mCristal, this.mRuedas, this.mFaros, this.mPilotos]) m.setMatrixAt(i, m4);
+      for (const m of [this.mCuerpo, this.mCristal, this.mRuedas, this.mNegro, this.mLlantas, this.mFaros, this.mPilotos]) m.setMatrixAt(i, m4);
       this.mTaxi.setMatrixAt(i, d.tipo === 'taxi' ? m4 : fuera);
     });
-    for (const m of [this.mCuerpo, this.mCristal, this.mRuedas, this.mFaros, this.mPilotos, this.mTaxi]) m.instanceMatrix.needsUpdate = true;
+    for (const m of [this.mCuerpo, this.mCristal, this.mRuedas, this.mNegro, this.mLlantas, this.mFaros, this.mPilotos, this.mTaxi]) m.instanceMatrix.needsUpdate = true;
   }
 
   especial(r = Math.random) {
@@ -863,4 +929,8 @@ function azarSemilla(texto) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+export function piezasCoche() {
+  return { cuerpo: geoCoche(), cristal: geoCristal(), negro: geoNegro(), llantas: geoLlantas() };
 }

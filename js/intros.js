@@ -290,26 +290,45 @@ export const INTROS = {
  },
  "tender": {
   "que": "La lavadora ha terminado: toca tender la ropa.",
-  "como": "La cuerda se mueve. Suelta cada prenda justo encima de una pinza libre. ¡Si cae al suelo hay que volver a lavarla!",
-  "video": false
+  "como": "La cuerda se mueve. Suelta cada prenda justo encima de una pinza libre. ¡Si cae al suelo hay que volver a lavarla!"
  },
  "entrenar": {
   "que": "Enseñadle un truco nuevo a vuestra mascota.",
-  "como": "Un aro se va cerrando: toca «¡Ahora!» cuando coincida con el círculo. 5 intentos.",
-  "video": false
+  "como": "Un aro se va cerrando: toca «¡Ahora!» cuando coincida con el círculo. 5 intentos."
  },
  "carrera": {
   "que": "Carrera contra las mascotas del barrio.",
-  "como": "Alterna los dos botones lo más rápido que puedas para que tu mascota corra más.",
-  "video": false
+  "como": "Alterna los dos botones lo más rápido que puedas para que tu mascota corra más."
  },
  "paseo": {
   "que": "Un paseo por el parque con vuestra mascota.",
-  "como": "Toca para saltar charcos y piedras, y coge todo lo que encuentres por el camino.",
-  "video": false
+  "como": "Toca para saltar charcos y piedras, y coge todo lo que encuentres por el camino."
+ },
+ "bano": {
+  "que": "Toca baño: dejad a vuestra mascota limpita y suave.",
+  "como": "Frota con la esponja por todo el cuerpo hasta llenarlo de espuma y luego aclara con la ducha."
+ },
+ "limp:ventanal": {
+  "que": "Los ventanales están llenos de huellas y polvo.",
+  "como": "Arrastra el dedo por el cristal para limpiarlo entero."
+ },
+ "limp:llenar": {
+  "que": "La regadera está vacía: hay que llenarla en el grifo.",
+  "como": "Mantén pulsado para abrir el grifo y suelta justo cuando el agua llegue a la marca. ¡Sin desbordar!"
+ },
+ "limp:regar": {
+  "que": "La planta tiene sed.",
+  "como": "Mantén pulsado encima de la tierra seca para echar agua. ¡Sin encharcarla!"
+ },
+ "limp:peces": {
+  "que": "Los peces tienen hambre.",
+  "como": "Toca el agua para echar escamas. Cada pez tiene que comer hasta llenarse, sin desperdiciar mucha comida."
+ },
+ "limp:canal": {
+  "que": "Los gatos quieren ver la tele, pero solo les gusta un canal.",
+  "como": "Cambia de canal con el mando hasta dar con el que les gusta. Si zapeas mucho o pones algo aburrido, se enfadan y se van."
  },
  "cocinar": {
-  "como": "La aguja va y viene: pulsa cuando esté en la zona verde para que cada paso salga en su punto. Son 3 pasos.",
-  "video": false
+  "como": "La aguja va y viene: pulsa cuando esté en la zona verde para que cada paso salga en su punto. Son 3 pasos."
  }
 };

@@ -42,11 +42,45 @@ function esfera(sx, sy, sz, material, x, y, z) {
   return m;
 }
 
+function crearMoscas(n = 2) {
+  const grupo = new THREE.Group();
+  const cuerpo = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.5 });
+  const ala = new THREE.MeshBasicMaterial({ color: 0xe8f4fa, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+  const geoC = new THREE.SphereGeometry(0.018, 8, 6);
+  const geoA = new THREE.PlaneGeometry(0.03, 0.016);
+  for (let k = 0; k < n; k++) {
+    const f = new THREE.Group();
+    const c = new THREE.Mesh(geoC, cuerpo);
+    c.scale.set(1, 0.85, 1.3);
+    f.add(c);
+    for (const lado of [-1, 1]) {
+      const a = new THREE.Mesh(geoA, ala);
+      a.position.set(lado * 0.018, 0.01, 0);
+      a.rotation.x = -Math.PI / 2;
+      a.userData.lado = lado;
+      f.add(a);
+    }
+    f.userData = { fase: Math.random() * 6, r: 0.13 + Math.random() * 0.08, v: 2.2 + Math.random() * 1.6, h: 0.22 + Math.random() * 0.1, sentido: k % 2 ? 1 : -1 };
+    grupo.add(f);
+  }
+  return grupo;
+}
+
 function modelo(tipo) {
   const g = new THREE.Group();
   const nuevo = modeloSuelto(`sucio-${tipo === 'bichos' ? 'hormiga' : tipo}`);
   if (nuevo && tipo !== 'bichos' && tipo !== 'telarana') {
     g.add(nuevo);
+    if (tipo === 'caca') {
+      nuevo.traverse(o => {
+        if (!o.isMesh || !o.material) return;
+        const mm = Array.isArray(o.material) ? o.material[0] : o.material;
+        const hex = mm.color ? mm.color.getHex() : 0;
+        if (mm.transparent || hex === 0x2a2a2a || (mm.color && mm.color.r < 0.05 && mm.color.g < 0.05 && mm.color.b < 0.05)) o.visible = false;
+      });
+      g.userData.moscas = crearMoscas();
+      g.add(g.userData.moscas);
+    }
     const alto = { polvo: 0.2, barro: 0.12, caca: 0.3 }[tipo] ?? 0.2;
     const r = { polvo: 0.28, barro: 0.32, caca: 0.25 }[tipo] ?? 0.3;
     g.add(zona(new THREE.CylinderGeometry(r, r, alto, 10)));
@@ -81,6 +115,8 @@ function modelo(tipo) {
     g.add(esfera(0.17, 0.08, 0.17, m, 0, 0.04, 0));
     g.add(esfera(0.12, 0.07, 0.12, m, 0, 0.1, 0));
     g.add(esfera(0.07, 0.07, 0.07, m, 0.005, 0.15, 0));
+    g.userData.moscas = crearMoscas();
+    g.add(g.userData.moscas);
     g.add(zona(new THREE.CylinderGeometry(0.25, 0.25, 0.3, 10)));
   } else if (tipo === 'bichos') {
     const m = mat(0x1e1a18);
@@ -457,6 +493,17 @@ export class Suciedad {
       } else if (obj.scale.x < 1) {
         obj.scale.setScalar(Math.min(1, obj.scale.x + dt * 3));
       }
+      const ms = obj.userData.moscas || (obj.children[0] && obj.children[0].userData && obj.children[0].userData.moscas);
+      if (ms) {
+        ms.children.forEach(f => {
+          const d = f.userData;
+          d.fase += dt * d.v * d.sentido;
+          const zig = Math.sin(this.t * 7 + d.fase * 3) * 0.035;
+          f.position.set(Math.cos(d.fase) * (d.r + zig), d.h + Math.sin(this.t * 5 + d.fase * 2) * 0.05, Math.sin(d.fase) * (d.r - zig));
+          f.rotation.y = -d.fase * d.sentido;
+          for (const a of f.children) if (a.userData.lado) a.rotation.z = a.userData.lado * Math.sin(this.t * 90) * 0.9;
+        });
+      }
       if (u.hormigas) {
         u.hormigas.children.forEach(h => {
           const a = (h.userData.fase + this.t * 0.12) * Math.PI * 2;
@@ -513,7 +560,15 @@ export class Suciedad {
       const dx = destino.x - p.x;
       const dz = destino.z - p.z;
       const dist = Math.hypot(dx, dz);
-      if (dist < 0.03) {
+      r.tMover = (r.tMover || 0) + dt;
+      const atascado = r.tMover > 1 && r.ultDist !== undefined && Math.abs(r.ultDist - dist) < 0.002 * dt * 60;
+      r.atasco = atascado ? (r.atasco || 0) + dt : 0;
+      r.ultDist = dist;
+      if (dist < 0.08 || r.atasco > 1.2 || r.tMover > 14) {
+        r.tMover = 0;
+        r.atasco = 0;
+        r.ultDist = undefined;
+        if (dist >= 0.08 && dist < 0.6) { p.x = destino.x; p.z = destino.z; }
         alLlegar();
         return;
       }

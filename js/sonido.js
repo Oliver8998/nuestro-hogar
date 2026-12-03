@@ -11,6 +11,8 @@ try {
   if (!isNaN(v)) volEfectos = Math.max(0, Math.min(1, v));
 } catch (e) {}
 let busEfectos = null;
+let busPiso = null;
+let enPiso = true;
 
 function contexto() {
   if (!ctx) {
@@ -20,12 +22,15 @@ function contexto() {
     busEfectos = ctx.createGain();
     busEfectos.gain.value = volEfectos;
     busEfectos.connect(ctx.destination);
+    busPiso = ctx.createGain();
+    busPiso.gain.value = enPiso ? 1 : 0;
+    busPiso.connect(busEfectos);
   }
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
 }
 
-function nota(freq, inicio, duracion, { tipo = 'sine', volumen = 0.15, hasta = null } = {}) {
+function nota(freq, inicio, duracion, { tipo = 'sine', volumen = 0.15, hasta = null, piso = false, filtro = 0 } = {}) {
   const c = contexto();
   if (!c || !activo || volEfectos <= 0.001) return;
   const t = c.currentTime + inicio;
@@ -37,13 +42,22 @@ function nota(freq, inicio, duracion, { tipo = 'sine', volumen = 0.15, hasta = n
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(volumen, t + 0.012);
   g.gain.exponentialRampToValueAtTime(0.0001, t + duracion);
-  osc.connect(g).connect(busEfectos);
+  let salida = g;
+  if (filtro) {
+    const f = c.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = filtro;
+    g.connect(f);
+    salida = f;
+  }
+  osc.connect(g);
+  salida.connect(piso ? busPiso : busEfectos);
   osc.start(t);
   osc.stop(t + duracion + 0.02);
 }
 
 let bufRuido = null;
-function ruido(duracion, { volumen = 0.08, freq = 1800, q = 1, inicio = 0 } = {}) {
+function ruido(duracion, { volumen = 0.08, freq = 1800, q = 1, inicio = 0, piso = false, hasta = null } = {}) {
   const c = contexto();
   if (!c || !activo) return;
   if (!bufRuido) {
@@ -58,10 +72,11 @@ function ruido(duracion, { volumen = 0.08, freq = 1800, q = 1, inicio = 0 } = {}
   f.type = 'bandpass';
   f.frequency.value = freq;
   f.Q.value = q;
+  if (hasta) f.frequency.exponentialRampToValueAtTime(hasta, t + duracion);
   const g = c.createGain();
   g.gain.setValueAtTime(volumen, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + duracion);
-  src.connect(f).connect(g).connect(busEfectos);
+  src.connect(f).connect(g).connect(piso ? busPiso : busEfectos);
   src.start(t, Math.random() * 0.5);
   src.stop(t + duracion + 0.02);
 }
@@ -93,7 +108,7 @@ function ambiente(nivel) {
     f.frequency.value = 520;
     const g = c.createGain();
     g.gain.value = 0;
-    src.connect(f).connect(g).connect(busEfectos);
+    src.connect(f).connect(g).connect(busPiso);
     src.start();
     amb = { g };
   }
@@ -153,11 +168,39 @@ export const sonido = {
     if (tipo === 0) {
       const base = 150 + Math.random() * 160;
       const n = 2 + Math.floor(Math.random() * 3);
-      for (let k = 0; k < n; k++) nota(base * (0.85 + Math.random() * 0.4), k * 0.09, 0.07 + Math.random() * 0.05, { tipo: 'triangle', volumen: 0.012, hasta: base * (0.8 + Math.random() * 0.5) });
-      ruido(0.18, { volumen: 0.004, freq: 900 + Math.random() * 600, q: 0.6 });
+      for (let k = 0; k < n; k++) nota(base * (0.85 + Math.random() * 0.4), k * 0.09, 0.07 + Math.random() * 0.05, { tipo: 'triangle', volumen: 0.012, hasta: base * (0.8 + Math.random() * 0.5), piso: true });
+      ruido(0.18, { volumen: 0.004, freq: 900 + Math.random() * 600, q: 0.6, piso: true });
     } else {
       const escala = [392, 440, 494, 523, 587, 659];
-      for (let k = 0; k < 3; k++) nota(escala[Math.floor(Math.random() * escala.length)], k * 0.16, 0.14, { tipo: 'sine', volumen: 0.01 });
+      for (let k = 0; k < 3; k++) nota(escala[Math.floor(Math.random() * escala.length)], k * 0.16, 0.14, { tipo: 'sine', volumen: 0.01, piso: true });
+    }
+  },
+  ponerEnPiso(si) {
+    if (enPiso === si) return;
+    enPiso = si;
+    if (busPiso && ctx) busPiso.gain.setTargetAtTime(si ? 1 : 0, ctx.currentTime, 0.25);
+  },
+  get enPiso() {
+    return enPiso;
+  },
+  ciudad(tipo = null) {
+    const c = contexto();
+    if (!c || !activo || !enPiso) return;
+    const t = tipo || ['claxon', 'claxon', 'derrape', 'sirena', 'moto', 'pitidos'][Math.floor(Math.random() * 6)];
+    const v = 0.5 + Math.random() * 0.5;
+    if (t === 'claxon') {
+      const f = 330 + Math.random() * 120;
+      nota(f, 0, 0.22, { tipo: 'square', volumen: 0.012 * v, piso: true, filtro: 900 });
+      if (Math.random() < 0.6) nota(f, 0.3, 0.35, { tipo: 'square', volumen: 0.012 * v, piso: true, filtro: 900 });
+    } else if (t === 'pitidos') {
+      for (let k = 0; k < 3; k++) nota(420, k * 0.18, 0.1, { tipo: 'square', volumen: 0.008 * v, piso: true, filtro: 1000 });
+    } else if (t === 'derrape') {
+      ruido(0.9, { volumen: 0.012 * v, freq: 2400, q: 7, piso: true, hasta: 1500 });
+      ruido(0.7, { volumen: 0.006 * v, freq: 3200, q: 9, piso: true, inicio: 0.15, hasta: 2000 });
+    } else if (t === 'sirena') {
+      for (let k = 0; k < 4; k++) nota(k % 2 ? 620 : 780, k * 0.45, 0.45, { tipo: 'sine', volumen: 0.006 * v, piso: true, filtro: 1400 });
+    } else if (t === 'moto') {
+      nota(90, 0, 1.6, { tipo: 'sawtooth', volumen: 0.01 * v, hasta: 140, piso: true, filtro: 500 });
     }
   },
   pop() {
@@ -224,13 +267,13 @@ export const sonido = {
     g.gain.exponentialRampToValueAtTime(0.085, t + 0.05);
     g.gain.setValueAtTime(0.085, t + d * 0.6);
     g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    osc.connect(f1).connect(f2).connect(g).connect(busEfectos);
+    osc.connect(f1).connect(f2).connect(g).connect(busPiso);
     osc.start(t);
     vib.start(t);
     osc.stop(t + d + 0.05);
     vib.stop(t + d + 0.05);
   },
-  ronroneo(duracion = 1.6) {
+  ronroneo(duracion = 1.6, vol = 0.5) {
     const c = contexto();
     if (!c || !activo || volEfectos <= 0.001) return;
     if (!bufRuido) ruido(0.01, { volumen: 0.0001 });
@@ -250,10 +293,10 @@ export const sonido = {
     lfo.connect(lg).connect(am.gain);
     const g = c.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.5, t + 0.25);
-    g.gain.setValueAtTime(0.5, t + duracion - 0.3);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.25);
+    g.gain.setValueAtTime(vol, t + duracion - 0.3);
     g.gain.exponentialRampToValueAtTime(0.0001, t + duracion);
-    src.connect(f).connect(am).connect(g).connect(busEfectos);
+    src.connect(f).connect(am).connect(g).connect(busPiso);
     src.start(t);
     lfo.start(t);
     src.stop(t + duracion + 0.05);
