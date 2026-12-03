@@ -509,6 +509,44 @@ export class GestorMascotas {
     };
   }
 
+  dejarEn(m, p) {
+    const libre = this.libreChoque();
+    if (!libre(p.x, p.z, { r: 0.25 })) return false;
+    if (m.encima) m.encima = null;
+    m.ruta = [];
+    m.alLlegar = null;
+    m.salto = null;
+    m.alturaBase = 0;
+    m.alturaCama = 0;
+    m.alturaSofa = 0;
+    m.sofa = null;
+    m.dormirHasta = 0;
+    m.grupo.position.set(p.x, 0, p.z);
+    m.grupo.position.y = 0;
+    this.accion(m, 'sentado', 2.5);
+    this.eventos.particula('💕', m);
+    return true;
+  }
+
+  sitioDormir(m) {
+    const libre = this.libreChoque();
+    const ok = (x, z, a) => [[0, 0], [0.34, 0], [-0.34, 0], [0.16, 0.2], [0.16, -0.2], [-0.16, 0.2], [-0.16, -0.2]].every(([f, l]) => libre(x + Math.sin(a) * f + Math.cos(a) * l, z + Math.cos(a) * f - Math.sin(a) * l));
+    const base = m.objetivoAngulo ?? m.angulo ?? 0;
+    const angs = Array.from({ length: 8 }, (_, k) => base + k * Math.PI / 4).sort((a, b) => Math.abs(Math.sin((a - base) / 2)) - Math.abs(Math.sin((b - base) / 2)));
+    const p = m.grupo.position;
+    for (const a of angs) if (ok(p.x, p.z, a)) return { ang: a, mover: false };
+    const [ci, cj] = celdaDe(p.x, p.z);
+    const bloq = this.bloqueadas();
+    for (let r = 1; r <= 4; r++) {
+      for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) {
+        if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r || i < 0 || j < 0 || i >= NX || j >= NZ || bloq.has(i * NZ + j)) continue;
+        const c = centroCelda(i, j);
+        for (const a of angs) if (ok(c.x, c.z, a)) return { ang: a, mover: true, celda: [i, j] };
+      }
+    }
+    return null;
+  }
+
   rutaHasta(desde, hasta) {
     usarRejilla(this.muebles);
     const bloq = this.bloqueadas();
@@ -1825,6 +1863,18 @@ export class GestorMascotas {
   }
 
   dormir(m, cama) {
+    if (!cama && !m.encima && m.partes && m.partes.propio && (m.alturaBase || 0) < 0.05) {
+      const s = this.sitioDormir(m);
+      if (s && s.mover && !m.buscandoCama) {
+        m.buscandoCama = true;
+        if (this.ir(m, s.celda, () => { this.dormir(m, null); m.buscandoCama = false; })) return;
+        m.buscandoCama = false;
+      }
+      if (s && !s.mover) {
+        m.angulo = s.ang;
+        m.objetivoAngulo = s.ang;
+      }
+    }
     m.estado = 'dormir';
     m.tEstado = 8;
     m.alAcabar = null;

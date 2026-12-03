@@ -1358,3 +1358,10 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## v200
 - Fuera el aviso de arriba con el nombre de la sala al cambiar de habitación/planta (tapaba la cámara); queda el efecto del ascensor.
+
+## v201
+- Pisos de vecinos: siempre dentro de un edificio normal (`edificio.ponerTipo(null)` si `e.npc`); antes Mamá (nivel 3) y Pilar (nivel 4) salían como casa a pie de calle.
+- Periódico: una edición al día (sale a las 7:00, `HORA_PERIODICO`) y la paloma solo viene si no se ha leído hoy (`hogar-periodico-leido` = `claveDia()`). Fuera las etiquetas «NUEVO». Cada edición: oferta, 4 titulares y 5 consejos.
+- Muchos más contenidos en noticias.js: `TRUCOS_EXTRA` (consejos del juego nuevos), `CONSEJOS_HOGAR` (consejos de casa, mascotas y pareja) y `TITULARES` (titulares inventados del barrio). 227 consejos y 115 titulares en total, rotando sin repetir hasta dar la vuelta.
+- Gatos: botón «✋ Mover» en su menú; luego se toca el suelo y se dejan allí (`soltarMascotaEn` en main, `controles.eventos.soltarMascotaEn`, `mascotas.dejarEn`).
+- Gatos durmiendo en el suelo: antes de tumbarse buscan una orientación sin muebles alrededor (`mascotas.sitioDormir`); si no cabe, se van andando a una casilla cercana libre y se duermen allí.

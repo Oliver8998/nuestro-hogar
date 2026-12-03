@@ -64,7 +64,7 @@ import { separar } from './choques.js';
 import { Edificio } from './edificio.js';
 import { anotarActividad, actividadNueva, marcarActividadVista, textoActividad, mostrarBienvenida, mostrarGuiaTarde } from './bienvenida.js';
 import { Inmobiliaria, INV, NIVEL_INMOBILIARIA } from './inmobiliaria.js';
-import { noticias as listaNoticias, multOferta, ofertaDe, siguienteNoticia } from './noticias.js';
+import { noticias as listaNoticias, multOferta, ofertaDe, siguienteNoticia, claveDia } from './noticias.js';
 aplicarTamTexto();
 
 activarTraduccion();
@@ -1836,7 +1836,7 @@ function cabeceraMascota(m) {
 
 function opcionesMascota(m) {
   const todas = opcionesMascotaTodas(m);
-  const principales = ['Mimos', 'Comer', 'Jugar'];
+  const principales = ['Mimos', 'Comer', 'Jugar', 'Mover'];
   const menu = todas.filter(o => principales.some(p => o.texto.startsWith(p)));
   const resto = todas.filter(o => !menu.includes(o));
   menu.push({
@@ -1859,6 +1859,15 @@ function opcionesMascotaTodas(m) {
   const comida = inventario.cantidad('pienso');
   const chuches = inventario.cantidad('chuches');
   return [
+    {
+      icono: '✋', texto: 'Mover', accion: () => {
+        mascotaMoviendo = m;
+        seleccionarMascota(null);
+        ui.cerrarMenu && ui.cerrarMenu();
+        document.body.classList.add('moviendo-mascota');
+        ui.avisoSuave(`✋ Tocad el suelo donde queréis dejar a ${m.nombre}`);
+      }
+    },
     {
       icono: '💕', texto: 'Mimos', accion: () => {
         mascotas.acariciar(m);
@@ -1973,6 +1982,27 @@ function elegirAccesorio(m) {
     botones,
     columna: true
   });
+}
+
+let mascotaMoviendo = null;
+function soltarMascotaEn(p) {
+  const m = mascotaMoviendo;
+  if (!m) return false;
+  mascotaMoviendo = null;
+  document.body.classList.remove('moviendo-mascota');
+  if (!mascotas.lista.includes(m)) return true;
+  if (!p) {
+    ui.aviso('Tocad el suelo del piso', true);
+    return true;
+  }
+  if (!mascotas.dejarEn(m, p)) {
+    sonido.error();
+    ui.aviso(`🚫 Ahí no cabe ${m.nombre}`, true);
+    return true;
+  }
+  sonido.pop();
+  guardar();
+  return true;
 }
 
 function seleccionarMascota(m) {
@@ -2386,6 +2416,7 @@ controles = new Controles(canvas, camaraIso, gestor, sala, mascotas, entregas, {
   },
   distCuadro: r => Math.min(paredObjs ? paredObjs.distancia(r) : Infinity, mas && !visitando ? mas.cuadros.distancia(r) : Infinity),
   moverParedA: r => !!(paredObjs && paredObjs.moverA(r)),
+  soltarMascotaEn: p => soltarMascotaEn(p),
   tocarCuadro: r => {
     if (mas && mas.cuadros.colocando) return mas.cuadros.tocar(r);
     if (paredObjs && paredObjs.tocar(r)) return true;
@@ -4849,7 +4880,7 @@ function verHabitacionVisita(i) {
   }
   const ext = exteriorDe(habsCasa(e)[i], e);
   sala.modoExterior(ext ? ext.tipo : null);
-  edificio.ponerTipo(tipoEdificio(ext, n));
+  edificio.ponerTipo(e.npc ? (ext ? ext.tipo : null) : tipoEdificio(ext, n));
   sala.pintarSuelo(ext ? ext.suelo : casa.suelo);
   sala.pintarParedes(h.paredes || vacia.paredes, n > 0 || i > 0 ? casa.pared : null);
   ambiente.vista = ['calle', 'calle', 'tejados', 'jardin', 'colinas'][n];
@@ -5157,14 +5188,13 @@ function noticiasVistas() {
   try { return Number(localStorage.getItem('hogar-noticias-vistas')) || 0; } catch { return 0; }
 }
 
+function periodicoLeidoHoy() {
+  try { return localStorage.getItem('hogar-periodico-leido') === claveDia(); } catch { return false; }
+}
+
 function noticiasNuevas() {
-  if (!estado.bienvenida) return [];
-  let vistas = noticiasVistas();
-  if (!vistas) {
-    vistas = Date.now() - 6 * 3600000;
-    try { localStorage.setItem('hogar-noticias-vistas', String(vistas)); } catch {}
-  }
-  return listaNoticias(Date.now(), 1).filter(n => n.t > vistas);
+  if (!estado.bienvenida || periodicoLeidoHoy()) return [];
+  return listaNoticias(Date.now(), 1);
 }
 
 const paloma = new Paloma(escena);
@@ -5225,7 +5255,7 @@ function abrirNoticias() {
   if (paloma.posado()) paloma.irse();
   const vistas = noticiasVistas();
   const lista = listaNoticias(Date.now(), 1);
-  try { localStorage.setItem('hogar-noticias-vistas', String(Date.now())); } catch {}
+  try { localStorage.setItem('hogar-noticias-vistas', String(Date.now())); localStorage.setItem('hogar-periodico-leido', claveDia()); } catch {}
   const hoy = new Date();
   const fecha = (f => f.charAt(0).toUpperCase() + f.slice(1))(hoy.toLocaleDateString(idioma() === 'en' ? 'en-GB' : 'es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
   const numero = Math.floor((hoy - new Date(2026, 0, 1)) / 86400000) + 1;
@@ -5237,7 +5267,8 @@ function abrirNoticias() {
   const oferta = lista.map((n, k) => [n, k]).find(([n]) => n.tipo === 'oferta');
   const barrio = lista.map((n, k) => [n, k]).filter(([n]) => n.tipo === 'barrio');
   const trucos = lista.map((n, k) => [n, k]).filter(([n]) => n.tipo === 'truco');
-  const nueva = n => n.t > vistas ? '<i class="pe-nuevo">NUEVO</i>' : '';
+  void vistas;
+  const nueva = () => '';
   let cuerpo = '';
   if (!lista.length) cuerpo = '<p class="pe-vacio">Hoy todavía no ha salido ninguna edición. La paloma trae el periódico cuando hay noticias.</p>';
   else {

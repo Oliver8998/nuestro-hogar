@@ -496,6 +496,10 @@ export class Controles {
         this.modo = 'nada';
         return;
       }
+      if (esToque && !this.capturaToque && this.eventos.soltarMascotaEn && this.eventos.soltarMascotaEn(this.puntoSuelo(e.clientX, e.clientY))) {
+        this.modo = 'nada';
+        return;
+      }
       if (esToque && this.seleccionado && !this.capturaToque && this.moverSeleccionadoA(e.clientX, e.clientY)) {
         this.ultimoToque = { t: 0, x: 0, y: 0 };
         this.modo = 'nada';
