@@ -473,6 +473,13 @@ function aplicarTam() {
   suciedad.jardin = !!estado.jardin || !!estado.patio;
   entregas.desplazarZ(fondo / 2 - 3);
   if (casa2) casa2.tiras.forEach((t, i) => { t.scale.x = (sala.largoPared(i) + 0.2) / 6.2; });
+  if (!visitando) setTimeout(reubicarPersonajes, 0);
+}
+
+function reubicarPersonajes() {
+  if (visitando) return;
+  if (vida && vida.reubicar) vida.reubicar();
+  if (mascotas && mascotas.reubicar) mascotas.reubicar();
 }
 
 function sacarDelAscensor() {
@@ -5703,7 +5710,7 @@ function colocarMenu(dt) {
   ui.posicionarMenu(s.x, s.y);
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.__h = { repararFugaVisita: () => repararFugaVisita(), instantanea: () => instantanea(), ruidoVecinoAbajo: t => ruidoVecinoAbajo(t), plantaAbajoAjena: () => plantaAbajoAjena(), abrirGemas: s => abrirGemas(s), abrirHabitaciones: () => abrirHabitaciones(), revisarDeseosMostrador: () => revisarDeseosMostrador(), deseosEnMostrador: t => deseosEnMostrador(t), contexto: () => contexto(), viajes: () => viajes, cambiarHabitacion: i => cambiarHabitacion(i), habsCasa: () => habsCasa(), paloma: () => paloma, abrirObras: () => abrirObras(), abrirPedidos, hacerObra, ambienteObj: ambiente, inventario, minijuegos, encargos, THREE, sala, paredObjs, interacciones, controles, guia, telefono, entregas, trabajos, estado, gestor, mascotas, casa2, mascotas2, social, sorpresas, controles, sala, opcionesMueble, opcionesMascota, sync, lofi, mas, ui, aplicarEstiloCasa, acogedor, pintarChipsVida, experiencia, suciedad, vida, inmobiliaria: () => inmobiliaria, registrar, abrirObras, refrescarHud, inicio, camaraIso, duo, album, usos, renderer, escena, guardar, sueno, juegos, edificio, aplicarRemoto, instantanea, arcade };
+if (new URLSearchParams(location.search).has('debug')) window.__h = { aplicarTam: () => aplicarTam(), repararFugaVisita: () => repararFugaVisita(), instantanea: () => instantanea(), ruidoVecinoAbajo: t => ruidoVecinoAbajo(t), plantaAbajoAjena: () => plantaAbajoAjena(), abrirGemas: s => abrirGemas(s), abrirHabitaciones: () => abrirHabitaciones(), revisarDeseosMostrador: () => revisarDeseosMostrador(), deseosEnMostrador: t => deseosEnMostrador(t), contexto: () => contexto(), viajes: () => viajes, cambiarHabitacion: i => cambiarHabitacion(i), habsCasa: () => habsCasa(), paloma: () => paloma, abrirObras: () => abrirObras(), abrirPedidos, hacerObra, ambienteObj: ambiente, inventario, minijuegos, encargos, THREE, sala, paredObjs, interacciones, controles, guia, telefono, entregas, trabajos, estado, gestor, mascotas, casa2, mascotas2, social, sorpresas, controles, sala, opcionesMueble, opcionesMascota, sync, lofi, mas, ui, aplicarEstiloCasa, acogedor, pintarChipsVida, experiencia, suciedad, vida, inmobiliaria: () => inmobiliaria, registrar, abrirObras, refrescarHud, inicio, camaraIso, duo, album, usos, renderer, escena, guardar, sueno, juegos, edificio, aplicarRemoto, instantanea, arcade };
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(reloj.getDelta(), 0.1);

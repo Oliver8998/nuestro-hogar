@@ -1335,3 +1335,9 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
   - Variantes de distribución que cambian cada 3 días (`turno`, `social.turnoExtra` para probar).
   - Mini-lenguaje de colocación: `F/I/D/A(id, t)` pegado a la pared del fondo/izquierda/derecha/frente mirando hacia dentro, `C(id, u, v)` en medio, `S(id, k)` encima de otro, `J(id, k, lado)` al lado (n/s/o/e, `al` para alinear con el cabecero), `Fr(id, k, dist)` delante de otro mirándolo (sofá frente a la tele, silla en el escritorio). Lo coloca `colocarDisenoVisita` (main.js), que si no cabe lo corre por la pared y, si no, lo busca en otra pared.
 - `SALONES_ANTIGUOS` mantiene las listas viejas para la reparación de la fuga de muebles.
+
+## v196
+- Al cambiar el tamaño de la habitación (ampliar, obras, cambiar de planta o `aplicarTam` en general) se recolocan los personajes (`reubicarPersonajes`, tras mover los muebles):
+  - Visitante: si espera en el ascensor se pone en la cabina nueva (`posAscensor(false)`); si ya ha entrado, vuelve a buscar sitio libre junto al ascensor (`vida.reubicar` → `colocarDentro`). Si está andando o saliendo no se toca; si ya no hay ascensor se oculta.
+  - `sitioDentro` busca el hueco libre más cercano en toda la habitación si los de al lado del ascensor están ocupados (antes se quedaba encima de un mueble o fuera).
+  - Mascotas que quedan fuera de las paredes o dentro de un mueble se pasan a una casilla libre (`mascotas.reubicar`).

@@ -333,7 +333,33 @@ export class Vida {
         if (libre(x, z, { r: 0.28 })) return new THREE.Vector3(x, 0, z);
       }
     }
-    return base;
+    let mejor = null;
+    for (let x = -6; x <= 6; x += 0.25) for (let z = -6; z <= 6; z += 0.25) {
+      if (!libre(x, z, { r: 0.28 })) continue;
+      const d = Math.hypot(x - base.x, z - base.z);
+      if (!mejor || d < mejor.d) mejor = { x, z, d };
+    }
+    return mejor ? new THREE.Vector3(mejor.x, 0, mejor.z) : base;
+  }
+
+  reubicar() {
+    const p = this.visitante;
+    const sala = this.ctx.sala;
+    if (!p || !sala || !sala.posAscensor || p.userData.saliendo) return;
+    if (!this.puedeVisitar()) {
+      p.visible = false;
+      return;
+    }
+    if (this.entrando || (this.paseos || []).some(w => w.p === p)) return;
+    if (p.userData.dentro) {
+      this.colocarDentro();
+      return;
+    }
+    if (p.userData.viajando) return;
+    p.position.copy(sala.posAscensor(false));
+    p.position.y = 0;
+    p.rotation.y = Math.PI / 2;
+    p.visible = true;
   }
 
   colocarDentro() {

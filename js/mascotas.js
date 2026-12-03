@@ -509,6 +509,24 @@ export class GestorMascotas {
     };
   }
 
+  reubicar() {
+    const libre = this.libreChoque();
+    const bloq = this.bloqueadas();
+    for (const m of this.lista) {
+      if (m.viajando || m.montaRobot || m.cogida || m.encima || m.salto || !m.grupo.visible) continue;
+      const p = m.grupo.position;
+      if (libre(p.x, p.z, { r: 0.2 })) continue;
+      const c = this.celdaLibreAlAzar(bloq);
+      if (!c) continue;
+      const q = centroCelda(c[0], c[1]);
+      p.x = q.x;
+      p.z = q.z;
+      m.ruta = [];
+      m.alLlegar = null;
+      if (m.estado === 'andar' || m.estado === 'correr') this.accion(m, 'quieto', 0.5);
+    }
+  }
+
   buscarMueble(filtro) {
     const candidatos = this.muebles.muebles.filter(m => m.userData.base < 0.01 && filtro(m.userData.def));
     return candidatos.length ? candidatos[Math.floor(Math.random() * candidatos.length)] : null;
