@@ -1355,3 +1355,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## v199
 - Fuera el sonido del ronroneo de los gatos (despiertos y dormidos): el evento `ronroneo`/`ronroneo-dormido` ya no suena (`sonido.ronroneo` sigue en sonido.js sin usarse).
+
+## v200
+- Fuera el aviso de arriba con el nombre de la sala al cambiar de habitación/planta (tapaba la cámara); queda el efecto del ascensor.

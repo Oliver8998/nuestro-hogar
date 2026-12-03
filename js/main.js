@@ -2678,7 +2678,6 @@ function cambiarHabitacion(i) {
   }
   if (viajes) viajes.alCambiarPlanta();
   sonido.pop();
-  ui.aviso(i === INV ? nombreHab(INV) : `${CASAS[nivelCasa()].icono} ${habsCasa()[i]}`);
   refrescarHud();
   guardar();
 }
