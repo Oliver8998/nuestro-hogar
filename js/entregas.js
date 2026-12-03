@@ -22,6 +22,7 @@ function crearPaquete() {
   const { grupo } = construirPiezas(PIEZAS_PAQUETE);
   grupo.scale.setScalar(ESCALA_PAQ);
   grupo.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  grupo.userData.esPaquete = true;
   return grupo;
 }
 
@@ -307,6 +308,7 @@ export class Entregas {
       animarPersonaje(rep, 'pick-up');
       await sala.esperarAsc(0.35);
       p.estado = 'puerta';
+      caja.userData.enMano = true;
       const ini = caja.getWorldPosition(new THREE.Vector3());
       sop.attach(caja);
       const iniL = sop.worldToLocal(ini);
@@ -317,6 +319,7 @@ export class Entregas {
         caja.position.y += Math.sin(u * Math.PI) * 0.08;
         await sala.esperarAsc(0.03);
       }
+      caja.userData.enMano = false;
       this.apilar(p, caja);
       this.eventos.alLlegar(p, false);
       await sala.esperarAsc(0.25);
@@ -355,6 +358,18 @@ export class Entregas {
     }
     const sop = this.soporte();
     if (sop) for (const g of this.pila) if (g.parent !== sop) sop.add(g);
+    this.tLimpiar = (this.tLimpiar || 0) - dt;
+    if (this.tLimpiar <= 0) {
+      this.tLimpiar = 2;
+      for (const padre of [sop, this.escena]) {
+        if (!padre) continue;
+        for (const o of [...padre.children]) {
+          if (!o.userData.esPaquete || this.pila.includes(o) || this.volando.includes(o) || o.userData.enMano) continue;
+          padre.remove(o);
+          liberar(o);
+        }
+      }
+    }
     const aqui = this.aqui();
     for (const g of this.pila) {
       g.visible = aqui;

@@ -1381,3 +1381,9 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## v205
 - Gatos: se mueven arrastrándolos (pulsar sobre el gato y arrastrar: `modo 'arrastrarMascota'` en controles, `empezar/mover/soltarArrastreMascota` en main). El gato se levanta (`m.cogida`, flota a 0,35 m) y al soltar se queda ahí o en el hueco libre más cercano; si no hay hueco vuelve a su sitio. Fuera lo de tocar el suelo para dejarlo. El botón «✋ Mover» queda para llevarlo a otra planta (y luego arrastrarlo).
+
+## v206
+- Fuera el «Montón de hojas» del catálogo (y de NOVEDADES).
+- Plantas: ya no crecen/encogen con `crece`; tamaño completo siempre (`escalaPlanta` = 1, 0,95 mustia, 1,06 florecida). Antes al entrar en una planta salían grandes y se encogían.
+- Paquetes: limpieza cada 2 s de cajas sueltas (`userData.esPaquete`) en el ascensor o la escena que no estén en la pila, volando o en manos del repartidor (`enMano`).
+- Chat de la pareja: vuelve el icono 💬 de antes (sin círculo rosa). Pastilla de la pareja más estrecha (126 px) y botón Centrar más compacto para que no se pisen.

@@ -123,7 +123,7 @@ export class Usos {
       malla.material.color.setHex(base);
       if (d.mustia && i > 0) malla.material.color.lerp(marron, 0.55);
     });
-    m.userData.escalaPlanta = (0.5 + 0.5 * d.crece) * (d.mustia ? 0.86 : d.florecida ? 1.12 : 1);
+    m.userData.escalaPlanta = d.mustia ? 0.95 : d.florecida ? 1.06 : 1;
     m.userData.mustia = d.mustia;
     if (m.userData.flores) {
       m.remove(m.userData.flores);

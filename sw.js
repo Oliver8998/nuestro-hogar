@@ -1,4 +1,4 @@
-const CACHE = 'hogar-v205';
+const CACHE = 'hogar-v206';
 const ARCHIVOS = [
   './',
   './index.html',

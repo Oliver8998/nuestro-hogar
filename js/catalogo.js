@@ -1120,20 +1120,6 @@ export const CATALOGO = [
     [0.04, 0.1, 0.04, 0.082, 1.13, 0.04, 0xc49a6c, 'cil', { rz: -0.12 }],
     [0.4, 0.004, 0.34, 0.03, 0.002, 0.05, 0x9fc6dc, 'esfera', { transparente: 0.5, rugosidad: 0.05 }]
   ]},
-  { id: 'hojas', categoria: 'temporada', temporada: 'otono', enTienda: false, nombre: 'Montón de hojas', precio: 60, ancho: 2, fondo: 1, piezas: [
-    [0.85, 0.3, 0.6, -0.08, 0.08, 0, 0xd9822b, 'esfera'],
-    [0.55, 0.24, 0.42, 0.12, 0.14, 0.06, 0xc0504d, 'esfera'],
-    [0.45, 0.2, 0.36, -0.24, 0.16, -0.06, 0xe8b23a, 'esfera'],
-    [0.12, 0.012, 0.07, 0.3, 0.006, 0.16, 0xd9822b, 'esfera', { ry: 0.7 }],
-    [0.1, 0.012, 0.06, -0.38, 0.006, 0.18, 0xe8b23a, 'esfera', { ry: -0.4 }],
-    [0.1, 0.012, 0.06, 0.2, 0.006, -0.18, 0xc0504d, 'esfera', { ry: 1.4 }],
-    [0.035, 0.7, 0.035, 0.3, 0.3, -0.14, 0xa8794f, 'cil', { rz: -1.0 }],
-    [0.04, 0.03, 0.26, 0.02, 0.06, -0.14, 0x5a5a5a],
-    [0.012, 0.08, 0.012, 0.0, 0.03, -0.23, 0x5a5a5a, 'cil'],
-    [0.012, 0.08, 0.012, 0.0, 0.03, -0.17, 0x5a5a5a, 'cil'],
-    [0.012, 0.08, 0.012, 0.0, 0.03, -0.11, 0x5a5a5a, 'cil'],
-    [0.012, 0.08, 0.012, 0.0, 0.03, -0.05, 0x5a5a5a, 'cil']
-  ]},
   { id: 'trineo', categoria: 'temporada', temporada: 'invierno', enTienda: false, nombre: 'Trineo de madera', precio: 140, ancho: 2, fondo: 1, piezas: [
     [0.82, 0.04, 0.12, -0.02, 0.24, -0.12, 0xb5524a, 'redonda'],
     [0.82, 0.04, 0.12, -0.02, 0.24, 0.0, 0xc0604d, 'redonda'],
@@ -1432,7 +1418,7 @@ const ESCALA_VISUAL = {
 };
 for (const d of CATALOGO) if (ESCALA_VISUAL[d.id]) d.escala = ESCALA_VISUAL[d.id];
 
-export const NOVEDADES = ['coche', 'banco-trabajo', 'mostrador-tienda', 'encimera', 'isla', 'microondas', 'cafetera', 'especiero', 'frutero', 'banera', 'lavabo', 'inodoro', 'toallero', 'alfombra-bano', 'pecera', 'jaula', 'torre-gato', 'tulipanes', 'cometa', 'ventilador', 'flotador', 'castanas', 'paraguero', 'trineo', 'chocolate', 'regadera', 'tumbona-playa', 'hojas', 'mantas', 'muneco-nieve', 'cama-doble', 'sofa-dos', 'butaca', 'mesa-centro', 'libreria', 'taburete', 'recibidor', 'perchero', 'monstera', 'bonsai', 'tocadiscos', 'lampara-arco', 'reloj-pie', 'neon-corazon', 'consola', 'hamaca', 'gnomo', 'bici', 'jacuzzi'];
+export const NOVEDADES = ['coche', 'banco-trabajo', 'mostrador-tienda', 'encimera', 'isla', 'microondas', 'cafetera', 'especiero', 'frutero', 'banera', 'lavabo', 'inodoro', 'toallero', 'alfombra-bano', 'pecera', 'jaula', 'torre-gato', 'tulipanes', 'cometa', 'ventilador', 'flotador', 'castanas', 'paraguero', 'trineo', 'chocolate', 'regadera', 'tumbona-playa', 'mantas', 'muneco-nieve', 'cama-doble', 'sofa-dos', 'butaca', 'mesa-centro', 'libreria', 'taburete', 'recibidor', 'perchero', 'monstera', 'bonsai', 'tocadiscos', 'lampara-arco', 'reloj-pie', 'neon-corazon', 'consola', 'hamaca', 'gnomo', 'bici', 'jacuzzi'];
 for (const d of CATALOGO) if (NOVEDADES.includes(d.id)) d.nuevo = true;
 
 encarecer(CATALOGO);

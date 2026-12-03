@@ -729,7 +729,7 @@ function pintarPresencia() {
   const conectada = presencia.act && presencia.act !== 'fuera' && Date.now() - presencia.t < 25000;
   const texto = conectada ? presencia.act : 'Sin conexión';
   const sinLeer = chat ? chat.noLeidos() : 0;
-  const html = `<i class="${conectada ? 'on' : ''}"></i><span><b>${escaparHtml(nombre)}</b><small>${escaparHtml(texto)}</small></span><em class="pp-chat"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 5.5C4 4.1 5.1 3 6.5 3h11C18.9 3 20 4.1 20 5.5v8c0 1.4-1.1 2.5-2.5 2.5H10l-4.2 3.6c-.5.4-1.1 0-1.1-.6V16H6.5C5.1 16 4 14.9 4 13.5z" fill="#fff"/></svg>${sinLeer ? `<u>${sinLeer}</u>` : ''}</em>`;
+  const html = `<i class="${conectada ? 'on' : ''}"></i><span><b>${escaparHtml(nombre)}</b><small>${escaparHtml(texto)}</small></span><em class="pp-chat">💬${sinLeer ? `<u>${sinLeer}</u>` : ''}</em>`;
   if (el.dataset.html !== html) {
     el.dataset.html = html;
     el.innerHTML = html;
@@ -5931,7 +5931,7 @@ function colocarMenu(dt) {
   ui.posicionarMenu(s.x, s.y);
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.__h = { aplicarTam: () => aplicarTam(), repararFugaVisita: () => repararFugaVisita(), instantanea: () => instantanea(), ruidoVecinoAbajo: t => ruidoVecinoAbajo(t), plantaAbajoAjena: () => plantaAbajoAjena(), abrirGemas: s => abrirGemas(s), abrirHabitaciones: () => abrirHabitaciones(), revisarDeseosMostrador: () => revisarDeseosMostrador(), deseosEnMostrador: t => deseosEnMostrador(t), contexto: () => contexto(), viajes: () => viajes, cambiarHabitacion: i => cambiarHabitacion(i), habsCasa: () => habsCasa(), paloma: () => paloma, abrirObras: () => abrirObras(), abrirPedidos, hacerObra, ambienteObj: ambiente, inventario, minijuegos, encargos, THREE, sala, paredObjs, interacciones, controles, guia, telefono, entregas, trabajos, estado, gestor, mascotas, casa2, mascotas2, social, sorpresas, controles, sala, opcionesMueble, opcionesMascota, sync, lofi, mas, ui, aplicarEstiloCasa, acogedor, pintarChipsVida, experiencia, suciedad, vida, inmobiliaria: () => inmobiliaria, registrar, abrirObras, refrescarHud, inicio, camaraIso, duo, album, usos, renderer, escena, guardar, sueno, juegos, edificio, aplicarRemoto, instantanea, arcade };
+if (new URLSearchParams(location.search).has('debug')) window.__h = { miniaturas, aplicarTam: () => aplicarTam(), repararFugaVisita: () => repararFugaVisita(), instantanea: () => instantanea(), ruidoVecinoAbajo: t => ruidoVecinoAbajo(t), plantaAbajoAjena: () => plantaAbajoAjena(), abrirGemas: s => abrirGemas(s), abrirHabitaciones: () => abrirHabitaciones(), revisarDeseosMostrador: () => revisarDeseosMostrador(), deseosEnMostrador: t => deseosEnMostrador(t), contexto: () => contexto(), viajes: () => viajes, cambiarHabitacion: i => cambiarHabitacion(i), habsCasa: () => habsCasa(), paloma: () => paloma, abrirObras: () => abrirObras(), abrirPedidos, hacerObra, ambienteObj: ambiente, inventario, minijuegos, encargos, THREE, sala, paredObjs, interacciones, controles, guia, telefono, entregas, trabajos, estado, gestor, mascotas, casa2, mascotas2, social, sorpresas, controles, sala, opcionesMueble, opcionesMascota, sync, lofi, mas, ui, aplicarEstiloCasa, acogedor, pintarChipsVida, experiencia, suciedad, vida, inmobiliaria: () => inmobiliaria, registrar, abrirObras, refrescarHud, inicio, camaraIso, duo, album, usos, renderer, escena, guardar, sueno, juegos, edificio, aplicarRemoto, instantanea, arcade };
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(reloj.getDelta(), 0.1);
