@@ -306,7 +306,7 @@ export class Interacciones {
       return;
     }
     d.toques = (d.toques || 0) + 1;
-    const lista = this.reacciones[d.def.id];
+    const lista = this.reacciones[d.def.id] || this.reacciones[d.def.como];
     if (lista) {
       lista[(d.toques - 1) % lista.length](m);
     } else {

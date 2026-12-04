@@ -883,6 +883,44 @@ export class Usos {
         if (ms[6]) ms[6].position.y = 1.36 + salto;
         if (ms[7]) ms[7].position.y = 1.37 + salto;
       }
+      if (def.id === 'estanque' && m.userData.mallas) {
+        const ms = m.userData.mallas;
+        for (const [i, R, w, f] of [[2, 0.3, 0.55, 0], [3, 0.2, -0.8, 2]]) {
+          if (!ms[i]) continue;
+          const a = this.t * w + f;
+          ms[i].position.x = Math.cos(a) * R;
+          ms[i].position.z = Math.sin(a) * R;
+          ms[i].rotation.y = w > 0 ? -a - Math.PI / 2 : Math.PI / 2 - a;
+        }
+      }
+      if (def.id === 'bebedero' && m.userData.mallas && m.userData.mallas[3]) {
+        const b = m.userData.mallas[3];
+        const T = 22, x = this.t + m.position.x * 7.3 + m.position.z * 3.1;
+        const f = ((x % T) + T) % T;
+        if (f < 10) b.visible = false;
+        else {
+          b.visible = true;
+          let dx = 0, dy = 0, dz = 0, rz = 0;
+          if (f < 11.5) {
+            const k = 1 - (f - 10) / 1.5;
+            dx = 1.4 * k; dy = 1.1 * k * k + Math.sin(f * 40) * 0.015 * k; dz = 0.7 * k; rz = -0.25 * k;
+          } else if (f < 20.5) {
+            const s = f - 11.5;
+            rz = Math.max(0, Math.sin(s * 1.7)) ** 6 * 0.75;
+            dy = Math.max(0, Math.sin(s * 5.3)) ** 20 * 0.03;
+          } else {
+            const u = (f - 20.5) / 1.5;
+            dx = -1.5 * u; dy = 1.2 * u * u + 0.05 * u + Math.sin(f * 40) * 0.015 * u; dz = -0.6 * u; rz = -0.3 * u;
+          }
+          b.position.set(0.215 + dx, 0.905 + dy, dz);
+          b.rotation.z = rz;
+        }
+      }
+      if (def.id === 'brasero' && m.userData.mallas && m.userData.mallas[1]) {
+        const fu = m.userData.mallas[1];
+        fu.visible = !!m.userData.encendido;
+        fu.scale.y = 1 + Math.sin(this.t * 9) * 0.08 + Math.sin(this.t * 23) * 0.05;
+      }
       if (def.id === 'jacuzzi' && m.userData.mallas) {
         m.userData.mallas.slice(2, 5).forEach((b, i) => { b.position.y = 0.6 + Math.abs(Math.sin(this.t * 2.2 + i * 1.7)) * 0.05; });
       }
