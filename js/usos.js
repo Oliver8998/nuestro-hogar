@@ -311,7 +311,7 @@ export class Usos {
       }
     }
     const rg = this.ctx.regadera;
-    if (rg && rg.fuentes.includes(def.id) && rg.tiene() && rg.agua() < 0.95) {
+    if (rg && rg.fuentes.includes(def.como || def.id) && rg.tiene() && rg.agua() < 0.95) {
       ops.push({ icono: '🚰', texto: 'Llenar regadera', accion: () => rg.llenar() });
     }
     if (BLANDOS.includes(def.como || def.id)) {
@@ -369,7 +369,7 @@ export class Usos {
       else if (trabajando) ops.push({ icono: '⏳', texto: this.textoTiempo(t.fin - ahora()), accion: () => ui.aviso(`💻 Trabajando… cobraréis 🪙 ${paga(t.pago)} en ${this.textoTiempo(t.fin - ahora())}`) });
       else ops.push({ icono: '💰', texto: `Cobrar ${paga(t.pago)}`, accion: () => { this.estado.trabajo = null; this.ctx.ganar(t.pago, m, '💼'); this.ctx.registrar('trabajar'); this.ordenador(m); guardar(); this.ctx.refrescarMenu(); } });
     }
-    if (def.id === 'nevera' && this.ctx.pareja) {
+    if ((def.como || def.id) === 'nevera' && this.ctx.pareja) {
       const n = (this.estado.notas || []).length;
       ops.push({ icono: '📝', texto: n ? `Notas (${n})` : 'Nota', accion: () => (n ? this.ctx.pareja.verNotas() : this.ctx.pareja.escribirNota()) });
     }
@@ -438,10 +438,11 @@ export class Usos {
       sonido.tono(120, 0, 1.6, { tipo: 'sawtooth', volumen: 0.015 });
       setTimeout(() => { sonido.tono(1568, 0, 0.12, { tipo: 'sine', volumen: 0.07 }); this.ctx.particulaEn(m, '🍿', 3); ui.aviso(['🍿 ¡Palomitas listas para la peli!', '🥣 Sopita calentita', '🍕 La pizza de ayer está aún mejor'][Math.floor(Math.random() * 3)]); }, 1700);
     } });
-    if (def.id === 'encimera' || def.id === 'isla') ops.push({ icono: '🍽️', texto: def.id === 'isla' ? 'Desayunar' : 'Fregar', accion: () => {
-      this.ctx.particulaEn(m, def.id === 'isla' ? '🥐' : '🫧', 3);
+    const baseCocina = def.como || def.id;
+    if (baseCocina === 'encimera' || baseCocina === 'isla') ops.push({ icono: '🍽️', texto: baseCocina === 'isla' ? 'Desayunar' : 'Fregar', accion: () => {
+      this.ctx.particulaEn(m, baseCocina === 'isla' ? '🥐' : '🫧', 3);
       sonido.mascota();
-      ui.aviso(def.id === 'isla' ? ['🥐 Desayuno con calma, como en las pelis', '🍳 Huevos revueltos y zumo: buenos días', '🥞 ¡Tortitas!'][Math.floor(Math.random() * 3)] : '🫧 Platos limpios y cocina recogida');
+      ui.aviso(baseCocina === 'isla' ? ['🥐 Desayuno con calma, como en las pelis', '🍳 Huevos revueltos y zumo: buenos días', '🥞 ¡Tortitas!'][Math.floor(Math.random() * 3)] : '🫧 Platos limpios y cocina recogida');
       this.ctx.registrar('relax');
     } });
     if (def.id === 'banera') ops.push({ icono: '🛁', texto: 'Baño de espuma', accion: () => {

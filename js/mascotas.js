@@ -1116,6 +1116,7 @@ export class GestorMascotas {
   altoSubible(m, mueble) {
     const d = mueble.userData;
     if (SUBIBLE[d.def.id] !== undefined) return SUBIBLE[d.def.id];
+    if (d.def.como && (d.def.alturaAsiento || d.def.soporte)) return d.def.alturaAsiento || d.def.soporte;
     if (!m || !m.e.gato) return undefined;
     const def = d.def;
     if (def.tipo !== 'mueble' || def.suelo || def.pared || NO_SUBIR.test(def.id)) return undefined;

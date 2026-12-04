@@ -2448,7 +2448,7 @@ const ui = new UI(miniaturas, {
 controles = new Controles(canvas, camaraIso, gestor, sala, mascotas, entregas, {
   usoHerramienta: (info, m) => {
     if (info.id !== 'regadera-mano' || !m || !m.userData.def) return null;
-    if (FUENTES_AGUA.includes(m.userData.def.id)) return 'llenar';
+    if (FUENTES_AGUA.includes(m.userData.def.como || m.userData.def.id)) return 'llenar';
     if (usos && usos.esPlanta && usos.esPlanta(m)) return 'regar';
     return null;
   },
@@ -4440,7 +4440,7 @@ window.abrirObjetivos = () => abrirObjetivos();
 window.extrasMenu = () => {
   const nivel = nivelCasa();
   const h = estado.historia || 0;
-  const tieneCocina = gestor.muebles.some(m => m.userData.def.id === 'cocina') || (estado.habs || []).some(x => (x.muebles || []).some(d => d.id === 'cocina'));
+  const tieneCocina = tieneCocinaEnCasa();
   return [
     { id: 'ruleta', icono: ICONO_RULETA, texto: 'Zarpazo', sub: ui.ruletaGratis ? '¡Tenéis un zarpazo gratis hoy!' : estado.tickets > 0 ? `Tenéis ${estado.tickets} ticket${estado.tickets > 1 ? 's' : ''} para jugar` : `Un zarpazo por 🪙 ${costeTirada()}`, insignia: ui.ruletaGratis || estado.tickets > 0 ? '!' : null, accion: () => { ui.cerrarHojas(); setTimeout(() => ui.abrirRuleta(), 200); } },
     { id: 'mascotas', icono: '🐾', texto: 'Vuestras mascotas', sub: mascotas.lista.length ? `${mascotas.lista.length} en casa · cómo están` : 'Adoptad una en el mostrador de Pilar', accion: () => ui.abrirRefugio() },
@@ -4517,7 +4517,8 @@ encargos = new Encargos({
 if (new URLSearchParams(location.search).has('encargo')) encargos.datos().proximo = 0;
 
 function tieneCocinaEnCasa() {
-  return gestor.muebles.some(m => m.userData.def.id === 'cocina') || (estado.habs || []).some(x => (x.muebles || []).some(d => d.id === 'cocina'));
+  const esCocina = id => id === 'cocina' || (infoItem(id) || {}).como === 'cocina';
+  return gestor.muebles.some(m => esCocina(m.userData.def.id)) || (estado.habs || []).some(x => (x.muebles || []).some(d => esCocina(d.id)));
 }
 
 experiencia = new Experiencia({
