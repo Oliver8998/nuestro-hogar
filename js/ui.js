@@ -600,6 +600,45 @@ export class UI {
     });
   }
 
+  elegirRaza({ razas, minis, precioBase, monedas }) {
+    return new Promise(resolve => {
+      let hecho = false;
+      const fin = r => {
+        if (hecho) return;
+        hecho = true;
+        resolve(r);
+      };
+      const cartas = Object.entries(razas).map(([id, r]) => {
+        const precio = Math.round(precioBase * r.mult);
+        const puede = precio <= monedas;
+        const rz = RAREZAS[r.rareza];
+        return `<button class="raza-carta${puede ? '' : ' no'}" data-raza="${id}" ${puede ? '' : 'disabled'}>
+          <span class="raza-img">${this.img(minis[id])}</span>
+          <b>${r.nombre}</b>
+          <i style="background:${rz.color}">${rz.nombre}</i>
+          <small>🪙 ${precio}</small>
+        </button>`;
+      }).join('');
+      const { caja } = this.dialogo({
+        titulo: '🐱 ¿Qué gatito queréis?',
+        texto: 'Cada raza tiene su carácter. Sus crías heredan el pelaje de los padres.',
+        html: `<div class="razas-grid">${cartas}</div><p class="raza-detalle"></p>`,
+        botones: [{ texto: 'Ahora no', tipo: 'secundario', accion: () => fin(null) }]
+      });
+      const detalle = caja.querySelector('.raza-detalle');
+      caja.querySelectorAll('.raza-carta').forEach(b => {
+        b.addEventListener('pointerenter', () => { detalle.textContent = razas[b.dataset.raza].texto; });
+        b.addEventListener('click', () => {
+          if (b.disabled) return;
+          this.ev.alSonido('tocar');
+          fin(b.dataset.raza);
+          const salir = caja.querySelector('.dialogo-botones button');
+          if (salir) salir.click();
+        });
+      });
+    });
+  }
+
   abrirRefugio(propias = this.ev.alPedirMascotas(), soloMias = true) {
     this.$('img-mateo').src = this.mini.personaje('mateo');
     const lista = this.$('lista-mascotas');
@@ -607,7 +646,7 @@ export class UI {
     const pers = { dormilona: '😴', traviesa: '😼', glotona: '🍖', carinosa: '🥰', juguetona: '🎾' };
     lista.innerHTML = propias.length
       ? propias.map((m, k) => `<button class="adopta-mia" data-k="${k}">
-          <span class="adopta-mia-img">${this.img(this.mini.mascota(m.especie))}<em>${pers[m.personalidad] || '🐾'}</em></span>
+          <span class="adopta-mia-img">${this.img(this.mini.mascota(m.especie, m.raza))}<em>${pers[m.personalidad] || '🐾'}</em></span>
           <span class="adopta-mia-datos"><b>${escapar(m.nombre)}</b><small>${m.edadDias() < 4 ? '🍼 Bebé' : ESPECIES[m.especie].nombre}</small>
           <span class="adopta-stats"><span>❤️${barra(m.felicidad, '#ef7f98')}</span><span>🍖${barra(m.hambre, '#f2a03c')}</span><span>⚡${barra(m.energia, '#6cc3a0')}</span></span></span>
         </button>`).join('')
@@ -620,7 +659,7 @@ export class UI {
     if (fuera.length) {
       const bloque = document.createElement('div');
       bloque.className = 'mascotas-fuera';
-      bloque.innerHTML = `<h4>📍 En otras plantas</h4>${fuera.map((f, k) => `<div class="fuera-fila"><span>${this.img(this.mini.mascota(f.especie))}</span><div><b>${escapar(f.nombre)}</b><small>Está en ${escapar(f.donde)}</small></div><button class="primario" data-k="${k}">📣 Llamar</button></div>`).join('')}`;
+      bloque.innerHTML = `<h4>📍 En otras plantas</h4>${fuera.map((f, k) => `<div class="fuera-fila"><span>${this.img(this.mini.mascota(f.especie, f.raza))}</span><div><b>${escapar(f.nombre)}</b><small>Está en ${escapar(f.donde)}</small></div><button class="primario" data-k="${k}">📣 Llamar</button></div>`).join('')}`;
       if (!propias.length) lista.innerHTML = '';
       lista.appendChild(bloque);
       bloque.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {

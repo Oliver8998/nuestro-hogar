@@ -6,7 +6,7 @@ export function abrirBano(ctx, m) {
   return juegos.custom('🛁', `Bañar a ${m.nombre}`, j => {
     j.info('🧽 Frota las manchas de barro hasta que no quede ninguna. Luego aclara toda la espuma con la ducha 🚿');
     j.cuerpo.innerHTML = `<div class="t2 t2-bano"><div class="t2-marcador"></div>
-      <div class="ba-bano"><div class="ba-pared"></div><div class="ba-tina"><div class="ba-agua"></div></div><img class="ba-mascota" src="${miniaturas.mascota(m.especie)}" alt=""><canvas class="ba-capa"></canvas><div class="ba-patito">🦆</div></div>
+      <div class="ba-bano"><div class="ba-pared"></div><div class="ba-tina"><div class="ba-agua"></div></div><img class="ba-mascota" src="${miniaturas.mascota(m.especie, m.raza)}" alt=""><canvas class="ba-capa"></canvas><div class="ba-patito">🦆</div></div>
       <div class="ba-herramientas"><button data-h="esponja" class="activo">🧽 Enjabonar</button><button data-h="ducha">🚿 Aclarar</button></div></div>`;
     const caja = j.cuerpo.querySelector('.t2-bano');
     const zona = caja.querySelector('.ba-bano');

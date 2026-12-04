@@ -388,6 +388,79 @@ export async function cargarMascotasKenney(especies) {
 
 const PROPIOS = new Map();
 const TEX_OJOS = new Map();
+const TEX_PELAJE = new Map();
+const V_PELAJES = 1;
+
+export function urlsPelaje(raza) {
+  if (!raza || raza === 'naranja') return null;
+  return { abierta: `./assets/gato/razas/${raza}.jpg?v=${V_PELAJES}`, cerrada: `./assets/gato/razas/${raza}_cerrados.jpg?v=${V_PELAJES}` };
+}
+
+function texturaPelaje(url, base) {
+  let t = TEX_PELAJE.get(url);
+  if (t) return t;
+  t = new THREE.TextureLoader().load(url, () => {
+    t.listo = true;
+    for (const f of t.esperando || []) f();
+    t.esperando = null;
+  });
+  t.flipY = false;
+  t.colorSpace = base.colorSpace;
+  t.wrapS = base.wrapS;
+  t.wrapT = base.wrapT;
+  t.channel = base.channel;
+  t.anisotropy = base.anisotropy;
+  t.esperando = [];
+  TEX_PELAJE.set(url, t);
+  return t;
+}
+
+export function pelajeListo(raza) {
+  const u = urlsPelaje(raza);
+  if (!u) return true;
+  const t = TEX_PELAJE.get(u.abierta);
+  return !!(t && t.listo);
+}
+
+export function precargarPelajes(razas) {
+  const g = [...PROPIOS.values()][0];
+  let base = null;
+  if (g) g.scene.traverse(o => { if (!base && o.isMesh && o.material && o.material.map) base = o.material.map; });
+  if (!base) return Promise.resolve();
+  return Promise.all(razas.map(r => {
+    const u = urlsPelaje(r);
+    if (!u) return null;
+    const t = texturaPelaje(u.abierta, base);
+    return t.listo ? null : new Promise(res => t.esperando.push(res));
+  }));
+}
+
+export function ponerPelaje(p, raza) {
+  if (!p || !p.pieles || !p.pieles.length) return;
+  for (const k of p.pieles) if (!k.original) k.original = k.abierta;
+  if (!p.texOjosBase) p.texOjosBase = p.texOjos;
+  p.raza = raza;
+  const u = urlsPelaje(raza);
+  const aplicar = t => {
+    if (p.raza !== raza) return;
+    for (const k of p.pieles) {
+      k.abierta = t || k.original;
+      if (!p.ojosCerrados) {
+        k.mat.map = k.abierta;
+        k.mat.needsUpdate = true;
+      }
+    }
+    p.texOjos = u ? u.cerrada : p.texOjosBase;
+    if (p.ojosCerrados) {
+      p.ojosCerrados = null;
+      cerrarOjos(p, true);
+    }
+  };
+  if (!u) return aplicar(null);
+  const t = texturaPelaje(u.abierta, p.pieles[0].original);
+  if (t.listo) aplicar(t);
+  else t.esperando.push(() => aplicar(t));
+}
 
 export function cerrarOjos(p, cerrar) {
   if (!p.pieles || !p.pieles.length || !p.texOjos) return;

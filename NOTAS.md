@@ -1449,3 +1449,35 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - usos.js: las llamas del horno de pizza (pieza 2) parpadean y se ocultan al apagarlo.
 - Helpers nuevos en m_tanda8.py: `anillo` (pieza hueca a partir de dos contornos: lavabos, pilas, bandejas), `rrect`, `lavamanos`, `grifo`, `puerta`, `cajon`, `zocalo`, `placa_induccion`, `quemador_hierro`, `olla`, `tarro`, `plato_pila`, `botella`, `planta_mini`, `normales`.
 - Aviso para el futuro: al sustituir bloques `@modelo` con regex, el texto nuevo tiene que empezar por `\n`; si no, el primer bloque no se sustituye.
+
+## v217
+- **Razas de gato** (`RAZAS` en mascotas.js): son 13. Todas usan el mismo modelo y animaciones; solo cambian el pelaje (textura) y el tamaño (`tam`).
+  - Comunes: atigrado naranja (el original), atigrado gris, negro, blanco y esmoquin.
+  - Raras: siamés, carey, bengalí, azul ruso y persa.
+  - Épicas: Maine coon (×1.28) y esfinge.
+  - Legendaria: galaxia (con brillo emisivo y ✨ de noche).
+  - Cada raza tiene `mult` de precio y `caracter` (maulla, energia, juega, salto, locura, siesta, carino, timido, calor, traviesa, brilla). Lo lee `this.rasgo(m, k)` y multiplica los pesos de `decidir`.
+- **Texturas:** `assets/gato/razas/<raza>.jpg` y `<raza>_cerrados.jpg`. Se generan con `blender/gatos/pelajes.py`, que recolorea la textura original por clases (naranja, raya, crema, rosa, ojo).
+  - Usa un mapa texel → posición 3D, normal y hueso sacado del GLB con `blender/gatos/mapa.py`. Los `.npy` no se suben al repo: hay que regenerarlos con `mapa.py`.
+  - Patrones en 3D: siamés (puntas en cara, orejas, patas y cola), esmoquin, carey (ruido fbm), bengalí (worley), esfinge (arrugas) y galaxia (degradado, nebulosa y estrellas).
+  - Ojos de color: iris y pupila por componente conexa.
+- **modeloMascota.js:** `ponerPelaje(partes, raza)` cambia la textura (abierta y de ojos cerrados) por gato. También `precargarPelajes(razas)`, `pelajeListo` y `urlsPelaje` (V_PELAJES = 1). `miniaturas.mascota(especie, raza)` no guarda en caché la miniatura si el pelaje aún no ha cargado.
+- **Adopción:** `adoptar(especie, gratis, raza)`.
+  - Al comprar un gato se abre `ui.elegirRaza`: rejilla de cartas con miniatura, rareza y precio = precio del gato × `mult`.
+  - Si es gratis (zarpazo, sorpresa) la raza sale al azar ponderada por rareza (`razaAlAzar`).
+  - Crías: `heredarRaza(a, b)`. Naranja + negro puede dar carey; también puede salir esmoquin; a veces sale una raza común al azar. La raza va guardada en `estado.crias[].razas`.
+  - La ficha de la mascota muestra la raza.
+- **Comportamientos nuevos** (mascotas.js):
+  - Meterse en cajas.
+  - Tirar cosas mirándote primero.
+  - Locura / zoomies (más de noche, en juguetonas y bengalíes).
+  - Panza arriba (`panza`, clip belly). Si la acariciáis puede ser una trampa y os suelta un manotazo.
+  - Amasar (`amasar`, clip scratch) en sofás y camas antes de dormir.
+  - Pedir comida en la nevera.
+  - Traer un ratón de juguete de regalo (`crearRaton`, lo deja cerca de la cámara y desaparece a los 40 s).
+  - Dormir en vuestra cama.
+  - Tomar el sol junto a la ventana de día, con un parche de luz en el suelo.
+  - Esconderse o ir a saludar cuando llega una visita (`revisarVisita`).
+  - Cazar moscas en la pared (`crearMosca`, `actualizarMoscas`).
+  - Ir a curiosear cuando tocáis un mueble (`curiosidad`, desde `alSeleccionar`).
+- **Ganchos nuevos en main:** `mascotas.esNoche`, `hayVisita`, `posVisita` y `eventos.aviso`.

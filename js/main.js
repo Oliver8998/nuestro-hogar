@@ -9,7 +9,7 @@ import { Controles } from './controles.js';
 import { Inventario } from './inventario.js';
 import { UI } from './ui.js';
 import { Miniaturas } from './miniaturas.js';
-import { GestorMascotas, ESPECIES, PERSONALIDADES, ACCESORIOS, activa } from './mascotas.js';
+import { GestorMascotas, ESPECIES, PERSONALIDADES, ACCESORIOS, activa, RAZAS, razaAlAzar } from './mascotas.js';
 import { infoItem, precioVenta, RAREZAS } from './catalogo.js';
 import { elegirSegmento, resolverPremio, COSTE_TIRADA, PIEZAS_PREMIO, ICONO_RULETA } from './ruleta.js';
 import { sonido } from './sonido.js';
@@ -21,7 +21,7 @@ import { HISTORIA, EVENTOS, puntuacion, nuevasDiarias, infoDiaria, textoPremio }
 import { poolDe } from './ruleta.js';
 import { Minijuegos } from './minijuegos.js';
 import { cargarModelos } from './modelos.js';
-import { cargarMascotasKenney } from './modeloMascota.js';
+import { cargarMascotasKenney, precargarPelajes } from './modeloMascota.js';
 import { cargarPersonajesKenney, actualizarPersonajes } from './personajes.js';
 import { Ambiente, temporada, estacion, NOMBRE_TEMPORADA } from './ambiente.js';
 import { Mas, aplicarTamTexto } from './mas.js';
@@ -168,6 +168,9 @@ const mascotas = new GestorMascotas(escena, gestor, {
     guardar();
   },
   guardar() { guardar(); },
+  aviso(t) {
+    if (!visitando) ui.avisoSuave(t);
+  },
   posCamara() {
     const v = camaraIso.camara.getWorldPosition(new THREE.Vector3());
     return escena.worldToLocal ? escena.worldToLocal(v) : v;
@@ -1848,7 +1851,7 @@ function opcionesMascota(m) {
   menu.push({
     icono: '⋯', texto: 'Más', accion: () => {
       ui.dialogo({
-        imagen: miniaturas.mascota(m.especie),
+        imagen: miniaturas.mascota(m.especie, m.raza),
         titulo: m.nombre,
         botones: [
           ...resto.map(o => ({ texto: `${o.icono} ${o.texto === 'Más' ? 'Cuidados y más' : o.texto}`, tipo: 'primario', accion: () => setTimeout(() => o.accion(), 200) })),
@@ -1934,7 +1937,7 @@ function opcionesMascotaTodas(m) {
     },
     {
       icono: '✏️', texto: 'Nombre', accion: async () => {
-        const nombre = await ui.pedirNombre({ imagen: miniaturas.mascota(m.especie), titulo: '¿Cómo se llama?', texto: '', sugerencias: [m.nombre, ...NOMBRES] });
+        const nombre = await ui.pedirNombre({ imagen: miniaturas.mascota(m.especie, m.raza), titulo: '¿Cómo se llama?', texto: '', sugerencias: [m.nombre, ...NOMBRES] });
         if (!nombre) return;
         m.nombre = nombre;
         guardar();
@@ -1976,7 +1979,7 @@ function elegirAccesorio(m) {
   }
   botones.push({ texto: tengo.length ? 'Cerrar' : '🛒 Ir a la tienda', tipo: 'secundario', accion: tengo.length ? null : () => ui.abrirTienda('mascotas') });
   ui.dialogo({
-    imagen: miniaturas.mascota(m.especie),
+    imagen: miniaturas.mascota(m.especie, m.raza),
     titulo: `Ropa de ${m.nombre}`,
     texto: tengo.length ? 'Elige qué se pone:' : 'No tenéis accesorios. En la tienda (Mascotas) hay lazos, gorritos, gafas…',
     botones,
@@ -2060,29 +2063,47 @@ function refrescarMenu() {
   else ui.cerrarMenu();
 }
 
-async function adoptar(especie, gratis = false) {
+async function elegirRaza() {
+  ui.aviso('🐱 Preparando los gatitos…');
+  await precargarPelajes(Object.keys(RAZAS));
+  const minis = {};
+  for (const r of Object.keys(RAZAS)) minis[r] = miniaturas.mascota('gato', r);
+  return ui.elegirRaza({ razas: RAZAS, minis, precioBase: ESPECIES.gato.precio, monedas: estado.monedas });
+}
+
+async function adoptar(especie, gratis = false, raza = null) {
   const e = ESPECIES[especie];
   if (!e || !activa(especie)) {
     ui.aviso('De momento solo se pueden tener gatitos 🐱', true);
     return false;
   }
-  if (!gratis && estado.monedas < e.precio) {
+  if (e.gato && !raza) {
+    if (gratis) raza = razaAlAzar();
+    else {
+      raza = await elegirRaza();
+      if (!raza) return false;
+    }
+  }
+  const precio = raza && RAZAS[raza] ? Math.round(e.precio * RAZAS[raza].mult) : e.precio;
+  if (!gratis && estado.monedas < precio) {
     sonido.error();
     ui.aviso('No os llega para adoptarlo', true);
     return false;
   }
+  if (raza) await precargarPelajes([raza]);
+  const nr = raza && RAZAS[raza] ? RAZAS[raza].nombre : e.nombre;
   const nombre = await ui.pedirNombre({
-    imagen: miniaturas.mascota(especie),
-    titulo: `¡Un ${e.nombre.toLowerCase()} nuevo!`,
-    texto: 'Ponedle un nombre bonito:',
+    imagen: miniaturas.mascota(especie, raza),
+    titulo: raza ? `¡Un gatito ${nr.toLowerCase()}!` : `¡Un ${e.nombre.toLowerCase()} nuevo!`,
+    texto: `${raza ? RAZAS[raza].texto + '. ' : ''}Ponedle un nombre bonito:`,
     sugerencias: NOMBRES
   });
   if (!nombre) return false;
-  if (!gratis) estado.monedas -= e.precio;
-  pista('🐾', `Adopción: ${e.nombre}`);
+  if (!gratis) estado.monedas -= precio;
+  pista('🐾', `Adopción: ${nr}`);
   ui.cerrarHojas();
-  const m = mascotas.adoptar(especie, nombre);
-  pareja.recordar(mascotas.lista.length === 1 ? 'mascota' : null, '🐾', `Adoptamos a ${nombre} (${e.nombre.toLowerCase()})`);
+  const m = mascotas.adoptar(especie, nombre, raza);
+  pareja.recordar(mascotas.lista.length === 1 ? 'mascota' : null, '🐾', `Adoptamos a ${nombre} (${nr.toLowerCase()})`);
   sonido.premio();
   ui.aviso(`🏠 ¡Bienvenido a casa, ${nombre}!`);
   seleccionarMascota(m);
@@ -2157,7 +2178,7 @@ const ui = new UI(miniaturas, {
     abrirHabitaciones();
   },
   alMascotasFuera() {
-    return mascotas.ausentes.map(m => ({ nombre: m.nombre, especie: m.especie, donde: viajes ? viajes.textoPlanta(m.hab) : '', llamar: () => viajes && viajes.llamar(m) }));
+    return mascotas.ausentes.map(m => ({ nombre: m.nombre, especie: m.especie, raza: m.raza, donde: viajes ? viajes.textoPlanta(m.hab) : '', llamar: () => viajes && viajes.llamar(m) }));
   },
   alAcogedor() {
     abrirAcogedor();
@@ -2544,6 +2565,7 @@ controles = new Controles(canvas, camaraIso, gestor, sala, mascotas, entregas, {
     if (m) {
       mascotaSel = null;
       sonido.tocar();
+      mascotas.curiosidad(m.position);
       const d = m.userData;
       const foto = { x0: d.x0, z0: d.z0, rot: d.rot, base: d.base, color: d.color };
       empezarEdicion(m, () => {
@@ -4725,7 +4747,7 @@ casa2 = new Casa2({
 
 mascotas2 = new Mascotas2({
   estado, ui, sonido, mascotas, juegos, inventario, miniaturas,
-  adoptar: (e, g) => adoptar(e, g),
+  adoptar: (e, g, r) => adoptar(e, g, r),
   guardar: () => guardar(),
   refrescarHud: () => refrescarHud(),
   registrar: e => registrar(e),
@@ -4798,7 +4820,7 @@ trabajos = new Trabajos({
 
 sorpresas = new Sorpresas({
   estado, ui, sonido, gestor, juegos, inventario, miniaturas, escena,
-  adoptar: (e, g) => adoptar(e, g),
+  adoptar: (e, g, r) => adoptar(e, g, r),
   visitando: () => visitando,
   genera: () => soyGenerador(),
   nombreHab: i => habsCasa()[i] || 'Salón',
@@ -5322,6 +5344,9 @@ function noticiasNuevas() {
 }
 
 const paloma = new Paloma(escena);
+mascotas.esNoche = () => ambiente.esNoche();
+mascotas.hayVisita = () => !visitando && !!(vida.visitante || suciedad.visita);
+mascotas.posVisita = () => (vida.visitante && vida.visitante.position) || (suciedad.visita && suciedad.visita.malla.position) || null;
 mascotas.ventanas = () => {
   if (visitando || enMenu() || !paredObjs || sala.esExterior()) return [];
   return paredObjs.candidatos().filter(c => c.tipo === 'ventana' && c.obj.parent && c.obj.parent.visible).map(c => {

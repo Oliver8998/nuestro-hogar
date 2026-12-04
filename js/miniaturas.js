@@ -3,6 +3,7 @@ import { construirPiezas, liberar } from './modelos.js';
 import { tonosDe } from './muebles.js';
 import { infoItem } from './catalogo.js';
 import { crearModeloMascota } from './mascotas.js';
+import { ponerPelaje, pelajeListo } from './modeloMascota.js';
 import { crearPersonaje } from './personajes.js';
 
 const DIR_ISO = new THREE.Vector3(1, 0.85, 1).normalize();
@@ -29,7 +30,7 @@ export class Miniaturas {
     this.camara = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 50);
   }
 
-  renderizar(clave, crear, { frente = false, tam = this.tam, margen = 1.08 } = {}) {
+  renderizar(clave, crear, { frente = false, tam = this.tam, margen = 1.08, guardar = true } = {}) {
     if (this.cache.has(clave)) return this.cache.get(clave);
     this.iniciar();
     this.renderer.setSize(tam, tam, false);
@@ -62,7 +63,7 @@ export class Miniaturas {
     const url = this.renderer.domElement.toDataURL('image/png');
     this.escena.remove(obj);
     liberar(obj);
-    this.cache.set(clave, url);
+    if (guardar) this.cache.set(clave, url);
     return url;
   }
 
@@ -85,12 +86,13 @@ export class Miniaturas {
     });
   }
 
-  mascota(especie) {
-    return this.renderizar(`mascota:${especie}`, () => {
+  mascota(especie, raza = null) {
+    return this.renderizar(`mascota:${especie}:${raza || ''}`, () => {
       const partes = crearModeloMascota(especie);
+      if (raza) ponerPelaje(partes, raza);
       partes.raiz.rotation.y = 0.5;
       return partes.raiz;
-    }, { frente: true });
+    }, { frente: true, guardar: !raza || pelajeListo(raza) });
   }
 
   personaje(id) {

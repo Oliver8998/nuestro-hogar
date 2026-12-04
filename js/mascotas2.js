@@ -1,5 +1,5 @@
 import { paga } from './balance.js';
-import { ESPECIES } from './mascotas.js';
+import { ESPECIES, heredarRaza, RAZAS } from './mascotas.js';
 import { CATALOGO } from './catalogo.js';
 import { INGREDIENTES } from './casa2.js';
 
@@ -67,6 +67,7 @@ export class Mascotas2 {
     const pareja = this.ctx.mascotas.lista.filter(o => o !== m && o.especie === m.especie);
     const trofeos = (this.estado.trofeos || []).filter(t => t.id === m.id);
     const cuerpo = ui.abrirGen(`${this.emoji(m)} ${m.nombre}`, `
+      ${m.raza && RAZAS[m.raza] ? `<p class="gen-raza">🐱 <b>${RAZAS[m.raza].nombre}</b> · ${RAZAS[m.raza].texto}</p>` : ''}
       ${trofeos.length ? `<div class="trofeos">${trofeos.map(t => `<span title="${t.texto}">${t.icono}</span>`).join('')}</div>` : ''}
       <h4 class="gen-sub">🎓 Trucos</h4>
       <div class="trucos">${TRUCOS.map(t => {
@@ -460,7 +461,7 @@ export class Mascotas2 {
       botones: [...listos.map(o => ({
         texto: `${m.nombre} + ${o.nombre}`, tipo: 'primario', accion: () => {
           if (!this.estado.crias) this.estado.crias = [];
-          this.estado.crias.push({ especie: m.especie, padres: [m.nombre, o.nombre], listo: Date.now() + DIA });
+          this.estado.crias.push({ especie: m.especie, padres: [m.nombre, o.nombre], razas: [m.raza, o.raza], listo: Date.now() + DIA });
           m.ultimaCria = Date.now();
           o.ultimaCria = Date.now();
           this.ctx.mascotas.eventos.particula('💞', m, 5);
@@ -487,7 +488,8 @@ export class Mascotas2 {
   }
 
   async nacer(c) {
-    const ok = await this.ctx.adoptar(c.especie, true);
+    const raza = ESPECIES[c.especie] && ESPECIES[c.especie].gato ? heredarRaza(...(c.razas || [])) : null;
+    const ok = await this.ctx.adoptar(c.especie, true, raza);
     if (!ok) return;
     this.estado.crias = (this.estado.crias || []).filter(x => x !== c);
     const bebe = this.ctx.mascotas.lista[this.ctx.mascotas.lista.length - 1];
