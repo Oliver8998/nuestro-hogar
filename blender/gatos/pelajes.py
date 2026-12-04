@@ -90,6 +90,46 @@ def ojos(img, c):
     return keep
 
 
+def pintar_ojos(img, out, c, oc):
+    grande = ojos(img, c)
+    negro = c['negro'] & used & cabeza
+    pts = pos[grande]
+    xs = pts[:, 0]
+    corte = (xs.min() + xs.max()) / 2
+    for lado in (xs < corte, xs >= corte):
+        P3 = pts[lado]
+        if len(P3) < 50:
+            continue
+        cen = P3.mean(0)
+        u, sv, vt = np.linalg.svd(P3 - cen, full_matrices=False)
+        ax1, ax2, nrm = vt[0], vt[1], vt[2]
+        if ax1[1] < 0:
+            ax1 = -ax1
+        if abs(ax2[1]) > abs(ax1[1]):
+            ax1, ax2 = ax2, ax1
+        if ax1[1] < 0:
+            ax1 = -ax1
+        q = P3 - cen
+        r1 = np.percentile(np.abs(q @ ax1), 97)
+        r2 = np.percentile(np.abs(q @ ax2), 97)
+        Q = pos - cen
+        a1 = (Q @ ax1) / r1
+        a2 = (Q @ ax2) / r2
+        rr = np.sqrt(a1 ** 2 + a2 ** 2)
+        cerca = np.abs(Q @ nrm) < max(r1, r2) * 0.6
+        ojo = negro & cerca & (rr < 1.25)
+        iris = ojo & (rr < 0.92)
+        pupila = ojo & (np.sqrt((a1 / 0.62) ** 2 + (a2 / 0.5) ** 2) < 0.8)
+        sombra_sup = np.clip(0.55 + 0.6 * (0.5 - a1 * 0.5), 0.55, 1.15)
+        brillo = np.clip(1.25 - rr * 0.35, 0.8, 1.25) * sombra_sup
+        out[iris] = (oc[None, None, :] * brillo[..., None])[iris]
+        borde = iris & (rr > 0.8)
+        out[borde] = out[borde] * 0.55
+        out[pupila] = (14, 12, 16)
+        hl = ndimage.binary_dilation(ojo, iterations=4) & (c['lum'] > 200) & ~c['rosa'] & cabeza
+        out[hl] = img[hl]
+
+
 def generar(img, raza, ojo_abierto=True):
     c = clases(img)
     out = img.copy()
@@ -110,21 +150,7 @@ def generar(img, raza, ojo_abierto=True):
     sombra_rosa = np.clip(c['lum'] / np.median(c['lum'][c['rosa'] & used]), 0.85, 1.1)[..., None]
     out[c['rosa']] = (np.broadcast_to(rosa_c, img.shape) * sombra_rosa)[c['rosa']]
     if ojo_abierto and R.get('ojos'):
-        e = ojos(img, c)
-        dist = ndimage.distance_transform_edt(e)
-        lab, n = ndimage.label(e)
-        mxd = ndimage.maximum(dist, lab, range(1, n + 1))
-        dn = np.zeros_like(dist)
-        for k in range(n):
-            mm = lab == k + 1
-            dn[mm] = dist[mm] / max(mxd[k], 1)
-        iris = e & (dn < 0.62)
-        oc = col(R['ojos'])
-        brillo = np.clip(1.15 - dn * 0.5, 0.7, 1.2)[..., None]
-        out[iris] = (oc * brillo)[iris]
-        out[e & (dn >= 0.62)] = (12, 10, 14)
-        hl = ndimage.binary_dilation(e, iterations=6) & (c['lum'] > 200) & ~c['rosa']
-        out[hl] = img[hl]
+        pintar_ojos(img, out, c, col(R['ojos']))
     if R.get('final'):
         out = R['final'](out, c)
     return np.clip(out, 0, 255)

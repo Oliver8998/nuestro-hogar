@@ -1481,3 +1481,8 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
   - Cazar moscas en la pared (`crearMosca`, `actualizarMoscas`).
   - Ir a curiosear cuando tocáis un mueble (`curiosidad`, desde `alSeleccionar`).
 - **Ganchos nuevos en main:** `mascotas.esNoche`, `hayVisita`, `posVisita` y `eventos.aviso`.
+
+## v218
+- Ojos de color de los gatos rehechos. El ojo está repartido en varias islas UV, así que calcular el iris por la distancia al borde en 2D dejaba anillos raros siguiendo los cortes.
+  - Ahora `pintar_ojos` (pelajes.py) separa los dos ojos por la X en 3D y ajusta a cada uno una elipse con PCA sobre el mapa de posiciones. Iris, borde oscuro y pupila se calculan con esa distancia elíptica, con sombra arriba. Se conservan los brillos blancos originales.
+- Texturas de negro, blanco, esmoquin, siamés, bengalí, azul ruso, persa, esfinge y galaxia regeneradas. `V_PELAJES = 2` para saltarse la caché.
