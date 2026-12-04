@@ -389,7 +389,7 @@ export async function cargarMascotasKenney(especies) {
 const PROPIOS = new Map();
 const TEX_OJOS = new Map();
 const TEX_PELAJE = new Map();
-const V_PELAJES = 5;
+const V_PELAJES = 6;
 
 export function urlsPelaje(raza) {
   if (!raza || raza === 'naranja') return null;

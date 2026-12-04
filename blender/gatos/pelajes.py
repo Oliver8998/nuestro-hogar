@@ -90,47 +90,69 @@ def ojos(img, c):
     return keep
 
 
-def pintar_ojos(img, out, c, oc):
+def marco_ojos(img, c):
     grande = ojos(img, c)
-    negro = c['negro'] & used & cabeza
     pts = pos[grande]
     xs = pts[:, 0]
     corte = (xs.min() + xs.max()) / 2
-    for lado in (xs < corte, xs >= corte):
-        P3 = pts[lado]
-        if len(P3) < 50:
-            continue
-        cen = P3.mean(0)
-        u, sv, vt = np.linalg.svd(P3 - cen, full_matrices=False)
-        ax1, ax2, nrm = vt[0], vt[1], vt[2]
-        if ax1[1] < 0:
-            ax1 = -ax1
-        if abs(ax2[1]) > abs(ax1[1]):
-            ax1, ax2 = ax2, ax1
-        if ax1[1] < 0:
-            ax1 = -ax1
-        q = P3 - cen
-        r1 = np.percentile(np.abs(q @ ax1), 97)
-        r2 = np.percentile(np.abs(q @ ax2), 97)
+    grupos = [pts[xs < corte], pts[xs >= corte]]
+    cens = [g.mean(0) for g in grupos]
+    lat = cens[1] - cens[0]
+    lat /= np.linalg.norm(lat)
+    cab_c = pos[cabeza & used].mean(0)
+    nrms = []
+    for g, cen in zip(grupos, cens):
+        nrm = np.linalg.svd(g - cen, full_matrices=False)[2][2]
+        if np.dot(nrm, cen - cab_c) < 0:
+            nrm = -nrm
+        nrms.append(nrm)
+    fwd = nrms[0] + nrms[1]
+    fwd -= lat * np.dot(fwd, lat)
+    fwd /= np.linalg.norm(fwd)
+    up = np.cross(fwd, lat)
+    if up[1] < 0:
+        up = -up
+    res = []
+    for g, cen, nrm in zip(grupos, cens, nrms):
+        q = g - cen
+        ru = np.percentile(np.abs(q @ up), 96)
+        rl = np.percentile(np.abs(q @ lat), 96)
+        res.append((cen, nrm, ru, rl))
+    rs = [(a[2] + b[2]) / 2 for a, b in [(res[0], res[1])]][0], [(a[3] + b[3]) / 2 for a, b in [(res[0], res[1])]][0]
+    return [(cen, nrm, rs[0], rs[1]) for cen, nrm, _, _ in res], up, lat
+
+
+def pintar_ojos(img, out, c, oc):
+    ojos_m, up, lat = marco_ojos(img, c)
+    negro = c['negro'] & cabeza
+    malos = np.zeros(negro.shape, bool)
+    datos = []
+    for cen, nrm, ru, rl in ojos_m:
         Q = pos - cen
-        a1 = (Q @ ax1) / r1
-        a2 = (Q @ ax2) / r2
+        a1 = (Q @ up) / ru
+        a2 = (Q @ lat) / rl
         rr = np.sqrt(a1 ** 2 + a2 ** 2)
-        cerca = np.abs(Q @ nrm) < max(r1, r2) * 0.6
-        base_ojo = negro & cerca & (rr < 1.3)
-        brillo_orig = ndimage.binary_dilation(base_ojo, iterations=6) & (c['lum'] > 170) & ~c['rosa'] & cabeza & cerca & (rr < 1.3)
-        ojo = cerca & (rr < 1.32) & cabeza & ((c['lum'] < 115) | ~used | brillo_orig)
-        ojo = ojo & ndimage.binary_dilation(base_ojo, iterations=8)
-        ojo = ojo | (cerca & cabeza & (rr < 1.0) & ndimage.binary_dilation(base_ojo, iterations=10))
-        luz = np.clip(0.8 + 0.3 * (0.5 - a1 * 0.5) + 0.1 * (1 - rr), 0.72, 1.2)
-        luz = np.where(rr > 0.9, luz * 0.8, luz)
-        out[ojo] = np.clip(oc[None, None, :] * luz[..., None], 0, 255)[ojo]
-        lado = 1.0 if ax2[0] >= 0 else -1.0
-        dot = np.sqrt(((a1 - 0.32) / 0.3) ** 2 + ((a2 - 0.3 * lado) / 0.26) ** 2)
-        punto = ojo & (dot < 1)
-        out[punto] = (255, 255, 252)
-        punto2 = ojo & (np.sqrt(((a1 + 0.35) / 0.14) ** 2 + ((a2 + 0.32 * lado) / 0.12) ** 2) < 1)
-        out[punto2] = np.clip(out[punto2] * 0.4 + 255 * 0.6, 0, 255)
+        cerca = (np.abs(Q @ nrm) < max(ru, rl) * 0.7) & cabeza
+        datos.append((a1, a2, rr, cerca))
+        malos |= cerca & (rr < 1.45) & ((c['lum'] < 150) | ~used | (ndimage.binary_dilation(negro & (rr < 1.3), iterations=5) & (c['lum'] > 170)))
+    validos = ~malos & used
+    idx = ndimage.distance_transform_edt(~validos, return_distances=False, return_indices=True)
+    relleno = out[idx[0], idx[1]]
+    out[malos] = relleno[malos]
+    for a1, a2, rr, cerca in datos:
+        t = np.clip((1.03 - rr) / 0.06, 0, 1) * cerca
+        luz = np.clip(0.82 + 0.28 * (0.5 - a1 * 0.5), 0.72, 1.15)
+        borde = np.clip((rr - 0.8) / 0.2, 0, 1)
+        luz = luz * (1 - 0.35 * borde)
+        ojo = np.clip(oc[None, None, :] * luz[..., None], 0, 255)
+        dot = np.sqrt(((a1 - 0.34) / 0.27) ** 2 + ((a2 + 0.28) / 0.24) ** 2)
+        tb = np.clip((1.05 - dot) / 0.1, 0, 1)
+        ojo = ojo * (1 - tb[..., None]) + 255 * tb[..., None]
+        dot2 = np.sqrt(((a1 + 0.42) / 0.11) ** 2 + ((a2 - 0.36) / 0.1) ** 2)
+        tb2 = np.clip((1.05 - dot2) / 0.15, 0, 1) * 0.65
+        ojo = ojo * (1 - tb2[..., None]) + 255 * tb2[..., None]
+        m = t > 0
+        out[m] = out[m] * (1 - t[m][..., None]) + ojo[m] * t[m][..., None]
 
 
 def generar(img, raza, ojo_abierto=True):

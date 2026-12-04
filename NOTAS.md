@@ -1495,3 +1495,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
   - Dentro de la elipse 3D (rr < 1) se recolorea todo; entre 1 y 1,32 se recolorean los píxeles oscuros, los de relleno UV y los brillos originales. Así desaparecen las líneas negras de las costuras y los puntitos negros que quedaban dentro del brillo.
   - Los brillos originales se tapan y se pinta uno propio igual para todos, en coordenadas del ojo: punto blanco arriba y destello pequeño abajo.
   - `V_PELAJES = 5`.
+
+## v221
+- Ojos de los gatos pulidos: los dos ojos comparten el mismo marco simétrico (mismo tamaño, forma y brillo), las motitas y rayas oscuras alrededor se rellenan con el pelo de al lado, ojo entero de color con borde suave y un solo brillo blanco arriba más uno pequeñito abajo. V_PELAJES 6.
