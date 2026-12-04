@@ -1135,7 +1135,7 @@ export class GestorMascotas {
     const celdas = [];
     for (let i = d.x0; i < d.x0 + w; i++) {
       for (let j = d.z0; j < d.z0 + f; j++) {
-        if (CON_RESPALDO.has(d.def.id) && (w > 1 || f > 1)) {
+        if (CON_RESPALDO.has(d.def.como || d.def.id) && (w > 1 || f > 1)) {
           const atras = d.rot === 0 ? j === d.z0 : d.rot === 1 ? i === d.x0 : d.rot === 2 ? j === d.z0 + f - 1 : i === d.x0 + w - 1;
           if (atras) continue;
         }
@@ -1802,7 +1802,7 @@ export class GestorMascotas {
       if (!this.muebles.muebles.includes(e.mueble) || d.x0 !== e.x0 || d.z0 !== e.z0) {
         this.soltar(m);
       } else {
-        const cama = ['sofa', 'cama', 'sillon-huevo', 'puff', 'puff-corazon', 'cama-doble', 'sofa-dos', 'butaca', 'hamaca'].includes(d.def.id);
+        const cama = ['sofa', 'cama', 'sillon-huevo', 'puff', 'puff-corazon', 'cama-doble', 'sofa-dos', 'butaca', 'hamaca'].includes(d.def.como || d.def.id);
         if (m.energia < 25 && cama) { this.dormir(m, null); return; }
         if (m.e.gato && Math.random() < 0.18 && this.saltarAVecino(m)) return;
         if (m.t > e.hasta || m.energia < 25 || Math.random() < 0.12) {
@@ -1991,7 +1991,7 @@ export class GestorMascotas {
   alSofa(mueble) {
     const d = mueble.userData;
     const [w, f] = this.muebles.medidas(d.def, d.rot);
-    const alto = d.def.id === 'sofa' ? 0.5 : d.def.id === 'sillon-huevo' ? 0.9 : 0.38;
+    const alto = d.def.alturaAsiento ?? (d.def.id === 'sofa' ? 0.5 : d.def.id === 'sillon-huevo' ? 0.9 : 0.38);
     let n = 0;
     this.lista.forEach((m, i) => {
       if (m.estado === 'dormir' || n >= 3) return;

@@ -76,7 +76,7 @@ export class Vida {
   dormir() {
     const tarde = this.tarde();
     for (const m of this.ctx.gestor.muebles) {
-      if (m.userData.def.id !== 'sofa') continue;
+      if ((m.userData.def.como || m.userData.def.id) !== 'sofa') continue;
       let manta = this.mantas.get(m);
       if (tarde && !manta) {
         manta = new THREE.Group();

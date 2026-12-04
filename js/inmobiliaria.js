@@ -87,7 +87,7 @@ export class Inmobiliaria {
     const p = this.piso;
     if (!p) return [];
     if (this.ctx.dentro()) return this.ctx.mueblesAqui();
-    return ((p.hab && p.hab.muebles) || []).map(d => d.id);
+    return ((p.hab && p.hab.muebles) || []).flatMap(d => { const def = this.ctx.infoItem && this.ctx.infoItem(d.id); return def && def.como ? [d.id, def.como] : [d.id]; });
   }
 
   encaja(inq) {

@@ -127,7 +127,7 @@ const ASIENTOS = ['sofa', 'silla', 'puff', 'puff-corazon', 'sillon-huevo', 'cama
 const TEXTILES = ['alfombra', 'cojin-corazon', 'peluche', 'cama', 'cama-doble', 'alfombra-bano', 'toallero'];
 
 export function calcularAcogedor({ muebles, limpieza, paredesPintadas, fotos, mascotas, noche, extras = [] }) {
-  const ids = muebles.map(m => m.userData.def.id);
+  const ids = muebles.map(m => m.userData.def.como || m.userData.def.id);
   const tiene = lista => ids.filter(id => lista.includes(id)).length;
   const lucesEncendidas = muebles.filter(m => LUCES.includes(m.userData.def.id) && m.userData.encendido).length;
   const partes = [

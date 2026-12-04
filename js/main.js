@@ -2652,7 +2652,7 @@ function contexto() {
   const est = sala.estado();
   return {
     arreglado: id => est.arreglos.includes(id),
-    tieneMueble: id => gestor.muebles.some(m => m.userData.def.id === id),
+    tieneMueble: id => gestor.muebles.some(m => m.userData.def.id === id || m.userData.def.como === id),
     paredesPintadas: () => Math.max(est.paredes.filter(p => p !== null && p !== undefined).length, sala.paredesPintadas()),
     numMascotas: () => mascotas.lista.length,
     numMuebles: () => idsEnCasa().filter(id => id !== 'colchon' && id !== 'caja').length,
@@ -4536,7 +4536,7 @@ inmobiliaria = new Inmobiliaria({
   reformada: () => contexto().reformaCompleta(),
   dentro: () => enPiso() && !visitando,
   acogedorAqui: () => acogedor().total,
-  mueblesAqui: () => gestor.muebles.map(m => m.userData.def.id),
+  mueblesAqui: () => gestor.muebles.flatMap(m => m.userData.def.como ? [m.userData.def.id, m.userData.def.como] : [m.userData.def.id]),
   entrar: () => cambiarHabitacion(INV),
   salir: () => { if (enPiso()) cambiarHabitacion(0); },
   limpiarRastro: () => {
@@ -4842,7 +4842,7 @@ function colocarAutoVisita(lista, semilla) {
   });
   const lx = gestor.lx, lz = gestor.lz;
   for (const { d, def } of orden) {
-    const centro = def.suelo || CENTRO_VISITA.includes(d.id);
+    const centro = def.suelo || CENTRO_VISITA.includes(def.como || d.id);
     const prueba = { userData: { def, alto: 0 } };
     let mejor = null;
     for (let rot = 0; rot < 4; rot++) {

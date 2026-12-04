@@ -314,7 +314,7 @@ export class Usos {
     if (rg && rg.fuentes.includes(def.id) && rg.tiene() && rg.agua() < 0.95) {
       ops.push({ icono: '🚰', texto: 'Llenar regadera', accion: () => rg.llenar() });
     }
-    if (BLANDOS.includes(def.id)) {
+    if (BLANDOS.includes(def.como || def.id)) {
       const d = this.desgaste(m);
       if (d.desgaste >= 0.3) ops.push({ icono: '🧵', texto: 'Tapizar · 120', accion: () => {
         if (this.estado.monedas < 120) { sonido.error(); ui.aviso('Necesitáis 120 monedas', true); return; }
@@ -489,9 +489,9 @@ export class Usos {
     } });
     if (def.id === 'consola' && this.ctx.abrirArcade) ops.push({ icono: '🎮', texto: 'Jugar', accion: () => this.ctx.abrirArcade() });
     if (def.id === 'reloj-pie') ops.push({ icono: '🕰️', texto: 'La hora', accion: () => { const d = new Date(); const h = d.getHours() % 12 || 12; for (let i = 0; i < Math.min(h, 6); i++) sonido.tono(392, i * 0.55, 0.5, { tipo: 'sine', volumen: 0.06 }); ui.aviso(`🕰️ ¡Dong! Son las ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`); } });
-    if (def.id === 'butaca') ops.push({ icono: '📖', texto: 'Leer', accion: () => { this.ctx.particulaEn(m, '📖', 2); sonido.mascota(); ui.aviso(['📖 Un capítulo más y ya…', '📚 Qué bien se lee aquí con una mantita', '☕ Lectura y cafecito: plan perfecto'][Math.floor(Math.random() * 3)]); this.ctx.registrar('relax'); } });
+    if ((def.como || def.id) === 'butaca') ops.push({ icono: '📖', texto: 'Leer', accion: () => { this.ctx.particulaEn(m, '📖', 2); sonido.mascota(); ui.aviso(['📖 Un capítulo más y ya…', '📚 Qué bien se lee aquí con una mantita', '☕ Lectura y cafecito: plan perfecto'][Math.floor(Math.random() * 3)]); this.ctx.registrar('relax'); } });
     if (def.id === 'bici') ops.push({ icono: '🚲', texto: 'Dar una vuelta', accion: () => { sonido.tono(880, 0, 0.08, { tipo: 'square', volumen: 0.04 }); sonido.tono(880, 0.14, 0.08, { tipo: 'square', volumen: 0.04 }); this.ctx.particulaEn(m, '💨', 3); ui.aviso(['🚲 Vuelta por el parque: ¡qué bien sienta el aire!', '🚲 Habéis pasado por la panadería y olía de maravilla', '🚲 Ramón os ha saludado desde el banco'][Math.floor(Math.random() * 3)]); this.ctx.registrar('relax'); } });
-    if (def.id === 'sofa' || def.id === 'sillon-huevo' || def.id === 'puff' || def.id === 'puff-corazon' || def.id === 'sofa-dos' || def.id === 'hamaca' || def.id === 'jacuzzi') {
+    if (['sofa', 'sillon-huevo', 'puff', 'puff-corazon', 'sofa-dos', 'hamaca', 'jacuzzi'].includes(def.como || def.id)) {
       ops.push({ icono: '🛋️', texto: 'Relax', accion: () => { const n = this.ctx.mascotas.alSofa(m); sonido.mascota(); ui.aviso(n ? '🛋️ ¡Las mascotas se suben a hacer compañía!' : '🛋️ Un ratito de relax… (con mascotas sería mejor)'); this.ctx.registrar('relax'); } });
     }
     return ops;
@@ -643,7 +643,7 @@ export class Usos {
     const crear = tipo => {
       const g = new THREE.Group();
       const muebles = this.ctx.gestor.muebles;
-      const buscar = ids => muebles.find(m => ids.includes(m.userData.def.id));
+      const buscar = ids => muebles.find(m => ids.includes(m.userData.def.como || m.userData.def.id));
       if (tipo === 'viaje') {
         const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.55, 0.22), mat(0xe05050));
         cuerpo.position.y = 0.3;
@@ -851,7 +851,7 @@ export class Usos {
         delete m.userData.datos.aranazos;
       }
       if (lento && m.userData.marcaMesh) this.marcaGarras(m);
-      if (lento && BLANDOS.includes(def.id)) {
+      if (lento && BLANDOS.includes(def.como || def.id)) {
         const nivel = this.desgaste(m).desgaste;
         if (m.userData.desgasteVisto !== nivel) {
           m.userData.desgasteVisto = nivel;
