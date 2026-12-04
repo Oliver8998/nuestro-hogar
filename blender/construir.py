@@ -4,7 +4,7 @@ if R not in sys.path:
     sys.path.append(R)
 import hogar_lib
 importlib.reload(hogar_lib)
-MODULOS = ['m_muebles', 'm_resto', 'm_materiales', 'm_suciedad', 'm_nuevos', 'm_exterior', 'm_casa3', 'm_mejoras', 'm_mejoras2']
+MODULOS = ['m_muebles', 'm_resto', 'm_materiales', 'm_suciedad', 'm_nuevos', 'm_exterior', 'm_casa3', 'm_mejoras', 'm_mejoras2', 'm_mejoras3']
 
 
 def construir_todo(solo=None):
