@@ -117,15 +117,10 @@ def pintar_ojos(img, out, c, oc):
         a2 = (Q @ ax2) / r2
         rr = np.sqrt(a1 ** 2 + a2 ** 2)
         cerca = np.abs(Q @ nrm) < max(r1, r2) * 0.6
-        ojo = negro & cerca & (rr < 1.25)
-        iris = ojo & (rr < 0.92)
-        pupila = ojo & (np.sqrt((a1 / 0.62) ** 2 + (a2 / 0.5) ** 2) < 0.8)
-        sombra_sup = np.clip(0.55 + 0.6 * (0.5 - a1 * 0.5), 0.55, 1.15)
-        brillo = np.clip(1.25 - rr * 0.35, 0.8, 1.25) * sombra_sup
-        out[iris] = (oc[None, None, :] * brillo[..., None])[iris]
-        borde = iris & (rr > 0.8)
-        out[borde] = out[borde] * 0.55
-        out[pupila] = (14, 12, 16)
+        ojo = negro & cerca & (rr < 1.3)
+        luz = np.clip(0.78 + 0.32 * (0.5 - a1 * 0.5) + 0.12 * (1 - rr), 0.7, 1.2)
+        luz = np.where(rr > 0.88, luz * 0.78, luz)
+        out[ojo] = np.clip(oc[None, None, :] * luz[..., None], 0, 255)[ojo]
         hl = ndimage.binary_dilation(ojo, iterations=4) & (c['lum'] > 200) & ~c['rosa'] & cabeza
         out[hl] = img[hl]
 

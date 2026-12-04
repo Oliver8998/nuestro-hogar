@@ -1486,3 +1486,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Ojos de color de los gatos rehechos. El ojo está repartido en varias islas UV, así que calcular el iris por la distancia al borde en 2D dejaba anillos raros siguiendo los cortes.
   - Ahora `pintar_ojos` (pelajes.py) separa los dos ojos por la X en 3D y ajusta a cada uno una elipse con PCA sobre el mapa de posiciones. Iris, borde oscuro y pupila se calculan con esa distancia elíptica, con sombra arriba. Se conservan los brillos blancos originales.
 - Texturas de negro, blanco, esmoquin, siamés, bengalí, azul ruso, persa, esfinge y galaxia regeneradas. `V_PELAJES = 2` para saltarse la caché.
+
+## v219
+- Ojos de color: a Oliver no le gustó la pupila. Ahora se colorea el ojo entero, sin pupila, con luz degradada (más oscuro arriba y en el borde) calculada con la misma elipse 3D, y se conservan los brillos blancos del original. `V_PELAJES = 3`.
