@@ -1441,3 +1441,11 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Las cosas de perro (cama-sofa-perro, cama-palet, caseta-moderna, caseta-rustica) están modeladas y dentro del GLB, pero NO van al catálogo hasta que haya perro. Sus fichas están en `blender/borrador_tanda7.js`.
 - mascotas.js: el rascador, la caseta y las camas solo para gatos usan `def.como || def.id`.
 - Helpers nuevos en m_tanda7.py: `croquetas`, `hueso`, `cuenco`, `en_cono`/`en_panel` (decorar el tipi), `superelipse`.
+
+## v216
+- Tanda 8 de estilos: más cocina y baño (20, `blender/m_tanda8.py` → `assets/modelos11.glb`, VERSION_MODELOS 17).
+  - Cocina: industrial, nórdica, japonesa y horno de pizza (todas `como: 'cocina'`), nevera inteligente, isla de carnicero, fregadero de granja y lavavajillas (`como: 'encimera'`), alacena y cafetera espresso (`como: 'cafetera'`).
+  - Baño: bañera de esquina y ducha industrial (`como: 'banera'`), lavabos rústico, japonés y mediterráneo, inodoro inteligente y victoriano, cesto de la ropa, espejo LED (de pared) y carrito.
+- usos.js: las llamas del horno de pizza (pieza 2) parpadean y se ocultan al apagarlo.
+- Helpers nuevos en m_tanda8.py: `anillo` (pieza hueca a partir de dos contornos: lavabos, pilas, bandejas), `rrect`, `lavamanos`, `grifo`, `puerta`, `cajon`, `zocalo`, `placa_induccion`, `quemador_hierro`, `olla`, `tarro`, `plato_pila`, `botella`, `planta_mini`, `normales`.
+- Aviso para el futuro: al sustituir bloques `@modelo` con regex, el texto nuevo tiene que empezar por `\n`; si no, el primer bloque no se sustituye.

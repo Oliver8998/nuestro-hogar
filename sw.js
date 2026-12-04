@@ -1,4 +1,4 @@
-const CACHE = 'hogar-v215';
+const CACHE = 'hogar-v216';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -103,7 +103,8 @@ const ARCHIVOS = [
   './assets/modelos7.glb',
   './assets/modelos8.glb',
   './assets/modelos9.glb',
-  './assets/modelos10.glb'
+  './assets/modelos10.glb',
+  './assets/modelos11.glb'
 ];
 
 self.addEventListener('install', e => {

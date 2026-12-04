@@ -921,6 +921,11 @@ export class Usos {
         fu.visible = !!m.userData.encendido;
         fu.scale.y = 1 + Math.sin(this.t * 9) * 0.08 + Math.sin(this.t * 23) * 0.05;
       }
+      if (def.id === 'horno-pizza' && m.userData.mallas && m.userData.mallas[2]) {
+        const fu = m.userData.mallas[2];
+        fu.visible = !!m.userData.encendido;
+        fu.scale.y = 1 + Math.sin(this.t * 8) * 0.1 + Math.sin(this.t * 21) * 0.05;
+      }
       if (def.id === 'holograma' && m.userData.mallas && m.userData.mallas[1]) {
         const h = m.userData.mallas[1];
         h.visible = !!m.userData.encendido;
