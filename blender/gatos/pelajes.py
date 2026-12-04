@@ -117,12 +117,20 @@ def pintar_ojos(img, out, c, oc):
         a2 = (Q @ ax2) / r2
         rr = np.sqrt(a1 ** 2 + a2 ** 2)
         cerca = np.abs(Q @ nrm) < max(r1, r2) * 0.6
-        ojo = negro & cerca & (rr < 1.3)
-        luz = np.clip(0.78 + 0.32 * (0.5 - a1 * 0.5) + 0.12 * (1 - rr), 0.7, 1.2)
-        luz = np.where(rr > 0.88, luz * 0.78, luz)
+        base_ojo = negro & cerca & (rr < 1.3)
+        brillo_orig = ndimage.binary_dilation(base_ojo, iterations=6) & (c['lum'] > 170) & ~c['rosa'] & cabeza & cerca & (rr < 1.3)
+        ojo = cerca & (rr < 1.32) & cabeza & ((c['lum'] < 115) | ~used | brillo_orig)
+        ojo = ojo & ndimage.binary_dilation(base_ojo, iterations=8)
+        ojo = ojo | (cerca & cabeza & (rr < 1.0) & ndimage.binary_dilation(base_ojo, iterations=10))
+        luz = np.clip(0.8 + 0.3 * (0.5 - a1 * 0.5) + 0.1 * (1 - rr), 0.72, 1.2)
+        luz = np.where(rr > 0.9, luz * 0.8, luz)
         out[ojo] = np.clip(oc[None, None, :] * luz[..., None], 0, 255)[ojo]
-        hl = ndimage.binary_dilation(ojo, iterations=4) & (c['lum'] > 200) & ~c['rosa'] & cabeza
-        out[hl] = img[hl]
+        lado = 1.0 if ax2[0] >= 0 else -1.0
+        dot = np.sqrt(((a1 - 0.32) / 0.3) ** 2 + ((a2 - 0.3 * lado) / 0.26) ** 2)
+        punto = ojo & (dot < 1)
+        out[punto] = (255, 255, 252)
+        punto2 = ojo & (np.sqrt(((a1 + 0.35) / 0.14) ** 2 + ((a2 + 0.32 * lado) / 0.12) ** 2) < 1)
+        out[punto2] = np.clip(out[punto2] * 0.4 + 255 * 0.6, 0, 255)
 
 
 def generar(img, raza, ojo_abierto=True):

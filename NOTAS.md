@@ -1489,3 +1489,9 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## v219
 - Ojos de color: a Oliver no le gustó la pupila. Ahora se colorea el ojo entero, sin pupila, con luz degradada (más oscuro arriba y en el borde) calculada con la misma elipse 3D, y se conservan los brillos blancos del original. `V_PELAJES = 3`.
+
+## v220
+- Ojos de color, limpieza:
+  - Dentro de la elipse 3D (rr < 1) se recolorea todo; entre 1 y 1,32 se recolorean los píxeles oscuros, los de relleno UV y los brillos originales. Así desaparecen las líneas negras de las costuras y los puntitos negros que quedaban dentro del brillo.
+  - Los brillos originales se tapan y se pinta uno propio igual para todos, en coordenadas del ojo: punto blanco arriba y destello pequeño abajo.
+  - `V_PELAJES = 5`.
