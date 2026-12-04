@@ -4,11 +4,11 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const MODELOS = new Map();
-const VERSION_MODELOS = 7;
+const VERSION_MODELOS = 8;
 
 export async function cargarModelos() {
-  const [a, b] = await Promise.all([leerModelos(`./assets/modelos.glb?v=${VERSION_MODELOS}`), leerModelos(`./assets/modelos2.glb?v=${VERSION_MODELOS}`)]);
-  for (const m of [a, b]) if (m) for (const [k, v] of m) MODELOS.set(k, v);
+  const lista = await Promise.all(['modelos', 'modelos2', 'modelos3'].map(n => leerModelos(`./assets/${n}.glb?v=${VERSION_MODELOS}`)));
+  for (const m of lista) if (m) for (const [k, v] of m) MODELOS.set(k, v);
 }
 
 async function leerModelos(ruta) {

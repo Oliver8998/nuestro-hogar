@@ -4,7 +4,7 @@ if R not in sys.path:
     sys.path.append(R)
 import hogar_lib
 importlib.reload(hogar_lib)
-MODULOS = ['m_muebles', 'm_resto', 'm_materiales', 'm_suciedad', 'm_nuevos', 'm_exterior', 'm_casa3']
+MODULOS = ['m_muebles', 'm_resto', 'm_materiales', 'm_suciedad', 'm_nuevos', 'm_exterior', 'm_casa3', 'm_mejoras', 'm_mejoras2']
 
 
 def construir_todo(solo=None):
@@ -29,7 +29,7 @@ def construir_todo(solo=None):
     return errores, tris
 
 
-def exportar():
+def exportar(nombre='modelos.glb'):
     d = os.path.join(os.path.dirname(R), 'assets')
     os.makedirs(d, exist_ok=True)
-    return hogar_lib.exportar(os.path.join(d, 'modelos.glb'))
+    return hogar_lib.exportar(os.path.join(d, nombre))
