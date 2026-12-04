@@ -445,18 +445,18 @@ export class Usos {
       ui.aviso(baseCocina === 'isla' ? ['🥐 Desayuno con calma, como en las pelis', '🍳 Huevos revueltos y zumo: buenos días', '🥞 ¡Tortitas!'][Math.floor(Math.random() * 3)] : '🫧 Platos limpios y cocina recogida');
       this.ctx.registrar('relax');
     } });
-    if (def.id === 'banera') ops.push({ icono: '🛁', texto: 'Baño de espuma', accion: () => {
+    if ((def.como || def.id) === 'banera') ops.push({ icono: '🛁', texto: 'Baño de espuma', accion: () => {
       this.ctx.particulaEn(m, '🫧', 6);
       sonido.ruido(1.2, { volumen: 0.05, freq: 600, q: 0.4 });
       ui.aviso(['🛁 Espuma hasta las orejas. ¡Qué gustito!', '🛁 Con velitas y musiquita, plan perfecto', '🦆 El patito de goma también se apunta'][Math.floor(Math.random() * 3)]);
       this.ctx.registrar('relax');
     } });
-    if (def.id === 'lavabo') ops.push({ icono: '🪥', texto: 'Lavarse los dientes', accion: () => {
+    if ((def.como || def.id) === 'lavabo') ops.push({ icono: '🪥', texto: 'Lavarse los dientes', accion: () => {
       this.ctx.particulaEn(m, '✨', 3);
       sonido.ruido(0.6, { volumen: 0.04, freq: 2200, q: 1.2 });
       ui.aviso(['🪥 Sonrisa reluciente', '🪞 ¡Qué guapos estáis hoy!', '🪥 Dos minutos, ni uno menos'][Math.floor(Math.random() * 3)]);
     } });
-    if (def.id === 'inodoro') ops.push({ icono: '🚽', texto: 'Tirar de la cadena', accion: () => { sonido.ruido(1.4, { volumen: 0.07, freq: 500, q: 0.5 }); ui.aviso('🚽 ¡Fsssshhh!'); } });
+    if ((def.como || def.id) === 'inodoro') ops.push({ icono: '🚽', texto: 'Tirar de la cadena', accion: () => { sonido.ruido(1.4, { volumen: 0.07, freq: 500, q: 0.5 }); ui.aviso('🚽 ¡Fsssshhh!'); } });
     if (def.id === 'jaula') ops.push({ icono: '🎶', texto: 'Escuchar', accion: () => {
       [0, 0.15, 0.3, 0.6, 0.75].forEach((t, i) => sonido.tono([2093, 2349, 2637, 2349, 2793][i], t, 0.09, { tipo: 'sine', volumen: 0.04 }));
       this.ctx.particulaEn(m, '🎵', 3);
