@@ -1432,3 +1432,12 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
   - De suelo: alfombras persa, de yute y bereber, ficus lira, jarrón con pampas, escultura de anillo, lámpara de sal, ikebana, proyector de hologramas y escalera de mantas.
 - usos.js: el holograma (pieza 1) gira y se oculta al apagarlo.
 - Helpers nuevos en m_tanda6.py: `hoja_z`, `disco`, `roca`, `marco`, `media_corona`, `circulo` y `pinceladas` (trazos planos con alfa). En las piezas pintadas se usa `suave=False` para que no salgan con sombreado de bulto.
+
+## v215
+- Tanda 7 de estilos: mascotas (`blender/m_tanda7.py` → `assets/modelos10.glb`, VERSION_MODELOS 16). Entran 16:
+  - camas: donut, cueva de fieltro, cápsula, tipi, retro, gamer, zabutón y elevada;
+  - comederos: madera, automático, japonés, fuente y mediterráneo;
+  - rascadores: cactus, árbol de abedul (`como: 'torre-gato'`, también cama arriba) y cartón ondulado (también cama).
+- Las cosas de perro (cama-sofa-perro, cama-palet, caseta-moderna, caseta-rustica) están modeladas y dentro del GLB, pero NO van al catálogo hasta que haya perro. Sus fichas están en `blender/borrador_tanda7.js`.
+- mascotas.js: el rascador, la caseta y las camas solo para gatos usan `def.como || def.id`.
+- Helpers nuevos en m_tanda7.py: `croquetas`, `hueso`, `cuenco`, `en_cono`/`en_panel` (decorar el tipi), `superelipse`.

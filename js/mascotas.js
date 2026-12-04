@@ -755,8 +755,8 @@ export class GestorMascotas {
   elegirCama(m) {
     const camas = this.muebles.muebles.filter(x => {
       const d = x.userData.def;
-      if (!(d.camaMascota || (d.id === 'caseta' && m.e.perro))) return false;
-      if (!m.e.gato && d.camaMascota && (d.id === 'cama-alta' || d.id === 'torre-gato' || d.id === 'hamaca-gato')) return false;
+      if (!(d.camaMascota || ((d.como || d.id) === 'caseta' && m.e.perro))) return false;
+      if (!m.e.gato && d.camaMascota && ['cama-alta', 'torre-gato', 'hamaca-gato'].includes(d.como || d.id)) return false;
       return !this.lista.some(o => o !== m && (o.camaObjetivo === x || (o.estado === 'dormir' && Math.hypot(o.grupo.position.x - x.position.x, o.grupo.position.z - x.position.z) < 0.35)));
     });
     if (!camas.length) return null;
@@ -1771,7 +1771,7 @@ export class GestorMascotas {
   }
 
   aranar(m) {
-    const rascador = this.buscarMueble(d => d.id === 'rascador' || d.id === 'torre-gato');
+    const rascador = this.buscarMueble(d => ['rascador', 'torre-gato'].includes(d.como || d.id));
     const mueble = rascador;
     if (!mueble) return false;
     const celda = this.celdaFrente(mueble);
@@ -1836,7 +1836,7 @@ export class GestorMascotas {
       }],
       [e.gato ? (m.partes.propio ? (pers === 'traviesa' ? 0.07 : 0.045) : 0.1) : 0, () => this.aranar(m)],
       [e.perro ? 0.06 : 0, () => {
-        const caseta = this.buscarMueble(d => d.id === 'caseta');
+        const caseta = this.buscarMueble(d => (d.como || d.id) === 'caseta');
         return caseta && this.ir(m, this.celdaDeMueble(caseta), () => this.accion(m, 'tumbado', 6));
       }],
       [m.hambre < 50 ? (pers === 'glotona' ? 0.3 : 0.18) : 0, () => {
