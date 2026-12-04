@@ -921,6 +921,11 @@ export class Usos {
         fu.visible = !!m.userData.encendido;
         fu.scale.y = 1 + Math.sin(this.t * 9) * 0.08 + Math.sin(this.t * 23) * 0.05;
       }
+      if (def.id === 'holograma' && m.userData.mallas && m.userData.mallas[1]) {
+        const h = m.userData.mallas[1];
+        h.visible = !!m.userData.encendido;
+        h.rotation.y += dt * 0.6;
+      }
       if (def.id === 'jacuzzi' && m.userData.mallas) {
         m.userData.mallas.slice(2, 5).forEach((b, i) => { b.position.y = 0.6 + Math.abs(Math.sin(this.t * 2.2 + i * 1.7)) * 0.05; });
       }

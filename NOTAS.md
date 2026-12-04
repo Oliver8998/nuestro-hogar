@@ -1425,3 +1425,10 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Animaciones en usos.js: los peces del estanque nadan en círculo (piezas 2 y 3), al bebedero llega un pájaro cada ~22 s, se posa, bebe y se va (pieza 3), y las llamas del brasero (pieza 1) parpadean y se ocultan cuando está apagado.
 - interacciones.js: las reacciones al tocar usan también `def.como` (la barbacoa de obra y el kamado reaccionan como barbacoa).
 - Helpers nuevos en m_tanda5.py: `piedra` (caja con ruido), `ladrillos_caja` (muro de ladrillos sobre núcleo de mortero), `hoja`, `flor5`.
+
+## v214
+- Tanda 6 de estilos: decoración (20, `blender/m_tanda6.py` → `assets/modelos9.glb`, VERSION_MODELOS 15).
+  - De pared (`pared: true`): cuadro abstracto, paisaje con marco dorado y lamparita, espejo sol de ratán, reloj sol retro, reloj de estación, baldas flotantes con plantas, tapiz de macramé, pergamino japonés, paneles hexagonales LED y platos de cerámica.
+  - De suelo: alfombras persa, de yute y bereber, ficus lira, jarrón con pampas, escultura de anillo, lámpara de sal, ikebana, proyector de hologramas y escalera de mantas.
+- usos.js: el holograma (pieza 1) gira y se oculta al apagarlo.
+- Helpers nuevos en m_tanda6.py: `hoja_z`, `disco`, `roca`, `marco`, `media_corona`, `circulo` y `pinceladas` (trazos planos con alfa). En las piezas pintadas se usa `suave=False` para que no salgan con sombreado de bulto.
