@@ -10,7 +10,7 @@ export const ESPECIES = {
   conejo: { nombre: 'Conejo', kenney: 'animal-bunny', precio: 180, texto: 'Tranquilo y suave como una nube', color: 0xf2ede6, secundario: 0xf6c9d0, orejas: 'largas', cola: 'bola', tam: 0.85, velocidad: 0.6, salta: true, dientes: true, bigotes: true, pies: 0.12, salto: 0.45 },
   pato: { nombre: 'Pollito', kenney: 'animal-chick', precio: 160, texto: 'Pequeñito, amarillo y muy curioso', ave: true, color: 0xf7d84a, secundario: 0xf7d84a, pico: 0xf08c2a, tam: 0.8, velocidad: 0.5, salto: 0.5, aletea: true },
   cerdito: { nombre: 'Cerdito', kenney: 'animal-pig', precio: 200, texto: 'Glotón, rosita y muy cariñoso', color: 0xf4a6b8, secundario: 0xf8c8d4, orejas: 'redondas', cola: 'corta', tam: 0.95, velocidad: 0.5, salto: 0.4 },
-  gato: { nombre: 'Gato', kenney: 'animal-cat', glb: './assets/gato/gato.glb?v=192', ojosCerrados: './assets/gato/ojos_cerrados.jpg?v=193', alto: 0.74, giro: 0.6, crece: 7, desfase: { stretch: 0.05, idle5: 0.05, pounce: 0.02, run: 0.012 }, huesos: ['head', 'neck2'], clips: { idle0: ['cat_idle', 1], idle1: ['cat_idle', 0.8], idle2: ['cat_sit', 0.8], idle3: ['cat_sit', 1], idle4: ['cat_lie', 1], idle5: ['cat_stretch', 1], idle6: ['cat_groom', 1], wave: ['cat_wave', 1], jump: ['cat_jump', 1], pounce: ['cat_pounce', 1], belly: ['cat_belly', 1], groom: ['cat_groom', 1], swat: ['cat_swat', 1], stretch: ['cat_stretch', 1], walk: ['Walking', 1], run: ['Running', 1], scratch: ['cat_scratch', 1], eat: ['cat_eat', 1], dance: ['cat_jump', 1], static: ['cat_lie', 1], sleep: ['cat_sleep', 1], lie: ['cat_lie', 1], sit: ['cat_sit', 1], 'gesture-positive': ['cat_sit', 1], 'gesture-negative': ['cat_swat', 0.8] }, precio: 250, texto: 'Peludito y achuchable. Llega siendo un bebé y va creciendo', color: 0xf0a860, secundario: 0xfff3e0, orejas: 'punta', cola: 'larga', tam: 1, velocidad: 0.7, gato: true, rayas: true, calcetines: 0xfff3e0, salto: 0.85 },
+  gato: { nombre: 'Gato', kenney: 'animal-cat', glb: './assets/gato/gato.glb?v=192', ojosCerrados: './assets/gato/ojos_cerrados.jpg?v=193', alto: 0.74, giro: 0.6, crece: 7, desfase: { stretch: 0.05, idle5: 0.05, pounce: 0.02, run: 0.012 }, huesos: ['head', 'neck2'], clips: { idle0: ['cat_idle', 1], idle1: ['cat_idle', 0.8], idle2: ['cat_sit', 0.8], idle3: ['cat_sit', 1], idle4: ['cat_lie', 1], idle5: ['cat_stretch', 1], idle6: ['cat_groom', 1], wave: ['cat_wave', 1], jump: ['cat_jump', 1], pounce: ['cat_pounce', 1], belly: ['cat_belly', 1], groom: ['cat_groom', 1], swat: ['cat_swat', 1], stretch: ['cat_stretch', 1], walk: ['Walking', 1], run: ['Running', 1], scratch: ['cat_scratch', 1], knead: ['cat_knead', 1], eat: ['cat_eat', 1], dance: ['cat_jump', 1], static: ['cat_lie', 1], sleep: ['cat_sleep', 1], lie: ['cat_lie', 1], sit: ['cat_sit', 1], 'gesture-positive': ['cat_sit', 1], 'gesture-negative': ['cat_swat', 0.8] }, precio: 250, texto: 'Peludito y achuchable. Llega siendo un bebé y va creciendo', color: 0xf0a860, secundario: 0xfff3e0, orejas: 'punta', cola: 'larga', tam: 1, velocidad: 0.7, gato: true, rayas: true, calcetines: 0xfff3e0, salto: 0.85 },
   koala: { nombre: 'Koala', kenney: 'animal-koala', precio: 300, texto: 'Dormilón y abrazable', color: 0x9a9aa6, secundario: 0xe0e0e6, orejas: 'redondas', cola: null, tam: 0.95, velocidad: 0.4, salto: 0.6 },
   perro: { nombre: 'Perro', kenney: 'animal-dog', precio: 350, texto: 'Leal, juguetón y siempre contento', color: 0xc9925a, secundario: 0xf5e6d0, orejas: 'caidas', cola: 'corta', tam: 1.15, velocidad: 0.85, perro: true, hocico: 'largo', parche: true, salto: 0.55, levantaPata: true },
   loro: { nombre: 'Loro', kenney: 'animal-parrot', precio: 380, texto: 'Repite todo lo que oye por casa', ave: true, loro: true, color: 0x4caf50, secundario: 0xf2d06b, pico: 0x3d3d3d, tam: 0.85, velocidad: 0.5, salto: 1.9, vuela: true },
@@ -3187,7 +3187,7 @@ export class GestorMascotas {
         else if (est === 'acechar' || est === 'bufar') clip = 'pounce';
         else if (est === 'frotar') clip = 'walk';
         else if (est === 'panza') clip = 'belly';
-        else if (est === 'amasar') clip = 'scratch';
+        else if (est === 'amasar') clip = 'knead';
         else if (est === 'pedir') clip = 'sit';
         else if (est === 'esconder') clip = 'lie';
         else if (est === 'mosca') clip = (m.t % 2.4) < 0.9 ? 'jump' : 'sit';
@@ -3279,6 +3279,7 @@ export class GestorMascotas {
     });
     const parpadeo = Math.sin(m.t * 0.9 + m.id.length) > 0.996;
     if (ojosCerrados || parpadeo) for (const o of p.ojos) o.scale.y = o.userData.sy * 0.12;
+    if (m.estado === 'amasar') ojosCerrados = Math.sin(m.t * 0.9) > -0.5;
     if (p.propio) cerrarOjos(p, ojosCerrados || parpadeo || (m.estado === 'sofa' && Math.sin(m.t * 0.3 + m.id.length) > 0.2));
     const desfase = p.propio && m.e.desfase ? (m.e.desfase[p.clip] || 0) * m.crecimiento() * (m.e.alto || 0.42) / 0.42 : 0;
     m.desfaseY = (m.desfaseY || 0) + (desfase - (m.desfaseY || 0)) * Math.min(1, dt * 8);

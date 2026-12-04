@@ -1501,3 +1501,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## v222
 - Brillo de los ojos simétrico: en el ojo derecho del gato el puntito blanco va hacia dentro como en el izquierdo (espejo). V_PELAJES 7.
+
+## v223
+- Animación de amasar de verdad para el gato: clip cat_knead generado al cargar el GLB (clipAmasar en modeloMascota.js) a partir de la pose de cat_idle, patas delanteras alternando subir y apretar, balanceo de cadera y pecho, cabeza que acompaña y cola lenta. Mientras amasa cierra los ojos casi todo el rato.

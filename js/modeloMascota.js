@@ -382,8 +382,57 @@ export async function cargarMascotasKenney(especies) {
   if (utils) clonarSkin = utils.clone;
   await Promise.all([
     ...ids.map(id => loader.loadAsync(`./assets/kenney/mascotas/${id}.glb?v=1`).then(g => KENNEY.set(id, g)).catch(() => {})),
-    ...glbs.map(r => loader.loadAsync(`${r}?v=1`).then(g => PROPIOS.set(r, g)).catch(() => {}))
+    ...glbs.map(r => loader.loadAsync(`${r}?v=1`).then(g => { const k = clipAmasar(g); if (k) g.animations.push(k); PROPIOS.set(r, g); }).catch(() => {}))
   ]);
+}
+
+export function clipAmasar(g, aj = {}) {
+  const base = g.animations.find(a => a.name === 'cat_idle');
+  if (!base) return null;
+  const T = aj.T || 1.3;
+  const N = 40;
+  const tiempos = new Float32Array(N + 1);
+  for (let i = 0; i <= N; i++) tiempos[i] = (i / N) * T;
+  const giros = {};
+  const pon = (hueso, eje, f) => (giros[hueso] || (giros[hueso] = [])).push([eje, f]);
+  const sube = s => Math.pow(Math.max(0, s), 1.4);
+  for (const [lado, signo] of [['L', 1], ['R', -1]]) {
+    const s = t => sube(signo * Math.sin(t));
+    pon(`frontUpr${lado}`, 'x', t => -(aj.upr ?? 1.15) * s(t));
+    pon(`frontLwr${lado}`, 'x', t => (aj.lwr ?? 2.2) * s(t));
+    pon(`frontHorselink${lado}`, 'x', t => -(aj.mun ?? 0.9) * s(t));
+    pon(`clavicle${lado}`, 'x', t => (aj.clav ?? 0.08) * (1 - s(t)));
+  }
+  pon('hips', 'z', t => (aj.cadera ?? 0.04) * Math.sin(t));
+  pon('chest', 'z', t => -(aj.pecho ?? 0.05) * Math.sin(t));
+  pon('chest', 'x', t => (aj.hunde ?? 0.04) * Math.abs(Math.cos(t)));
+  pon('head', 'x', t => -(aj.cabeza ?? 0.05) * Math.abs(Math.cos(t)));
+  pon('head', 'z', t => (aj.ladeo ?? 0.06) * Math.sin(t));
+  pon('tail1', 'z', t => (aj.cola ?? 0.18) * Math.sin(t / 2 + 0.6));
+  pon('tail3', 'z', t => (aj.cola ?? 0.18) * Math.sin(t / 2));
+  const pistas = [];
+  const q = new THREE.Quaternion();
+  const d = new THREE.Quaternion();
+  const ejes = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+  for (const p of base.tracks) {
+    const [nodo, prop] = p.name.split('.');
+    const n = p.getValueSize();
+    const v0 = Array.from(p.values.slice(0, n));
+    if (prop === 'quaternion' && giros[nodo]) {
+      const vals = new Float32Array((N + 1) * 4);
+      for (let i = 0; i <= N; i++) {
+        const t = (i / N) * Math.PI * 2;
+        q.fromArray(v0);
+        for (const [eje, f] of giros[nodo]) q.multiply(d.setFromAxisAngle(ejes[eje], f(t)));
+        q.toArray(vals, i * 4);
+      }
+      pistas.push(new THREE.QuaternionKeyframeTrack(p.name, tiempos, vals));
+    } else {
+      const Cls = p.constructor;
+      pistas.push(new Cls(p.name, [0, T], [...v0, ...v0]));
+    }
+  }
+  return new THREE.AnimationClip('cat_knead', T, pistas);
 }
 
 const PROPIOS = new Map();
