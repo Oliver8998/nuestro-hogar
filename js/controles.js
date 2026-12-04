@@ -116,7 +116,7 @@ export class Controles {
     this.seleccionar(null);
     this.eventos.alSeleccionarMascota(null);
     this.colocando = { item, info, preview: null };
-    if (info.tipo === 'mueble' && !info.herramienta) {
+    if (info.tipo === 'mueble' && !info.herramienta && !info.pared) {
       this.colocando.preview = this.gestor.crearPreview(item.id, item.color);
       this.gestor.mostrarRejilla(true);
     }

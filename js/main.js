@@ -2395,6 +2395,16 @@ const ui = new UI(miniaturas, {
       cancelar = true;
       ui.aviso('🌳 Esto va fuera: id a la terraza o al jardín', true);
     }
+    if (a && a.info && a.info.pared) {
+      controles.soltarColocacion(x, y, true);
+      if (!cancelar && paredObjs.ponerItem(a.item, a.info)) {
+        inventario.quitar(a.item.id, a.item.color);
+        ui.pintarInventario(inventario);
+        registrar('colocar');
+        guardar();
+      }
+      return;
+    }
     const r = controles.soltarColocacion(x, y, cancelar);
     if (r.herramienta) {
       ui.pintarInventario(inventario);
@@ -4684,6 +4694,8 @@ paredObjs = new ObjetosPared({
   ventanaGrande: () => !!(casa2 && casa2.ventanaGrande),
   refrescarHud: () => refrescarHud(),
   registrar: e => registrar(e),
+  inventario: () => inventario,
+  pintarInventario: () => ui.pintarInventario(inventario),
   guardar: () => guardar()
 });
 mas.ctx.paredObjs = paredObjs;

@@ -2,6 +2,8 @@ import { COLORES_TELEFONO } from './telefono.js';
 import * as THREE from 'three';
 import { crearRepisa } from './paloma.js';
 import { MASCARA_VENTANA } from './ambiente.js';
+import { infoItem } from './catalogo.js';
+import { construirPiezas } from './modelos.js';
 
 export const TAM_VENTANA = {
   s: { nombre: 'Pequeña', k: 0.65 },
@@ -88,6 +90,10 @@ export class ObjetosPared {
   }
 
   medidas(o) {
+    if (o.tipo === 'item') {
+      const d = infoItem(o.item) || {};
+      return [d.anchoPared || 0.5, d.altoPared || 0.5];
+    }
     if (o.tipo === 'telefono') return [0.5, 0.7];
     if (o.tipo === 'cartel') return [0.95, 0.8];
     const k = TAM_VENTANA[this.tamDe(o)].k;
@@ -151,6 +157,14 @@ export class ObjetosPared {
         if (c) this.colocarEn(c.grupo, o);
         continue;
       }
+      if (o.tipo === 'item') {
+        const g = this.crearItem(o);
+        if (g) {
+          this.colocarEn(g, o);
+          this.extras.push(g);
+        }
+        continue;
+      }
       const s = TAM_VENTANA[this.tamDe(o)].k;
       if (o.principal) {
         this.colocarEn(sala.ventana, o);
@@ -168,6 +182,41 @@ export class ObjetosPared {
       this.extras.push(g);
     }
     if (this.sel) this.resaltar(this.modoResalte || 'sel');
+  }
+
+  crearItem(o) {
+    const d = infoItem(o.item);
+    if (!d || !d.piezas) return null;
+    const { grupo, mallas } = construirPiezas(d.piezas, { id: d.id });
+    if (d.colores && o.color != null && d.colores.paleta[o.color]) {
+      const tonos = d.colores.paleta[o.color];
+      d.colores.grupos.forEach((gr, gi) => gr.forEach(i => mallas[i] && mallas[i].material.color.setHex(tonos[gi])));
+    }
+    grupo.userData.paredObj = o.id;
+    grupo.userData.escalaBase = 1;
+    return grupo;
+  }
+
+  ponerItem(item, info) {
+    const { ui, sonido } = this.ctx;
+    if (this.ctx.sala.esExterior() || this.ctx.visitando()) {
+      ui.aviso('Esto va colgado en una pared de dentro de casa', true);
+      return false;
+    }
+    const base = { id: `p${Date.now()}`, tipo: 'item', item: item.id, color: item.color ?? null, hab: this.ctx.claveHab(), pared: 0, x: 0, y: info.alturaPared || 1.5 };
+    const o = this.huecoLibre(base);
+    if (!o) {
+      sonido.error();
+      ui.aviso('No queda hueco en las paredes que se ven. Girad la cámara o quitad algo', true);
+      return false;
+    }
+    this.lista().push(o);
+    sonido.colocar ? sonido.colocar() : sonido.pop();
+    this.pintar();
+    this.ctx.guardar();
+    this.seleccionar({ tipo: 'obj', ref: o });
+    ui.aviso(`${info.nombre} en la pared. Mantenlo pulsado y arrástralo donde queráis`);
+    return true;
   }
 
   actualizar(dt) {
@@ -326,6 +375,9 @@ export class ObjetosPared {
       } else if (o.tipo === 'cartel') {
         const c = this.ctx.cartel && this.ctx.cartel();
         if (c && c.grupo.visible && c.grupo.parent && c.grupo.parent.visible) l.push({ obj: c.grupo, id: o.id, tipo: 'cartel' });
+      } else if (o.tipo === 'item') {
+        const g = this.extras.find(x => x.userData.paredObj === o.id);
+        if (g && g.parent && g.parent.visible) l.push({ obj: g, id: o.id, tipo: 'item' });
       } else if (o.principal) {
         if (this.ventanaArreglada() && sala.ventana.parent && sala.ventana.parent.visible) l.push({ obj: sala.ventana, id: o.id, tipo: 'ventana' });
       } else {
@@ -739,6 +791,39 @@ export class ObjetosPared {
           }
         }
       ];
+    }
+    if (r.tipo === 'item') {
+      const d = infoItem(r.item) || {};
+      const ops = [];
+      if (d.id === 'diana') {
+        ops.push({ icono: '🎯', texto: 'Lanzar dardos', accion: () => {
+          const tiros = [0, 0, 0].map(() => [1, 3, 5, 8, 12, 15, 18, 20, 25, 50][Math.floor(Math.random() * 10)]);
+          const total = tiros.reduce((a, b) => a + b, 0);
+          sonido.tic();
+          ui.aviso(total >= 60 ? `🎯 ${tiros.join(' + ')} = ${total}. ¡Menuda puntería!` : `🎯 ${tiros.join(' + ')} = ${total} puntos`);
+          this.ctx.registrar && this.ctx.registrar('relax');
+        } });
+      }
+      if (d.colores && d.colores.paleta.length > 1) {
+        ops.push({ icono: '🎨', texto: 'Color', accion: () => {
+          r.color = ((r.color ?? 0) + 1) % d.colores.paleta.length;
+          sonido.tic();
+          this.pintar();
+          this.ctx.guardar();
+          this.tras();
+        } });
+      }
+      ops.push({ icono: '🎒', texto: 'Guardar', accion: () => {
+        this.deseleccionar();
+        this.estado.paredObjs = this.lista().filter(x => x !== r);
+        if (this.ctx.inventario) this.ctx.inventario().anadir(r.item, r.color ?? null, 1);
+        sonido.pop();
+        this.pintar();
+        this.ctx.guardar();
+        this.ctx.pintarInventario && this.ctx.pintarInventario();
+        this.tras();
+      } });
+      return ops;
     }
     const op = [];
     if (r.principal && this.ctx.polvoVentana && this.ctx.polvoVentana() > 0.2) op.push({ icono: '🧽', texto: 'Limpiar', accion: () => { this.ctx.limpiarVentana(); this.tras(); } });

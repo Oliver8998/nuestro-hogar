@@ -298,7 +298,7 @@ export class Usos {
     if (m.userData.datos && m.userData.datos.tirado) {
       ops.push({ icono: '🙌', texto: 'Levantar', accion: () => { m.userData.datos.tirado = false; m.userData.rebote = 0.8; sonido.arreglo(); guardar(); this.ctx.refrescarMenu(); } });
     }
-    if (def.id === 'arcade' && this.ctx.abrirArcade) ops.push({ icono: '🕹️', texto: 'Jugar', accion: () => this.ctx.abrirArcade() });
+    if ((def.como || def.id) === 'arcade' && this.ctx.abrirArcade) ops.push({ icono: '🕹️', texto: 'Jugar', accion: () => this.ctx.abrirArcade() });
     if (PLANTAS.includes(def.id)) {
       const d = this.planta(m);
       if (d.ultimoDia !== diaDe(ahora())) {
@@ -423,10 +423,10 @@ export class Usos {
     if (def.id === 'radio' && this.estado.pareja && this.estado.pareja.cancion) {
       ops.push({ icono: '💕', texto: 'Nuestra canción', accion: () => { window.open(this.estado.pareja.cancion, '_blank'); this.ctx.registrar('cancion'); } });
     }
-    if (def.id === 'radio' || def.id === 'tocadiscos') {
-      ops.push({ icono: this.musica ? '🔇' : '🎵', texto: this.musica ? 'Parar' : def.id === 'tocadiscos' ? 'Poner vinilo' : 'Música', accion: () => { this.alternarMusica(m); this.ctx.refrescarMenu(); } });
+    if (def.id === 'radio' || (def.como || def.id) === 'tocadiscos') {
+      ops.push({ icono: this.musica ? '🔇' : '🎵', texto: this.musica ? 'Parar' : (def.como || def.id) === 'tocadiscos' ? 'Poner vinilo' : 'Música', accion: () => { this.alternarMusica(m); this.ctx.refrescarMenu(); } });
     }
-    if (def.id === 'piano') ops.push({ icono: '🎹', texto: 'Tocar', accion: () => this.abrirPiano() });
+    if ((def.como || def.id) === 'piano') ops.push({ icono: '🎹', texto: 'Tocar', accion: () => this.abrirPiano() });
     if (def.id === 'cafetera') ops.push({ icono: '☕', texto: 'Hacer café', accion: () => {
       [0, 0.25, 0.5, 0.75].forEach(t => sonido.ruido(0.18, { volumen: 0.05, freq: 900, q: 0.8, inicio: t }));
       this.ctx.particulaEn(m, '☕', 3);
@@ -866,7 +866,7 @@ export class Usos {
         if (ms[5]) { ms[5].rotation.z = a; ms[5].position.x = Math.sin(a) * 0.25; }
         if (ms[6]) ms[6].position.x = Math.sin(a) * 0.5;
       }
-      if (def.id === 'tocadiscos' && m.userData.mallas && this.musica && this.musica.m === m) {
+      if ((def.como || def.id) === 'tocadiscos' && m.userData.mallas && this.musica && this.musica.m === m) {
         for (const i of [1, 2]) if (m.userData.mallas[i]) m.userData.mallas[i].rotation.y += dt * 3.5;
       }
       if (def.id === 'ventilador' && m.userData.mallas && m.userData.encendido !== false) {
