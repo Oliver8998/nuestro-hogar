@@ -1498,3 +1498,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## v221
 - Ojos de los gatos pulidos: los dos ojos comparten el mismo marco simétrico (mismo tamaño, forma y brillo), las motitas y rayas oscuras alrededor se rellenan con el pelo de al lado, ojo entero de color con borde suave y un solo brillo blanco arriba más uno pequeñito abajo. V_PELAJES 6.
+
+## v222
+- Brillo de los ojos simétrico: en el ojo derecho del gato el puntito blanco va hacia dentro como en el izquierdo (espejo). V_PELAJES 7.

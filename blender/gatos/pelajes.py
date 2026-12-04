@@ -139,7 +139,9 @@ def pintar_ojos(img, out, c, oc):
     idx = ndimage.distance_transform_edt(~validos, return_distances=False, return_indices=True)
     relleno = out[idx[0], idx[1]]
     out[malos] = relleno[malos]
-    for a1, a2, rr, cerca in datos:
+    for k, (a1, a2, rr, cerca) in enumerate(datos):
+        if k == 0:
+            a2 = -a2
         t = np.clip((1.03 - rr) / 0.06, 0, 1) * cerca
         luz = np.clip(0.82 + 0.28 * (0.5 - a1 * 0.5), 0.72, 1.15)
         borde = np.clip((rr - 0.8) / 0.2, 0, 1)
