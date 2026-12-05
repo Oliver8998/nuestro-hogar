@@ -368,15 +368,16 @@ export class Minijuegos {
       g.strokeStyle = cromo(0, W);
       g.lineWidth = 14;
       g.lineCap = 'round';
+      const tx = cx + 52;
       g.beginPath();
-      g.moveTo(cx, enc - 20);
-      g.lineTo(cx, sy - 40);
-      g.quadraticCurveTo(cx, sy - 56, cx - 20, sy - 56);
-      g.lineTo(cx - 40, sy - 56);
-      g.quadraticCurveTo(cx - 52, sy - 56, cx - 52, sy - 44);
+      g.moveTo(tx, enc - 20);
+      g.lineTo(tx, sy - 40);
+      g.quadraticCurveTo(tx, sy - 56, tx - 20, sy - 56);
+      g.lineTo(tx - 40, sy - 56);
+      g.quadraticCurveTo(tx - 52, sy - 56, tx - 52, sy - 44);
       g.stroke();
-      palanca(cx + 4, sy - 60, 0.3);
-      return { sx: cx - 52, sy: sy - 38, suelo: enc - 18, x: cx - 52 };
+      palanca(tx + 4, sy - 60, 0.3);
+      return { sx: cx, sy: sy - 38, suelo: enc - 18 };
     }
     if (e === 'banera' || e === 'jacuzzi') {
       const borde = H * 0.72;

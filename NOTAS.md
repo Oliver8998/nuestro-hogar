@@ -1541,3 +1541,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 ## v228
 - Llenar regadera: el fondo es el del mueble donde se llena (fregadero de cocina/encimera/isla, lavabo con espejo, bañera, ducha con alcachofa, grifo junto al váter, jacuzzi con burbujas, piscina o piscina hinchable con ducha de exterior, fuente de jardín). main.js pasa { fuente } (las duchas van como ducha aunque su como sea banera).
 - Regar: se dibuja la planta que estáis regando (planta, cactus, jarrón con flores, cerezo, ramo de rosas, olivo, monstera, bonsái, tulipanes y huerto) con su maceta, jarrón, cesta, bandeja o jardinera, y el color de maceta que tenga. Las de jarrón tienen la boca estrecha y menos trozos. regadera.regar(m) y llenar(m) reciben el mueble; los vecinos pasan su planta.
+
+## v229
+- Llenar en el lavabo: el grifo cae en el centro y la regadera ya no se sale por la izquierda.
