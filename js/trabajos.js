@@ -2,6 +2,7 @@ import { paga } from './balance.js';
 import { TIEMPO, VELOCIDAD } from './favores2.js';
 import { TRABAJOS2 } from './trabajos2.js';
 import { TRABAJOS3 } from './juegos3.js';
+import { jugarPizza, jugarBarista, jugarFlorista, jugarAlmacen, jugarFachada } from './trabajos4.js';
 const DIA = 86400000;
 const TURNOS = 5;
 
@@ -80,275 +81,23 @@ const euros = c => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 export const TRABAJOS = [
   {
     id: 'pizza', icono: '🍕', nombre: 'Repartidor de pizzas', texto: 'Llevad cada pizza al portal correcto antes de que se enfríe', pago: 110,
-    jugar(j, s) {
-      let bien = 0;
-      let mal = 0;
-      let pedido = 0;
-      j.info('Mira el número del pedido y toca ese portal. ¡Rápido, que se enfría!');
-      const ronda = () => {
-        const nums = barajar(Array.from({ length: 40 }, (_, i) => i + 1)).slice(0, 12);
-        pedido = nums[azar(nums.length)];
-        const casas = ['🏠', '🏡', '🏢', '🏘️', '🏬', '🏣'];
-        j.cuerpo.innerHTML = `<div class="tb-pizza"><div class="tb-marcador"></div><div class="tb-pedido">🛵🍕 <span>Calle Mayor, nº <b>${pedido}</b></span></div>
-          <div class="tb-calle">${nums.map(n => `<button data-n="${n}"><i>${casas[n % casas.length]}</i><b>${n}</b></button>`).join('')}</div></div>`;
-        marcador(j, `✅ ${bien} entregadas · ❌ ${mal}`);
-        j.cuerpo.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => {
-          if (Number(b.dataset.n) === pedido) {
-            bien++;
-            s.sonido.arreglo();
-          } else {
-            mal++;
-            s.sonido.error();
-            b.classList.add('mal');
-            marcador(j, `✅ ${bien} entregadas · ❌ ${mal}`);
-            return;
-          }
-          ronda();
-        }));
-      };
-      ronda();
-      cronometro(j, 40, () => j.final(`¡${bien} pizzas entregadas calentitas!`, Math.max(0, Math.min(1, (bien - mal * 0.5) / 14))));
-    }
+    jugar: (j, s) => jugarPizza(j, s)
   },
   {
     id: 'barista', icono: '☕', nombre: 'Barista', texto: 'Preparad los cafés tal y como los piden los clientes', pago: 120,
-    jugar(j, s) {
-      const ING = { cafe: ['☕', 'Café', '#5b3a29'], leche: ['🥛', 'Leche', '#f2ece0'], espuma: ['☁️', 'Espuma', '#fffaf2'], cacao: ['🍫', 'Cacao', '#7a4a2e'], hielo: ['🧊', 'Hielo', '#cfe9f5'], caramelo: ['🍯', 'Caramelo', '#e0a83a'] };
-      const CARTA = [
-        ['Cortado', ['cafe', 'leche']], ['Capuchino', ['cafe', 'leche', 'espuma']], ['Moca', ['cafe', 'cacao', 'leche', 'espuma']],
-        ['Café con hielo', ['cafe', 'hielo']], ['Latte de caramelo', ['cafe', 'leche', 'caramelo']], ['Chocolate', ['cacao', 'leche', 'espuma']], ['Frappé', ['cafe', 'hielo', 'leche', 'espuma']]
-      ];
-      let bien = 0;
-      let pedido;
-      let vaso = [];
-      const clientes = ['👩', '👨', '👵', '🧑‍🦱', '👩‍🦰', '🧔', '👱‍♀️', '🧑‍💼'];
-      j.info('Lee la carta y echa los ingredientes en orden. Si te equivocas, tira el vaso 🗑️');
-      const pintarVaso = () => {
-        const v = j.cuerpo.querySelector('.tb-vaso');
-        v.innerHTML = vaso.map(k => `<i style="background:${ING[k][2]}"></i>`).join('');
-      };
-      const nuevo = () => {
-        pedido = CARTA[azar(CARTA.length)];
-        vaso = [];
-        j.cuerpo.querySelector('.tb-cliente').innerHTML = `${clientes[azar(clientes.length)]} <span>«Un <b>${pedido[0].toLowerCase()}</b>, porfa»</span>`;
-        pintarVaso();
-      };
-      j.cuerpo.innerHTML = `<div class="tb-barista"><div class="tb-marcador"></div>
-        <div class="tb-carta">${CARTA.map(([n, r]) => `<div><b>${n}</b><span>${r.map(k => ING[k][0]).join('')}</span></div>`).join('')}</div>
-        <div class="tb-cliente"></div><div class="tb-vaso"></div>
-        <div class="tb-ingredientes">${Object.entries(ING).map(([k, v]) => `<button data-k="${k}">${v[0]}<small>${v[1]}</small></button>`).join('')}</div>
-        <div class="tb-acciones"><button class="tb-tirar">🗑️ Tirar</button><button class="tb-servir primario">Servir ☕</button></div></div>`;
-      marcador(j, '0 cafés servidos');
-      j.cuerpo.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => {
-        if (vaso.length >= 5) return;
-        vaso.push(b.dataset.k);
-        s.sonido.pop();
-        pintarVaso();
-      }));
-      j.cuerpo.querySelector('.tb-tirar').addEventListener('click', () => { vaso = []; pintarVaso(); s.sonido.pop(); });
-      j.cuerpo.querySelector('.tb-servir').addEventListener('click', () => {
-        const ok = vaso.join() === pedido[1].join();
-        if (ok) {
-          bien++;
-          s.sonido.arreglo();
-          marcador(j, `${bien} cafés servidos`);
-          nuevo();
-        } else {
-          s.sonido.error();
-          j.cuerpo.querySelector('.tb-cliente span').innerHTML = '«¡Esto no es lo que he pedido! 😤»';
-          vaso = [];
-          pintarVaso();
-          setTimeout(() => j.cuerpo.querySelector('.tb-cliente span') && (j.cuerpo.querySelector('.tb-cliente span').innerHTML = `«Un <b>${pedido[0].toLowerCase()}</b>, porfa»`), 900);
-        }
-      });
-      nuevo();
-      cronometro(j, 50, () => j.final(`¡${bien} cafés servidos!`, Math.min(1, bien / 9)));
-    }
+    jugar: (j, s) => jugarBarista(j, s)
   },
   {
     id: 'florista', icono: '💐', nombre: 'Floristería', texto: 'Montad los ramos exactamente como los encargan', pago: 110,
-    jugar(j, s) {
-      const FLORES = ['🌹', '🌷', '🌻', '🌼', '🪻', '🌸'];
-      let bien = 0;
-      let pedido;
-      let ramo = [];
-      j.info('Pon justo las flores que pide el encargo (ni una más) y entrégalo');
-      const cuenta = l => l.reduce((a, f) => ({ ...a, [f]: (a[f] || 0) + 1 }), {});
-      const pintar = () => {
-        j.cuerpo.querySelector('.tb-ramo').innerHTML = ramo.length ? ramo.map(f => `<span>${f}</span>`).join('') : '<small>Ramo vacío</small>';
-      };
-      const nuevo = () => {
-        const tipos = barajar([...FLORES]).slice(0, 2 + azar(2));
-        pedido = {};
-        for (const t of tipos) pedido[t] = 1 + azar(3);
-        ramo = [];
-        j.cuerpo.querySelector('.tb-encargo').innerHTML = `📝 Encargo: ${Object.entries(pedido).map(([f, n]) => `<b>${n}×${f}</b>`).join(' ')}`;
-        pintar();
-      };
-      j.cuerpo.innerHTML = `<div class="tb-florista"><div class="tb-marcador"></div><div class="tb-encargo"></div><div class="tb-ramo"></div>
-        <div class="tb-flores">${FLORES.map(f => `<button data-f="${f}">${f}</button>`).join('')}</div>
-        <div class="tb-acciones"><button class="tb-tirar">↩️ Quitar</button><button class="tb-servir primario">Entregar 💐</button></div></div>`;
-      marcador(j, '0 ramos');
-      j.cuerpo.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => {
-        if (ramo.length >= 10) return;
-        ramo.push(b.dataset.f);
-        s.sonido.pop();
-        pintar();
-      }));
-      j.cuerpo.querySelector('.tb-tirar').addEventListener('click', () => { ramo.pop(); pintar(); });
-      j.cuerpo.querySelector('.tb-servir').addEventListener('click', () => {
-        const a = cuenta(ramo);
-        const ok = Object.keys(a).length === Object.keys(pedido).length && Object.entries(pedido).every(([f, n]) => a[f] === n);
-        s.sonido[ok ? 'arreglo' : 'error']();
-        if (ok) {
-          bien++;
-          marcador(j, `${bien} ramos`);
-          nuevo();
-        } else j.info('¡Ese ramo no es el del encargo! Revísalo');
-      });
-      nuevo();
-      cronometro(j, 45, () => j.final(`¡${bien} ramos preciosos!`, Math.min(1, bien / 8)));
-    }
+    jugar: (j, s) => jugarFlorista(j, s)
   },
   {
     id: 'almacen', icono: '📦', nombre: 'Mozo de almacén', texto: 'Clasificad los paquetes de la cinta según su destino', pago: 100,
-    jugar(j, s) {
-      const DEST = [['🔴', 'Madrid'], ['🔵', 'Barcelona'], ['🟢', 'Sevilla']];
-      let bien = 0;
-      let mal = 0;
-      let paquete = null;
-      j.info('Mete cada paquete en su camión antes de que se caiga de la cinta');
-      j.cuerpo.innerHTML = `<div class="tb-almacen"><div class="tb-marcador"></div><div class="tb-cinta"><div class="tb-paquete">📦<b></b></div></div>
-        <div class="tb-camiones">${DEST.map(([e, n], i) => `<button data-d="${i}">🚚<b>${e}</b><small>${n}</small></button>`).join('')}</div></div>`;
-      const pq = j.cuerpo.querySelector('.tb-paquete');
-      const nuevo = () => {
-        paquete = { d: azar(3), x: 0, v: 0.35 + (bien + mal) * 0.018 };
-        pq.querySelector('b').textContent = DEST[paquete.d][0];
-        pq.classList.remove('cae');
-      };
-      const marcar = () => marcador(j, `✅ ${bien} · ❌ ${mal}`);
-      marcar();
-      j.cuerpo.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => {
-        if (!paquete) return;
-        if (Number(b.dataset.d) === paquete.d) {
-          bien++;
-          s.sonido.pop();
-        } else {
-          mal++;
-          s.sonido.error();
-        }
-        marcar();
-        nuevo();
-      }));
-      nuevo();
-      const parar = bucle(j, dt => {
-        paquete.x += paquete.v * dt;
-        pq.style.left = `${paquete.x * 88}%`;
-        if (paquete.x >= 1) {
-          mal++;
-          s.sonido.error();
-          marcar();
-          nuevo();
-        }
-      });
-      cronometro(j, 40, () => { parar(); j.final(`${bien} paquetes bien enviados`, Math.max(0, Math.min(1, (bien - mal * 0.5) / 28))); });
-    }
+    jugar: (j, s) => jugarAlmacen(j, s)
   },
   {
     id: 'fachada', icono: '🖌️', nombre: 'Pintor de fachadas', texto: 'Pintad toda la pared con el rodillo sin manchar las ventanas', pago: 120,
-    jugar(j, s) {
-      const colores = ['#f4b3be', '#9cc8b8', '#f2d06b', '#9cb8d9', '#c9a7d9'];
-      const color = colores[azar(colores.length)];
-      j.info('Arrastra el dedo para pintar. ¡Las ventanas no se pintan!');
-      j.cuerpo.innerHTML = '<div class="tb-fachada"><div class="tb-marcador"></div><canvas width="360" height="300"></canvas></div>';
-      const cv = j.cuerpo.querySelector('canvas');
-      const g = cv.getContext('2d');
-      const W = 360;
-      const H = 300;
-      const ventanas = [];
-      for (let fila = 0; fila < 2; fila++) for (let col = 0; col < 3; col++) ventanas.push([30 + col * 120, 30 + fila * 140, 60, 80]);
-      const pintarFondo = () => {
-        g.fillStyle = '#b8ab98';
-        g.fillRect(0, 0, W, H);
-        g.fillStyle = 'rgba(90,70,50,.15)';
-        for (let k = 0; k < 40; k++) g.fillRect(Math.random() * W, Math.random() * H, 12, 6);
-      };
-      const pintarVentanas = () => {
-        for (const [x, y, w, h] of ventanas) {
-          g.fillStyle = '#a9d4e8';
-          g.fillRect(x, y, w, h);
-          g.strokeStyle = '#fffaf2';
-          g.lineWidth = 5;
-          g.strokeRect(x, y, w, h);
-          g.beginPath();
-          g.moveTo(x + w / 2, y);
-          g.lineTo(x + w / 2, y + h);
-          g.stroke();
-        }
-      };
-      pintarFondo();
-      pintarVentanas();
-      const N = 24;
-      const M = 20;
-      const celdas = new Uint8Array(N * M);
-      const esVentana = (cx, cy) => ventanas.some(([x, y, w, h]) => cx >= x && cx <= x + w && cy >= y && cy <= y + h);
-      let total = 0;
-      for (let i = 0; i < N; i++) for (let k = 0; k < M; k++) if (!esVentana((i + 0.5) * W / N, (k + 0.5) * H / M)) total++;
-      let manchas = 0;
-      let ultimo = null;
-      const pintarEn = (x, y) => {
-        g.strokeStyle = color;
-        g.lineWidth = 34;
-        g.lineCap = 'round';
-        g.beginPath();
-        g.moveTo(ultimo ? ultimo[0] : x, ultimo ? ultimo[1] : y);
-        g.lineTo(x, y);
-        g.stroke();
-        ultimo = [x, y];
-        for (let i = 0; i < N; i++) for (let k = 0; k < M; k++) {
-          const cx = (i + 0.5) * W / N;
-          const cy = (k + 0.5) * H / M;
-          if (Math.hypot(cx - x, cy - y) < 18 && !celdas[i * M + k]) {
-            celdas[i * M + k] = 1;
-            if (esVentana(cx, cy)) manchas++;
-          }
-        }
-      };
-      const progreso = () => {
-        let hechas = 0;
-        for (let i = 0; i < N; i++) for (let k = 0; k < M; k++) if (celdas[i * M + k] && !esVentana((i + 0.5) * W / N, (k + 0.5) * H / M)) hechas++;
-        return hechas / total;
-      };
-      const pos = e => {
-        const r = cv.getBoundingClientRect();
-        return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H];
-      };
-      let pintando = false;
-      let fin = false;
-      cv.addEventListener('pointerdown', e => { e.preventDefault(); pintando = true; ultimo = null; pintarEn(...pos(e)); });
-      cv.addEventListener('pointermove', e => {
-        if (!pintando || fin) return;
-        pintarEn(...pos(e));
-      });
-      const soltar = () => {
-        pintando = false;
-        const p = progreso();
-        marcador(j, `🎨 ${Math.round(p * 100)}% pintado ${manchas ? `· 🪟 ${manchas} manchas` : ''}`);
-        if (p >= 0.97 && !fin) acabar();
-      };
-      cv.addEventListener('pointerup', soltar);
-      cv.addEventListener('pointercancel', soltar);
-      marcador(j, '🎨 0% pintado');
-      let parar;
-      const acabar = () => {
-        fin = true;
-        parar();
-        const p = progreso();
-        j.final(`Pared pintada al ${Math.round(p * 100)}%${manchas ? ` (con ${manchas} manchas en las ventanas)` : ''}`, Math.max(0, Math.min(1, p * 1.05 - manchas * 0.02)));
-      };
-      parar = cronometro(j, 25, acabar);
-      void s;
-    }
+    jugar: (j, s) => jugarFachada(j, s)
   },
   {
     id: 'cajero', icono: '🛒', nombre: 'Cajero del súper', texto: 'Devolved el cambio exacto a cada cliente', pago: 130,

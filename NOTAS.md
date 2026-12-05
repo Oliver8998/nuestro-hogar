@@ -1544,3 +1544,12 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## v229
 - Llenar en el lavabo: el grifo cae en el centro y la regadera ya no se sale por la izquierda.
+
+## v230
+- Trabajos, tanda 1 (pizza, barista, floristería, almacén, fachada) rehechos en canvas en js/trabajos4.js (helper lienzo(j): canvas que llena jg-cuerpo, botones, bocadillos, partículas y textos flotantes; marcador encima).
+- Pizza: calle con casas dibujadas (tejado, ventanas, puerta y número), moto que va hasta el portal, termómetro de la pizza (si llega calentita, propina), vecinos que se asoman contentos o enfadados y pedidos dobles a partir de la 5ª entrega.
+- Barista: cafetería con pizarra de la carta, cafetera, clientes con paciencia, y el vaso se llena por capas (café, leche, espuma, cacao, hielo, caramelo).
+- Floristería: nota del encargo con lo que llevas, cubos con flores, ramo que se va montando en el cucurucho y clientes con paciencia.
+- Almacén: cinta transportadora con varios paquetes, cajas con pegatina de color, paquetes que vuelan al camión, camiones que se llenan y se van.
+- Fachada: edificio de 3 plantas con ventanas con cortinas y jardineras, puerta, rodillo dibujado, goterones y aviso si pintas una ventana.
+- Vídeos de intro trab-*.mp4 de estos 5 regrabados con bot (Playwright capturas + ffmpeg 320×400). j.estadoBot() expone lo justo para el bot.
