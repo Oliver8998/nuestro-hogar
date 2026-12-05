@@ -1528,3 +1528,12 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 ## v226
 - ARREGLO: en v225 faltaba una coma en i18n_en.js y el juego no cargaba.
 - Los minijuegos usan el suelo y la pared de la habitación donde estáis: minijuegos.fondo() (main.js) lee el color y la textura de las tablas del suelo y de la pared de la sala en 3D (suelo comprado, papel pintado, pintura o la pared sucia de serie) y mjdibujo.ponerFondo() hace que sueloMadera, paredBonita y rincon los dibujen. Fuera (terraza/patio) la pared no se usa.
+
+## v227
+- Arreglos y cuidados, tanda 3: humedad, ventanal, llenar regadera, regar, peces y tele de los gatos.
+- Humedad: moho de verdad (puntitos verdinegros, halo amarillento de agua), spray con nube, pared de la habitación.
+- Ventanal: la suciedad ya no son cuadraditos (capa suavizada), cagadas de pájaro dibujadas, espuma de burbujas y rasqueta mejor.
+- Llenar: fregadero con grifo cromado y palanca que gira, la regadera bonita de regar (dibujarRegadera compartido) y un medidor con la franja verde.
+- Regar: maceta de barro con brillo, pared y suelo de la habitación y 4 plantas al azar (flor, monstera, cactus, tomatera) que se ven mustias y se ponen sanas al regarlas.
+- Peces: acuario con rayos de luz, piedrecitas, castillo, plantas que se mecen y peces con aletas, escamas y brillo.
+- Tele de los gatos: salón de la casa con alfombra, mueble de tele, tele con reflejo y gatos con orejas, patitas y sombra.
