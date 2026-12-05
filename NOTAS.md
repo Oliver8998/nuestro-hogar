@@ -1504,3 +1504,12 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## v223
 - Animación de amasar de verdad para el gato: clip cat_knead generado al cargar el GLB (clipAmasar en modeloMascota.js) a partir de la pose de cat_idle, patas delanteras alternando subir y apretar, balanceo de cadera y pecho, cabeza que acompaña y cola lenta. Mientras amasa cierra los ojos casi todo el rato.
+
+## v224
+- Minijuegos de limpieza, tanda 1 (polvo, barro, telarañas, hormigas, cucarachas, mancha). Nuevo js/mjdibujo.js con dibujos compartidos: suelo de madera con vetas y nudos (lo usan todos los minijuegos de suelo), rincón de pared y techo, hormiga, cucaracha, araña, mosca, rociada de spray con gotitas, espuma de burbujas y huellas.
+- Polvo: capa de polvo realista sobre mesa o bajo la cama, pelusas que ruedan al acercarte y hay que pillar, y a veces un objeto perdido escondido debajo.
+- Barro: huellas de gato, pisadas de zapato o salpicones al azar, con rastro mojado de la esponja.
+- Telarañas: rincón con techo, hilos curvados con gotas de rocío, araña dibujada que trepa por su hilo al huir, mosca atrapada que da las gracias al liberarla y remate automático al final.
+- Hormigas: salen de una grieta hacia una galleta o un terrón de azúcar y vuelven cargando migas; si llegan, se escapan. Spray con nube y gotitas en vez de círculos grises.
+- Cucarachas: dibujadas con patas y antenas animadas, rodapié al fondo, patas arriba al morir.
+- Mancha: café, vino, chocolate o tomate con cerco seco y bordes, se borra de verdad donde frotas, espuma de burbujas y pista de brillo para los restos.
