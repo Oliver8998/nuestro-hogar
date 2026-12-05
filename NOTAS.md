@@ -1562,3 +1562,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Jardinero: jardín con valla, agujeros de tierra, malas hierbas que se arrancan con raíz, caracoles que salen volando, tulipanes de colores y mariposas.
 - Taxi: calle vista desde arriba con edificios a los lados, coches y autobuses dibujados, conos de obra, gente que pide TAXI! y flechas en el canvas.
 - Vídeos de intro de estos 5 regrabados.
+
+## v232
+- Taxi sin situaciones imposibles: antes de soltar un coche, bus o cono se simula el futuro (velocidades reales de cada cosa) y se descarta si en la zona del taxi quedarían los 3 carriles tapados o si obligaría a saltar del carril 0 al 2 en menos de medio segundo; si no cabe, se espera un poco. La gente que pide taxi no sale encima de un coche. Cambio de carril algo más rápido. Probado con bot: 0 muros, 8-10 pasajeros y 0-1 choques en 35 s (máximo con 12).

@@ -1863,7 +1863,7 @@ export function jugarTaxi(j, s) {
   const L = lienzo(j);
   const { g, W, H } = L;
   j.info('Cambia de carril tocando a los lados o deslizando. Recoge a la gente 🙋 y esquiva el tráfico');
-  let carril = 1, xTaxi = 1, t = 0, sig = 0.5, recogidos = 0, choques = 0, golpe = 0, recorrido = 0;
+  let carril = 1, xTaxi = 1, t = 0, sig = 0.5, recogidos = 0, choques = 0, golpe = 0, recorrido = 0, muros = 0;
   const cosas = [];
   const via = { x: W * 0.14, w: W * 0.72 };
   const cl = via.w / 3;
@@ -1888,20 +1888,60 @@ export function jugarTaxi(j, s) {
     else mover(p.x < W / 2 ? -1 : 1);
     xIni = null;
   };
-  j.estadoBot = () => ({ carril, cosas: cosas.map(c => ({ l: c.l, y: c.y, bueno: c.tipo === 'persona' })), yTaxi, izq: [flechaI.x + flechaI.w / 2, flechaI.y + 20], der: [flechaD.x + flechaD.w / 2, flechaD.y + 20] });
+  j.estadoBot = () => ({ muros, recogidos, choques, carril, cosas: cosas.map(c => ({ l: c.l, y: c.y, bueno: c.tipo === 'persona' })), yTaxi, izq: [flechaI.x + flechaI.w / 2, flechaI.y + 20], der: [flechaD.x + flechaD.w / 2, flechaD.y + 20] });
   const COLORES = ['#e0533f', '#3c7fd0', '#4fae5a', '#8a4ad0', '#f2f2f2', '#2b2b30'];
+  const velDe = (tipo, vel) => (tipo === 'obra' ? vel : vel * 0.55);
+  const largo = tipo => (tipo === 'bus' ? 70 : 50);
+  const cierra = (lane, tipo, vel) => {
+    const obs = cosas.filter(o => o.tipo !== 'persona').map(o => ({ l: o.l, y: o.y, v: velDe(o.tipo, vel), m: largo(o.tipo) }));
+    obs.push({ l: lane, y: -60, v: velDe(tipo, vel), m: largo(tipo) });
+    for (let k = 0; k <= 90; k++) {
+      const dtk = k * 0.04;
+      const ocupados = new Set();
+      for (const o of obs) {
+        const y = o.y + o.v * dtk;
+        if (y > yTaxi - 230 - o.m && y < yTaxi + o.m + 20) ocupados.add(o.l);
+      }
+      if (ocupados.size >= 3) return true;
+    }
+    for (let k = 0; k <= 90; k++) {
+      const dtk = k * 0.04;
+      const filas = obs.map(o => ({ l: o.l, y: o.y + o.v * dtk, m: o.m })).filter(o => o.y > yTaxi - 380 && o.y < yTaxi + 60);
+      const libre = [0, 1, 2].filter(c => !filas.some(o => o.l === c));
+      if (libre.length === 1) {
+        const c = libre[0];
+        const antes = obs.map(o => ({ l: o.l, y: o.y + o.v * Math.max(0, dtk - 0.5), m: o.m })).filter(o => o.y > yTaxi - 380 && o.y < yTaxi + 60);
+        const libreAntes = [0, 1, 2].filter(x => !antes.some(o => o.l === x));
+        if (libreAntes.length === 1 && Math.abs(libreAntes[0] - c) === 2) return true;
+      }
+    }
+    return false;
+  };
   const parar = bucle(j, dt => {
     t += dt;
     const vel = 200 + t * 6;
     recorrido += vel * dt;
-    xTaxi += (carril - xTaxi) * Math.min(1, dt * 12);
+    xTaxi += (carril - xTaxi) * Math.min(1, dt * 14);
     golpe = Math.max(0, golpe - dt);
     if (t > sig) {
-      sig = t + Math.max(0.4, 0.9 - t * 0.012);
+      sig = t + Math.max(0.42, 0.9 - t * 0.012);
       const r = Math.random();
-      const tipo = r < 0.33 ? 'persona' : r < 0.45 ? 'obra' : r < 0.58 ? 'bus' : 'coche';
-      cosas.push({ l: azar(3), y: -60, tipo, color: COLORES[azar(COLORES.length)], e: ['🙋', '🙋‍♂️', '🧑‍💼', '👵'][azar(4)] });
+      let tipo = r < 0.33 ? 'persona' : r < 0.45 ? 'obra' : r < 0.58 ? 'bus' : 'coche';
+      let l = azar(3);
+      if (tipo !== 'persona') {
+        const opciones = barajar([0, 1, 2]).filter(c => !cierra(c, tipo, vel));
+        if (opciones.length) l = opciones[0];
+        else tipo = null;
+      }
+      if (tipo === 'persona') {
+        const libres = barajar([0, 1, 2]).filter(c => !cosas.some(o => o.l === c && o.tipo !== 'persona' && o.y < 90));
+        if (libres.length) l = libres[0];
+      }
+      if (tipo) cosas.push({ l, y: -60, tipo, color: COLORES[azar(COLORES.length)], e: ['🙋', '🙋‍♂️', '🧑‍💼', '👵'][azar(4)] });
+      else sig = t + 0.15;
     }
+    const enFila = new Set(cosas.filter(o => o.tipo !== 'persona' && Math.abs(o.y - yTaxi) < largo(o.tipo) + 10).map(o => o.l));
+    if (enFila.size >= 3) muros++;
     g.fillStyle = '#d9cfbf';
     g.fillRect(0, 0, W, H);
     for (const lado of [0, 1]) {
@@ -1926,7 +1966,7 @@ export function jugarTaxi(j, s) {
       g.fillRect(via.x + cl * 2 - 3, y, 6, 30);
     }
     for (const c of [...cosas]) {
-      c.y += (c.tipo === 'persona' || c.tipo === 'obra' ? vel : vel * 0.55) * dt;
+      c.y += (c.tipo === 'persona' ? vel : velDe(c.tipo, vel)) * dt;
       if (c.y > H + 60) { cosas.splice(cosas.indexOf(c), 1); continue; }
       const x = xCarril(c.l);
       if (Math.abs(c.y - yTaxi) < (c.tipo === 'bus' ? 70 : 50) && Math.abs(c.l - xTaxi) < 0.5) {
