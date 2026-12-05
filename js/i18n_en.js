@@ -3462,7 +3462,7 @@ export default {
 "¡Ya viene!":"On its way!",
 "el salón":"the living room",
 "la azotea":"the rooftop",
-"Hay {0} cosa por limpiar. Tocadlas para limpiarlas vosotros, o dejadlo todo reluciente al instante con gemas.":"There is {0} thing to clean. Tap it to clean it yourselves, or make everything sparkle instantly with gems."
+"Hay {0} cosa por limpiar. Tocadlas para limpiarlas vosotros, o dejadlo todo reluciente al instante con gemas.":"There is {0} thing to clean. Tap it to clean it yourselves, or make everything sparkle instantly with gems.",
 "Arregla la tubería":"Fix the pipe",
 "Pon el dedo en cada tuerca y gira alrededor para apretarla":"Put your finger on each nut and circle around it to tighten it",
 "¡Sin goteras!":"No more leaks!",

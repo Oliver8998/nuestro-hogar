@@ -1524,3 +1524,7 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Cristal: ventana con vistas a la ciudad, cartón con cinta de embalar que sale volando, cristal con reflejos, huellas dactilares y destello final.
 - Masilla: 2-3 grietas con grosor y ramas, masilla lisa de verdad, espátula dibujada y agujeros de tacos para tapar.
 - paredBonita (papel pintado o azulejo) y rodapié en mjdibujo.js; pared() la usa.
+
+## v226
+- ARREGLO: en v225 faltaba una coma en i18n_en.js y el juego no cargaba.
+- Los minijuegos usan el suelo y la pared de la habitación donde estáis: minijuegos.fondo() (main.js) lee el color y la textura de las tablas del suelo y de la pared de la sala en 3D (suelo comprado, papel pintado, pintura o la pared sucia de serie) y mjdibujo.ponerFondo() hace que sueloMadera, paredBonita y rincon los dibujen. Fuera (terraza/patio) la pared no se usa.

@@ -261,6 +261,14 @@ const suciedad = new Suciedad(escena, {
 });
 
 const minijuegos = new Minijuegos(sonido);
+minijuegos.fondo = () => {
+  const t = sala.tablas.filter(x => x.visible);
+  const m0 = t[0] && t[0].material;
+  const suelo = m0 ? { id: m0.map ? m0.map.uuid : 'liso', img: m0.map ? m0.map.image : null, colores: t.slice(0, 8).map(x => x.material.color.getHex()) } : null;
+  const p = sala.paredes[0] && sala.paredes[0].userData.muro && sala.paredes[0].userData.muro.material;
+  const pared = p && !sala.esExterior() ? { id: p.map ? p.map.uuid : 'liso', img: p.map ? p.map.image : null, color: p.color.getHex() } : null;
+  return { suelo, pared };
+};
 
 const RETO_ACTIVO = false;
 const LOCALES = ['dia', 'bienvenida', 'juegosHoy', 'gratis', 'habActual', 'reforma', 'rachaPendiente'];

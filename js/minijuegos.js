@@ -54,7 +54,7 @@ function cortan(a, b, c, d) {
 }
 
 import { conIntro } from './intro.js';
-import { sueloMadera, rincon, hormiga, cucaracha, arana, mosca, rociada, dibujarRociadas, burbujas, huellaGato, huellaZapato, salpicon, lienzo, paredBonita, rodapie, martillo, llaveInglesa, tuerca } from './mjdibujo.js';
+import { sueloMadera, rincon, hormiga, cucaracha, arana, mosca, rociada, dibujarRociadas, burbujas, huellaGato, huellaZapato, salpicon, lienzo, ponerFondo, paredBonita, rodapie, martillo, llaveInglesa, tuerca } from './mjdibujo.js';
 
 export class Minijuegos {
   constructor(sonido) {
@@ -115,6 +115,7 @@ export class Minijuegos {
       this.acabado = false;
       this.rematando = false;
       this.t = 0;
+      try { ponerFondo(this.fondo ? this.fondo() : null); } catch (e) { ponerFondo(null); }
       this[`iniciar_${tipo}`]();
       this.ultimo = performance.now();
       const bucle = ahora => {

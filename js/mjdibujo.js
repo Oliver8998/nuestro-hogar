@@ -1,4 +1,100 @@
 const cache = new Map();
+let fondo = null;
+
+export function ponerFondo(f) {
+  fondo = f || null;
+}
+
+function firma(x) {
+  return x ? `${x.id || ''}:${(x.colores || [x.color]).join(',')}` : 'no';
+}
+
+function hexCss(h) {
+  return `#${(h >>> 0).toString(16).padStart(6, '0').slice(-6)}`;
+}
+
+function patron(x, img, tam) {
+  const p = x.createPattern(img, 'repeat');
+  if (p && p.setTransform) p.setTransform(new DOMMatrix().scale(tam / img.width, tam / img.height));
+  return p;
+}
+
+function rellenarPared(x, w, h) {
+  const P = fondo.pared;
+  x.fillStyle = hexCss(P.color);
+  x.fillRect(0, 0, w, h);
+  if (P.img) {
+    const pt = patron(x, P.img, 190);
+    if (pt) {
+      x.fillStyle = pt;
+      x.fillRect(0, 0, w, h);
+      x.globalCompositeOperation = 'multiply';
+      x.fillStyle = hexCss(P.color);
+      x.fillRect(0, 0, w, h);
+      x.globalCompositeOperation = 'source-over';
+    }
+  }
+}
+
+function sueloCasa(ctx, w, h, tono) {
+  const S = fondo.suelo;
+  const c = guardado(`casa:${firma(S)}:${tono}`, w, h, (x) => {
+    const R = azar(5);
+    const ancho = Math.max(54, Math.round(w / 6.5));
+    const cols = S.colores && S.colores.length ? S.colores : [0x8a6a4a];
+    for (let i = 0; i * ancho < w + ancho; i++) {
+      const x0 = i * ancho;
+      const col = hexCss(cols[i % cols.length]);
+      x.fillStyle = col;
+      x.fillRect(x0, 0, ancho, h);
+      if (S.img) {
+        const pt = patron(x, S.img, ancho * 2);
+        if (pt) {
+          x.save();
+          x.translate(x0 - (i % 2) * ancho, 0);
+          x.fillStyle = pt;
+          x.fillRect((i % 2) * ancho, 0, ancho, h);
+          x.restore();
+          x.globalCompositeOperation = 'multiply';
+          x.fillStyle = col;
+          x.fillRect(x0, 0, ancho, h);
+          x.globalCompositeOperation = 'source-over';
+        }
+      } else {
+        x.strokeStyle = 'rgba(40,25,10,.22)';
+        x.lineWidth = 1;
+        for (let k = 0; k < 6; k++) {
+          const xx = x0 + 6 + R() * (ancho - 14), amp = 2 + R() * 5, fase = R() * 6;
+          x.beginPath();
+          for (let yy = 0; yy <= h; yy += 14) {
+            const px = xx + Math.sin(yy * 0.018 + fase) * amp;
+            if (yy) x.lineTo(px, yy); else x.moveTo(px, yy);
+          }
+          x.stroke();
+        }
+      }
+      const gr = x.createLinearGradient(x0, 0, x0 + ancho, 0);
+      gr.addColorStop(0, 'rgba(0,0,0,.08)');
+      gr.addColorStop(0.5, 'rgba(255,255,255,.06)');
+      gr.addColorStop(1, 'rgba(0,0,0,.1)');
+      x.fillStyle = gr;
+      x.fillRect(x0, 0, ancho, h);
+      x.fillStyle = 'rgba(30,20,10,.45)';
+      x.fillRect(x0 + ancho - 2, 0, 2, h);
+    }
+    if (tono === 1) {
+      x.fillStyle = 'rgba(15,8,0,.3)';
+      x.fillRect(0, 0, w, h);
+    }
+    const v = x.createRadialGradient(w / 2, h * 0.5, Math.min(w, h) * 0.3, w / 2, h * 0.5, Math.max(w, h) * 0.75);
+    v.addColorStop(0, 'rgba(0,0,0,0)');
+    v.addColorStop(1, 'rgba(20,10,0,.32)');
+    x.fillStyle = v;
+    x.fillRect(0, 0, w, h);
+  });
+  ctx.globalAlpha = 1;
+  ctx.drawImage(c, 0, 0, w, h);
+}
 
 function lienzo(w, h) {
   const c = document.createElement('canvas');
@@ -29,6 +125,7 @@ function guardado(clave, w, h, pintar) {
 }
 
 export function sueloMadera(ctx, w, h, tono = 0) {
+  if (fondo && fondo.suelo) return sueloCasa(ctx, w, h, tono);
   const c = guardado(`madera${tono}`, w, h, (x) => {
     const R = azar(7 + tono * 31);
     const bases = tono === 1
@@ -97,17 +194,19 @@ export function sueloMadera(ctx, w, h, tono = 0) {
 }
 
 export function rincon(ctx, w, h) {
-  const c = guardado('rincon', w, h, (x) => {
+  const c = guardado(`rincon:${firma(fondo && fondo.pared)}`, w, h, (x) => {
     const techo = h * 0.2;
     const esquina = w * 0.5;
+    const casa = fondo && fondo.pared;
+    if (casa) rellenarPared(x, w, h);
     const gi = x.createLinearGradient(0, 0, esquina, 0);
-    gi.addColorStop(0, '#e2d6bd');
-    gi.addColorStop(1, '#c9bb9d');
+    gi.addColorStop(0, casa ? 'rgba(255,255,255,.12)' : '#e2d6bd');
+    gi.addColorStop(1, casa ? 'rgba(0,0,0,.06)' : '#c9bb9d');
     x.fillStyle = gi;
     x.fillRect(0, techo, esquina, h);
     const gd = x.createLinearGradient(esquina, 0, w, 0);
-    gd.addColorStop(0, '#bfb092');
-    gd.addColorStop(1, '#d8ccb2');
+    gd.addColorStop(0, casa ? 'rgba(0,0,0,.2)' : '#bfb092');
+    gd.addColorStop(1, casa ? 'rgba(0,0,0,.05)' : '#d8ccb2');
     x.fillStyle = gd;
     x.fillRect(esquina, techo, w - esquina, h);
     const gt = x.createLinearGradient(0, 0, 0, techo);
@@ -442,7 +541,22 @@ export function salpicon(ctx, R, r) {
 export { azar, lienzo };
 
 export function paredBonita(ctx, w, h, tono = 0) {
-  const c = guardado(`pared${tono}`, w, h, (x) => {
+  const casa = fondo && fondo.pared;
+  const c = guardado(casa ? `paredCasa:${firma(casa)}` : `pared${tono}`, w, h, (x) => {
+    if (casa) {
+      rellenarPared(x, w, h);
+      const R = azar(13);
+      for (let i = 0; i < 400; i++) {
+        x.fillStyle = `rgba(90,75,55,${0.02 + R() * 0.04})`;
+        x.fillRect(R() * w, R() * h, 2, 2);
+      }
+      const v = x.createRadialGradient(w / 2, h * 0.45, Math.min(w, h) * 0.3, w / 2, h * 0.5, Math.max(w, h) * 0.8);
+      v.addColorStop(0, 'rgba(0,0,0,0)');
+      v.addColorStop(1, 'rgba(40,25,10,.22)');
+      x.fillStyle = v;
+      x.fillRect(0, 0, w, h);
+      return;
+    }
     const base = tono === 1 ? ['#e8f0f2', '#dfe9ec'] : ['#e7dcc6', '#dccfb5'];
     const g = x.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, base[0]);
