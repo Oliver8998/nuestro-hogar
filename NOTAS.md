@@ -1568,3 +1568,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## v233
 - Taxi: la gente que pide taxi ya no la atraviesan los coches. Antes los coches iban más lentos que el asfalto y la persona (pegada a la calle) se les metía por encima; ahora al sacar a alguien se simula su bajada y solo se pone en un carril donde ningún coche, bus o cono se le cruce hasta pasar el taxi (si no hay hueco, se espera). Contador interno atraviesa en estadoBot: 0 en las pruebas, con 9-13 pasajeros recogidos.
+
+## v234
+- Vídeos de intro de los 18 arreglos y cuidados regrabados con los minijuegos nuevos (limp-*.mp4 y jue-gotera / jue-luz), con bots que los juegan bien y cortando al terminar.
