@@ -1553,3 +1553,12 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Almacén: cinta transportadora con varios paquetes, cajas con pegatina de color, paquetes que vuelan al camión, camiones que se llenan y se van.
 - Fachada: edificio de 3 plantas con ventanas con cortinas y jardineras, puerta, rodillo dibujado, goterones y aviso si pintas una ventana.
 - Vídeos de intro trab-*.mp4 de estos 5 regrabados con bot (Playwright capturas + ffmpeg 320×400). j.estadoBot() expone lo justo para el bot.
+
+## v231
+- Trabajos, tanda 2 (cajero, hamburguesería, DJ, jardinero, taxi) en canvas en trabajos4.js.
+- Cajero: cinta con productos que pasan por el lector con pitido, pantalla verde de caja, cajón con billetes y monedas de euro dibujados, bandeja del cambio y clientes con paciencia.
+- Hamburguesería: ingredientes dibujados (pan con sésamo, carne con marcas de plancha, queso que gotea, lechuga, tomate, cebolla), comanda con receta al azar (a veces doble carne), caída con gravedad y la capa se resbala del plato si cae mal.
+- DJ: pista de baile de boda con invitados que bailan más cuanto mejor lo haces, bola de discoteca y focos, notas como vinilos, pads de colores y barra de ánimo.
+- Jardinero: jardín con valla, agujeros de tierra, malas hierbas que se arrancan con raíz, caracoles que salen volando, tulipanes de colores y mariposas.
+- Taxi: calle vista desde arriba con edificios a los lados, coches y autobuses dibujados, conos de obra, gente que pide TAXI! y flechas en el canvas.
+- Vídeos de intro de estos 5 regrabados.

@@ -1018,3 +1018,967 @@ export function jugarFachada(j, s) {
   };
   cronometro(j, 25, acabar);
 }
+
+const euros = c => `${(c / 100).toFixed(2).replace('.', ',')} €`;
+const PRODUCTOS = ['🍎', '🥖', '🧀', '🥛', '🍫', '🥚', '🍌', '🧃', '🥫', '🍪', '🧻', '🍝', '🥦', '🍅', '🧈'];
+
+function dinero(g, v, x, y, k = 1) {
+  g.save();
+  g.translate(x, y);
+  g.scale(k, k);
+  if (v >= 500) {
+    const col = { 500: ['#b9b9b3', '#8d8d86'], 1000: ['#e8a0a0', '#c06060'], 2000: ['#8fb4e0', '#4f7fb8'], 5000: ['#f2b870', '#d0802c'] }[v];
+    g.fillStyle = 'rgba(0,0,0,.2)';
+    g.fillRect(-27, -14, 58, 32);
+    g.fillStyle = col[0];
+    g.fillRect(-29, -16, 58, 32);
+    g.strokeStyle = col[1];
+    g.lineWidth = 2;
+    g.strokeRect(-26, -13, 52, 26);
+    g.fillStyle = col[1];
+    g.beginPath();
+    g.arc(-12, 0, 8, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#fff';
+    g.font = '900 12px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(`${v / 100}€`, 10, 0);
+  } else {
+    const r = { 200: 16, 100: 15, 50: 15, 20: 13, 10: 12, 5: 11 }[v];
+    const bi = v >= 100;
+    const ext = v === 200 ? '#d9d9d2' : bi ? '#e3bf4a' : v >= 10 ? '#e0b84a' : '#c87a3a';
+    const int = v === 200 ? '#e3bf4a' : v === 100 ? '#d9d9d2' : ext;
+    g.fillStyle = 'rgba(0,0,0,.25)';
+    g.beginPath();
+    g.arc(2, 2, r, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = ext;
+    g.beginPath();
+    g.arc(0, 0, r, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = int;
+    g.beginPath();
+    g.arc(0, 0, r * (bi ? 0.68 : 0.86), 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,.35)';
+    g.beginPath();
+    g.arc(-r * 0.35, -r * 0.35, r * 0.3, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgba(60,40,10,.8)';
+    g.font = `900 ${bi ? 11 : 10}px system-ui, sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(bi ? `${v / 100}€` : `${v}c`, 0, 1);
+  }
+  g.restore();
+}
+
+export function jugarCajero(j, s) {
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  const VALORES = [5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5];
+  let bien = 0, fallos = 0;
+  let precio, paga, cambio, dado = [], productos = [], escaneo = 0, cliente, paciencia = 1, aviso = 0, avisoTxt = '';
+  j.info('Toca monedas y billetes hasta dar el cambio exacto');
+  const cw = (W - 20) / 5;
+  const cajon = VALORES.map((v, i) => ({ v, x: 10 + (i % 5) * cw, y: H - 196 + Math.floor(i / 5) * 66, w: cw - 4, h: 60 }));
+  const quitar = { x: 10, y: H - 62, w: W * 0.36, h: 50, texto: '↩️ Quitar' };
+  const dar = { x: W * 0.36 + 18, y: H - 62, w: W - W * 0.36 - 28, h: 50, texto: 'Dar cambio', color: '#6cc08a', texto2: '#fff' };
+  const nuevo = () => {
+    precio = (50 + azar(1900)) * 5;
+    const pagos = [500, 1000, 2000, 5000, 10000].filter(p => p > precio);
+    paga = pagos[azar(Math.min(2, pagos.length))];
+    cambio = paga - precio;
+    dado = [];
+    productos = Array.from({ length: 2 + azar(4) }, (_, i) => ({ e: PRODUCTOS[azar(PRODUCTOS.length)], x: -40 - i * 50 }));
+    escaneo = 0;
+    cliente = CLIENTES[azar(CLIENTES.length)];
+    paciencia = 1;
+  };
+  const marcar = () => marcador(j, `🛒 ${bien} clientes${fallos ? ` · 😤 ${fallos}` : ''}`);
+  j.estadoBot = () => {
+    const out = [];
+    let r = cambio;
+    for (const c of cajon) while (r >= c.v) { out.push([c.x + c.w / 2, c.y + c.h / 2]); r -= c.v; }
+    return { listo: escaneo >= 1, toques: out, dar: [dar.x + dar.w / 2, dar.y + dar.h / 2], dado: dado.length };
+  };
+  nuevo();
+  marcar();
+  let pul = null;
+  L.abajo = p => {
+    const c = cajon.find(c => L.dentro(p, c));
+    if (c) {
+      pul = c;
+      if (escaneo < 1 || dado.length >= 14) return;
+      dado.push(c.v);
+      s.sonido.tic();
+      return;
+    }
+    if (L.dentro(p, quitar)) { pul = quitar; dado.pop(); s.sonido.pop(); return; }
+    if (L.dentro(p, dar)) {
+      pul = dar;
+      if (escaneo < 1) return;
+      const suma = dado.reduce((a, b) => a + b, 0);
+      if (suma === cambio) {
+        bien++;
+        s.sonido.comprar();
+        L.flotar(W * 0.78, H * 0.18, paciencia > 0.6 ? '¡Qué rápido! 😊' : '¡Gracias!', '#3a8f5a');
+        marcar();
+        nuevo();
+      } else {
+        s.sonido.error();
+        aviso = 1.4;
+        avisoTxt = suma > cambio ? '¡Me das de más!' : '¡Me falta dinero!';
+      }
+    }
+  };
+  L.arriba = () => { pul = null; };
+  const parar = bucle(j, dt => {
+    aviso = Math.max(0, aviso - dt);
+    if (escaneo >= 1) paciencia = Math.max(0, paciencia - dt / 22);
+    if (paciencia <= 0) {
+      fallos++;
+      s.sonido.error();
+      L.flotar(W * 0.78, H * 0.18, '¡Me voy! 😤', '#d9534f');
+      marcar();
+      nuevo();
+    }
+    paredBonita(g, W, H, 1);
+    const cinta = H * 0.34;
+    g.fillStyle = '#4a4f55';
+    g.fillRect(0, cinta, W, 34);
+    g.fillStyle = '#383c41';
+    for (let x = (performance.now() / 20) % 20 - 20; x < W; x += 20) if (escaneo < 1) g.fillRect(x, cinta + 2, 10, 30);
+    g.fillStyle = '#8d959c';
+    g.fillRect(0, cinta + 34, W, 10);
+    const lector = W * 0.6;
+    g.fillStyle = 'rgba(224,60,60,.5)';
+    g.fillRect(lector - 2, cinta - 30, 4, 64);
+    g.fillStyle = '#2b2b30';
+    g.fillRect(lector - 20, cinta + 30, 40, 8);
+    let quedan = false;
+    for (const p of productos) {
+      if (p.x < lector) {
+        p.x += dt * 260;
+        quedan = true;
+        if (p.x >= lector) { s.sonido.tono && s.sonido.tono(1760, 0, 0.06, { tipo: 'square', volumen: 0.04 }); p.paso = true; }
+      } else p.x += dt * 90;
+      if (p.x < W + 30) emoji(g, p.e, p.x, cinta + 4, 30);
+    }
+    if (!quedan && escaneo < 1) escaneo = Math.min(1, escaneo + dt * 3);
+    emoji(g, cliente, W * 0.83, H * 0.2, 56);
+    g.fillStyle = 'rgba(255,255,255,.85)';
+    g.beginPath();
+    g.roundRect(W * 0.83 - 30, H * 0.2 + 34, 60, 8, 4);
+    g.fill();
+    g.fillStyle = paciencia > 0.5 ? '#6cc08a' : paciencia > 0.25 ? '#f2a03c' : '#e0533f';
+    g.beginPath();
+    g.roundRect(W * 0.83 - 30, H * 0.2 + 34, 60 * paciencia, 8, 4);
+    g.fill();
+    if (aviso > 0) L.bocadillo(W * 0.6, H * 0.08, avisoTxt, W * 0.6);
+    g.fillStyle = '#20262b';
+    g.beginPath();
+    g.roundRect(10, 30, W * 0.6, 92, 10);
+    g.fill();
+    g.fillStyle = '#9fe0a8';
+    g.font = '800 14px ui-monospace, monospace';
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    if (escaneo >= 1) {
+      g.fillText(`TOTAL   ${euros(precio)}`, 22, 52);
+      g.fillText(`PAGA    ${euros(paga)}`, 22, 74);
+      g.fillStyle = '#f2d06b';
+      g.fillText('CAMBIO  ?', 22, 98);
+    } else g.fillText('Pasando productos…', 22, 74);
+    const bandeja = { x: 10, y: H * 0.47, w: W - 20, h: H * 0.13 };
+    g.fillStyle = '#d9dde0';
+    g.beginPath();
+    g.roundRect(bandeja.x, bandeja.y, bandeja.w, bandeja.h, 14);
+    g.fill();
+    g.fillStyle = '#c3c9ce';
+    g.beginPath();
+    g.roundRect(bandeja.x + 6, bandeja.y + 6, bandeja.w - 12, bandeja.h - 12, 10);
+    g.fill();
+    if (!dado.length) {
+      g.fillStyle = 'rgba(60,60,60,.5)';
+      g.font = '800 13px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.fillText(escaneo >= 1 ? 'Toca el dinero para dar el cambio' : 'Espera al total…', W / 2, bandeja.y + bandeja.h / 2);
+    }
+    dado.forEach((v, i) => dinero(g, v, bandeja.x + 34 + (i % 9) * ((bandeja.w - 60) / 8), bandeja.y + bandeja.h / 2 + (i >= 9 ? 12 : -4) + ((i * 7) % 5) - 2, 0.9));
+    const suma = dado.reduce((a, b) => a + b, 0);
+    g.fillStyle = '#4b3426';
+    g.font = '900 15px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.fillText(`Llevas: ${euros(suma)}`, W / 2, bandeja.y + bandeja.h + 16);
+    g.fillStyle = '#3a3f45';
+    g.beginPath();
+    g.roundRect(4, H - 206, W - 8, 146, 12);
+    g.fill();
+    for (const c of cajon) {
+      g.fillStyle = pul === c ? '#5a6168' : '#4b5259';
+      g.beginPath();
+      g.roundRect(c.x, c.y, c.w, c.h, 8);
+      g.fill();
+      dinero(g, c.v, c.x + c.w / 2, c.y + c.h / 2 + (pul === c ? 2 : 0), c.v >= 500 ? 0.95 : 1.1);
+    }
+    L.boton(quitar, pul === quitar);
+    L.boton(dar, pul === dar);
+    L.efectos(dt);
+  });
+  cronometro(j, 60, () => { parar(); j.final(`¡${bien} clientes contentos!`, Math.max(0, Math.min(1, (bien - fallos * 0.5) / 6))); });
+}
+
+const CAPAS_B = {
+  'pan-abajo': { alto: 28, ancho: 1 },
+  carne: { alto: 24, ancho: 1.04 },
+  queso: { alto: 10, ancho: 1.1 },
+  lechuga: { alto: 13, ancho: 1.12 },
+  tomate: { alto: 13, ancho: 0.95 },
+  cebolla: { alto: 9, ancho: 0.9 },
+  'pan-arriba': { alto: 40, ancho: 1 }
+};
+
+function capaBurger(g, tipo, x, y, an) {
+  const c = CAPAS_B[tipo];
+  const w = an * c.ancho;
+  g.save();
+  g.translate(x, y);
+  if (tipo === 'pan-abajo') {
+    g.fillStyle = '#d99a52';
+    g.beginPath();
+    g.roundRect(-w / 2, -c.alto, w, c.alto, [6, 6, 16, 16]);
+    g.fill();
+    g.fillStyle = '#f2d6a0';
+    g.fillRect(-w / 2 + 4, -c.alto, w - 8, 5);
+  } else if (tipo === 'pan-arriba') {
+    const gr = g.createLinearGradient(0, -c.alto, 0, 0);
+    gr.addColorStop(0, '#e8a85a');
+    gr.addColorStop(1, '#c9843e');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.moveTo(-w / 2, 0);
+    g.quadraticCurveTo(-w / 2, -c.alto * 1.2, 0, -c.alto * 1.2);
+    g.quadraticCurveTo(w / 2, -c.alto * 1.2, w / 2, 0);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#fff4d8';
+    for (let i = 0; i < 9; i++) {
+      g.save();
+      g.translate(-w * 0.35 + (i % 5) * w * 0.17 + (i > 4 ? w * 0.08 : 0), -c.alto * (i > 4 ? 0.95 : 0.6));
+      g.rotate(i);
+      g.beginPath();
+      g.ellipse(0, 0, 3.5, 1.8, 0, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+    g.fillStyle = 'rgba(255,255,255,.25)';
+    g.beginPath();
+    g.ellipse(-w * 0.2, -c.alto * 0.9, w * 0.15, 4, -0.2, 0, Math.PI * 2);
+    g.fill();
+  } else if (tipo === 'carne') {
+    g.fillStyle = '#5e3520';
+    g.beginPath();
+    g.roundRect(-w / 2, -c.alto, w, c.alto, 8);
+    g.fill();
+    g.strokeStyle = '#3a1f10';
+    g.lineWidth = 3;
+    for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-w * 0.35 + i * w * 0.2, -c.alto + 3); g.lineTo(-w * 0.3 + i * w * 0.2, -3); g.stroke(); }
+  } else if (tipo === 'queso') {
+    g.fillStyle = '#f5c43a';
+    g.beginPath();
+    g.moveTo(-w / 2, -c.alto);
+    g.lineTo(w / 2, -c.alto);
+    g.lineTo(w / 2, 0);
+    g.lineTo(w * 0.3, 0);
+    g.lineTo(w * 0.22, 10);
+    g.lineTo(w * 0.12, 0);
+    g.lineTo(-w * 0.25, 0);
+    g.lineTo(-w * 0.32, 9);
+    g.lineTo(-w * 0.4, 0);
+    g.lineTo(-w / 2, 0);
+    g.fill();
+  } else if (tipo === 'lechuga') {
+    g.fillStyle = '#7cc24e';
+    g.beginPath();
+    g.moveTo(-w / 2, -c.alto / 2);
+    for (let i = 0; i <= 12; i++) g.lineTo(-w / 2 + i * w / 12, -c.alto / 2 + (i % 2 ? 6 : -4));
+    for (let i = 12; i >= 0; i--) g.lineTo(-w / 2 + i * w / 12, c.alto / 2 - 4 + (i % 2 ? 4 : -2));
+    g.fill();
+  } else if (tipo === 'tomate') {
+    for (const dx of [-w * 0.26, w * 0.26]) {
+      g.fillStyle = '#d83a2e';
+      g.beginPath();
+      g.roundRect(dx - w * 0.24, -c.alto, w * 0.48, c.alto, 5);
+      g.fill();
+      g.fillStyle = '#f5a090';
+      g.fillRect(dx - w * 0.16, -c.alto + 3, w * 0.32, 3);
+    }
+  } else if (tipo === 'cebolla') {
+    g.strokeStyle = '#e8d0f0';
+    g.lineWidth = 4;
+    for (const dx of [-w * 0.25, 0, w * 0.25]) { g.beginPath(); g.ellipse(dx, -3, w * 0.13, 4, 0, 0, Math.PI * 2); g.stroke(); }
+  }
+  g.restore();
+}
+
+export function jugarBurger(j, s) {
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  let hechas = 0, caidas = 0;
+  let receta, capa = 0, x = 0, dir = 1, pila = [], cayendo = null, celebrando = 0, resbala = null;
+  const AN = Math.min(150, W * 0.42);
+  const platoY = H * 0.82;
+  j.info('El ingrediente se mueve: toca para soltarlo encima. ¡Que no se caiga!');
+  const nueva = () => {
+    const extras = barajar(['queso', 'lechuga', 'tomate', 'cebolla']).slice(0, 2 + azar(2));
+    receta = ['pan-abajo', 'carne', ...(Math.random() < 0.3 ? ['queso', 'carne'] : []), ...extras, 'pan-arriba'];
+    capa = 0;
+    pila = [];
+  };
+  nueva();
+  const marcar = () => marcador(j, `🍔 ${hechas} hamburguesas${caidas ? ` · 💥 ${caidas}` : ''}`);
+  marcar();
+  j.estadoBot = () => ({ x, base: pila.length ? pila[pila.length - 1].x : 0, libre: !cayendo && !celebrando && !resbala });
+  const altura = () => pila.reduce((a, p) => a + CAPAS_B[p.t].alto, 0);
+  L.abajo = () => {
+    if (cayendo || celebrando || resbala) return;
+    cayendo = { t: receta[capa], x, y: H * 0.24, vy: 0 };
+  };
+  const parar = bucle(j, dt => {
+    const vel = 1.25 + hechas * 0.22;
+    if (!cayendo && !celebrando && !resbala) {
+      x += dir * dt * vel;
+      if (x > 1) { x = 1; dir = -1; }
+      if (x < -1) { x = -1; dir = 1; }
+    }
+    paredBonita(g, W, H, 1);
+    g.fillStyle = '#2b2b30';
+    g.fillRect(0, H * 0.9, W, H * 0.1);
+    g.fillStyle = '#c9ced3';
+    g.fillRect(0, H * 0.86, W, H * 0.05);
+    g.fillStyle = '#fffdf6';
+    g.beginPath();
+    g.roundRect(W - 128, 28, 118, 26 + receta.length * 19, 6);
+    g.fill();
+    g.fillStyle = '#5a4a3a';
+    g.font = '900 13px system-ui, sans-serif';
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.fillText('Pedido:', W - 120, 42);
+    const NOMBRES = { 'pan-abajo': 'Pan', carne: 'Carne', queso: 'Queso', lechuga: 'Lechuga', tomate: 'Tomate', cebolla: 'Cebolla', 'pan-arriba': 'Pan' };
+    [...receta].reverse().forEach((t, i) => {
+      const k = receta.length - 1 - i;
+      g.fillStyle = k < capa ? '#6cc08a' : k === capa ? '#e0533f' : '#7a6a5a';
+      g.font = `${k === capa ? 900 : 700} 12px system-ui, sans-serif`;
+      g.fillText(`${k < capa ? '✓' : k === capa ? '▸' : '·'} ${NOMBRES[t]}`, W - 120, 62 + i * 19);
+    });
+    const cx = W / 2;
+    g.fillStyle = 'rgba(0,0,0,.18)';
+    g.beginPath();
+    g.ellipse(cx + 6, platoY + 8, AN * 0.75, 12, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#f4f4f0';
+    g.beginPath();
+    g.ellipse(cx, platoY, AN * 0.75, 14, 0, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#d9d9d2';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.ellipse(cx, platoY - 1, AN * 0.55, 9, 0, 0, Math.PI * 2);
+    g.stroke();
+    let y = platoY - 4;
+    for (const p of pila) {
+      capaBurger(g, p.t, cx + p.x * AN * 0.6, y, AN);
+      y -= CAPAS_B[p.t].alto;
+    }
+    if (resbala) {
+      resbala.t += dt;
+      resbala.x += resbala.vx * dt;
+      resbala.y += resbala.t * 500 * dt;
+      g.save();
+      g.translate(resbala.x, resbala.y);
+      g.rotate(resbala.t * 3 * Math.sign(resbala.vx));
+      capaBurger(g, resbala.tipo, 0, 0, AN);
+      g.restore();
+      if (resbala.t > 0.8) { resbala = null; nueva(); }
+    }
+    if (celebrando) {
+      celebrando -= dt;
+      if (celebrando <= 0) { celebrando = 0; nueva(); }
+    }
+    const tope = platoY - 4 - altura();
+    if (!cayendo && !celebrando && !resbala) {
+      const gy = H * 0.24;
+      g.strokeStyle = '#9aa0a6';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(cx + x * AN * 0.6, 0);
+      g.lineTo(cx + x * AN * 0.6, gy - 24);
+      g.stroke();
+      g.strokeStyle = 'rgba(0,0,0,.12)';
+      g.setLineDash([6, 6]);
+      g.beginPath();
+      g.moveTo(cx + x * AN * 0.6, gy + 6);
+      g.lineTo(cx + x * AN * 0.6, tope);
+      g.stroke();
+      g.setLineDash([]);
+      capaBurger(g, receta[capa], cx + x * AN * 0.6, gy, AN);
+    }
+    if (cayendo) {
+      cayendo.vy += 1400 * dt;
+      cayendo.y += cayendo.vy * dt;
+      if (cayendo.y >= tope) {
+        const base = pila.length ? pila[pila.length - 1].x : 0;
+        const desv = cayendo.x - base;
+        if (Math.abs(desv) > 0.55) {
+          caidas++;
+          s.sonido.error();
+          L.flotar(cx, tope - 40, '¡Se ha caído!', '#d9534f');
+          resbala = { tipo: cayendo.t, x: cx + cayendo.x * AN * 0.6, y: tope, vx: Math.sign(desv) * 240, t: 0 };
+          marcar();
+        } else {
+          pila.push({ t: cayendo.t, x: cayendo.x });
+          s.sonido.pop();
+          if (Math.abs(desv) < 0.12) L.flotar(cx, tope - 30, '¡Perfecto!', '#d69a00');
+          capa++;
+          if (capa >= receta.length) {
+            hechas++;
+            s.sonido.arreglo();
+            L.chispa(cx, tope - 40, '✨', 8);
+            L.flotar(cx, tope - 60, '¡Hamburguesa lista!', '#3a8f5a');
+            celebrando = 0.8;
+            marcar();
+          }
+        }
+        cayendo = null;
+      } else capaBurger(g, cayendo.t, cx + cayendo.x * AN * 0.6, cayendo.y, AN);
+    }
+    L.efectos(dt);
+  });
+  cronometro(j, 45, () => { parar(); j.final(`¡${hechas} hamburguesas montadas!`, Math.min(1, (hechas + capa / receta.length) / 4.5)); });
+}
+
+export function jugarDJ(j, s) {
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  j.info('Toca cada carril cuando la nota llegue a la línea');
+  const COLS = ['#ff5a6e', '#ffd34a', '#4ab0ff'];
+  const tonos = [[523.3, 659.3, 784], [587.3, 740, 880], [659.3, 830.6, 987.8]];
+  const notas = [];
+  const invitados = Array.from({ length: 9 }, (_, i) => ({ e: ['💃', '🕺', '👰', '🤵', '👵', '👴', '👯', '🧑‍🦱', '👩‍🦰'][i], x: W * (0.08 + (i % 5) * 0.21) + (i > 4 ? W * 0.1 : 0), y: H * (i > 4 ? 0.3 : 0.22), fase: Math.random() * 6 }));
+  let t = 0, siguiente = 1, aciertos = 0, total = 0, racha = 0, fallos = 0, animo = 0.5, latido = 0;
+  const pista = { x: W * 0.06, w: W * 0.88 };
+  const carrilW = pista.w / 3;
+  const LINEA = H - 118;
+  const vel = Math.max(170, H * 0.33);
+  const pads = [0, 1, 2].map(l => ({ l, x: pista.x + l * carrilW + 4, y: H - 90, w: carrilW - 8, h: 80, pulsado: 0 }));
+  const golpe = l => {
+    pads[l].pulsado = 0.12;
+    const n = notas.find(o => o.l === l && !o.hecha && Math.abs(o.y - LINEA) < 38);
+    if (n) {
+      n.hecha = true;
+      aciertos++;
+      racha++;
+      animo = Math.min(1, animo + 0.06);
+      L.chispa(pista.x + (l + 0.5) * carrilW, LINEA, ['🎵', '🎶', '✨'][racha % 3], 4, 140);
+      s.sonido.tono(tonos[l][racha % 3], 0, 0.25, { tipo: 'triangle', volumen: 0.06 });
+      if (racha && racha % 10 === 0) L.flotar(W / 2, H * 0.4, `¡Racha de ${racha}! 🔥`, '#ff8a3a');
+    } else {
+      racha = 0;
+      fallos++;
+      animo = Math.max(0, animo - 0.05);
+      s.sonido.tono(150, 0, 0.12, { tipo: 'square', volumen: 0.03 });
+    }
+  };
+  j.estadoBot = () => ({ notas: notas.filter(n => !n.hecha && Math.abs(n.y - LINEA) < 18).map(n => n.l), pads: pads.map(p => [p.x + p.w / 2, p.y + p.h / 2]) });
+  L.abajo = p => {
+    const pd = pads.find(b => L.dentro(p, b)) || (p.y > H * 0.45 ? pads[Math.max(0, Math.min(2, Math.floor((p.x - pista.x) / carrilW)))] : null);
+    if (pd) golpe(pd.l);
+  };
+  bucle(j, dt => {
+    t += dt;
+    latido = (t * 2) % 1;
+    if (t >= siguiente && t < 28) {
+      const l = azar(3);
+      notas.push({ l, y: H * 0.36 });
+      total++;
+      if (Math.random() < 0.18 && t > 6) {
+        notas.push({ l: (l + 1 + azar(2)) % 3, y: H * 0.36 });
+        total++;
+      }
+      siguiente = t + Math.max(0.32, 0.75 - t * 0.014);
+    }
+    const fondo = g.createLinearGradient(0, 0, 0, H);
+    fondo.addColorStop(0, '#2a1f45');
+    fondo.addColorStop(1, '#15112a');
+    g.fillStyle = fondo;
+    g.fillRect(0, 0, W, H);
+    for (let k = 0; k < 4; k++) {
+      const a = t * 0.8 + k * 1.6;
+      g.fillStyle = `hsla(${(t * 50 + k * 90) % 360},80%,60%,.12)`;
+      g.beginPath();
+      g.moveTo(W / 2, 20);
+      g.lineTo(W / 2 + Math.cos(a) * W, 20 + Math.abs(Math.sin(a)) * H * 0.5 + H * 0.2);
+      g.lineTo(W / 2 + Math.cos(a + 0.25) * W, 20 + Math.abs(Math.sin(a + 0.25)) * H * 0.5 + H * 0.2);
+      g.fill();
+    }
+    g.strokeStyle = '#aaa';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(W / 2, 0);
+    g.lineTo(W / 2, 10);
+    g.stroke();
+    const bola = g.createRadialGradient(W / 2 - 5, 16, 2, W / 2, 22, 16);
+    bola.addColorStop(0, '#fff');
+    bola.addColorStop(1, '#8a8aa0');
+    g.fillStyle = bola;
+    g.beginPath();
+    g.arc(W / 2, 24, 15, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,.7)';
+    for (let k = 0; k < 6; k++) { const a = t * 2 + k; g.fillRect(W / 2 + Math.cos(a) * 9 - 1.5, 24 + Math.sin(a * 1.3) * 9 - 1.5, 3, 3); }
+    g.fillStyle = '#3a2f5c';
+    g.fillRect(0, H * 0.34, W, 4);
+    for (const p of invitados) {
+      const bote = Math.abs(Math.sin(t * Math.PI * 2 + p.fase)) * (4 + animo * 14);
+      const giro = Math.sin(t * Math.PI + p.fase) * animo * 0.3;
+      g.save();
+      g.translate(p.x, p.y - bote);
+      g.rotate(giro);
+      emoji(g, p.e, 0, 0, 30 + (p.y > H * 0.25 ? 4 : 0));
+      g.restore();
+    }
+    g.fillStyle = 'rgba(255,255,255,.04)';
+    g.fillRect(pista.x, H * 0.36, pista.w, LINEA - H * 0.36 + 40);
+    for (let k = 0; k < 3; k++) {
+      g.fillStyle = `${COLS[k]}22`;
+      g.fillRect(pista.x + k * carrilW + carrilW / 2 - 2, H * 0.36, 4, LINEA - H * 0.36);
+      g.strokeStyle = `${COLS[k]}aa`;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc(pista.x + (k + 0.5) * carrilW, LINEA, 24 + (1 - latido) * 3, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(255,255,255,.7)';
+    g.fillRect(pista.x, LINEA - 1, pista.w, 2);
+    for (const n of notas) {
+      n.y += vel * dt;
+      if (n.hecha) continue;
+      const nx = pista.x + (n.l + 0.5) * carrilW;
+      g.shadowColor = COLS[n.l];
+      g.shadowBlur = 16;
+      g.fillStyle = '#18141f';
+      g.beginPath();
+      g.arc(nx, n.y, 21, 0, Math.PI * 2);
+      g.fill();
+      g.shadowBlur = 0;
+      g.strokeStyle = 'rgba(255,255,255,.18)';
+      g.lineWidth = 1;
+      for (const r of [16, 12]) { g.beginPath(); g.arc(nx, n.y, r, 0, Math.PI * 2); g.stroke(); }
+      g.fillStyle = COLS[n.l];
+      g.beginPath();
+      g.arc(nx, n.y, 8, 0, Math.PI * 2);
+      g.fill();
+      if (n.y > LINEA + 40 && !n.perdida) {
+        n.perdida = true;
+        racha = 0;
+        animo = Math.max(0, animo - 0.04);
+      }
+    }
+    for (const p of pads) {
+      p.pulsado = Math.max(0, p.pulsado - dt);
+      const on = p.pulsado > 0;
+      g.fillStyle = '#0d0b14';
+      g.beginPath();
+      g.roundRect(p.x, p.y + 4, p.w, p.h, 14);
+      g.fill();
+      const gp = g.createLinearGradient(0, p.y, 0, p.y + p.h);
+      gp.addColorStop(0, on ? '#fff' : COLS[p.l]);
+      gp.addColorStop(1, `${COLS[p.l]}99`);
+      g.fillStyle = gp;
+      g.shadowColor = COLS[p.l];
+      g.shadowBlur = on ? 24 : 6;
+      g.beginPath();
+      g.roundRect(p.x, p.y + (on ? 3 : 0), p.w, p.h, 14);
+      g.fill();
+      g.shadowBlur = 0;
+    }
+    g.fillStyle = 'rgba(255,255,255,.12)';
+    g.beginPath();
+    g.roundRect(W * 0.2, H * 0.36 - 18, W * 0.6, 8, 4);
+    g.fill();
+    g.fillStyle = animo > 0.6 ? '#6cf08a' : animo > 0.3 ? '#ffd34a' : '#ff5a6e';
+    g.beginPath();
+    g.roundRect(W * 0.2, H * 0.36 - 18, W * 0.6 * animo, 8, 4);
+    g.fill();
+    L.efectos(dt);
+    marcador(j, `🎵 ${aciertos}/${total} · racha ${racha}${racha >= 5 ? ' 🔥' : ''} · ❌ ${fallos}`);
+    if (t > 31) {
+      j.final(`¡La pista no se ha vaciado! ${aciertos} de ${total} notas · ${fallos} fallos`, total ? Math.max(0, (aciertos - fallos * 0.5) / total) : 0);
+      return false;
+    }
+    j.tiempo(Math.max(0, 1 - t / 31));
+  });
+}
+
+function hierba(g, x, y, k, t) {
+  g.save();
+  g.translate(x, y);
+  g.scale(k, k);
+  g.fillStyle = '#5c8a2e';
+  for (let i = 0; i < 7; i++) {
+    const a = -Math.PI / 2 + (i - 3) * 0.32 + Math.sin(t * 3 + i) * 0.05;
+    const L = 26 + (i % 3) * 8;
+    g.beginPath();
+    g.moveTo(-3, 0);
+    g.quadraticCurveTo(Math.cos(a - 0.3) * L * 0.5, Math.sin(a - 0.3) * L * 0.5, Math.cos(a) * L, Math.sin(a) * L);
+    g.quadraticCurveTo(Math.cos(a + 0.3) * L * 0.5, Math.sin(a + 0.3) * L * 0.5, 3, 0);
+    g.fill();
+  }
+  g.fillStyle = '#d9d050';
+  g.beginPath();
+  g.arc(-10, -30, 3, 0, Math.PI * 2);
+  g.arc(12, -26, 2.5, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+}
+
+function caracol(g, x, y, k, t) {
+  g.save();
+  g.translate(x, y);
+  g.scale(k, k);
+  g.fillStyle = '#c9b89a';
+  g.beginPath();
+  g.moveTo(-22, 0);
+  g.quadraticCurveTo(-4, -6, 20, -4);
+  g.quadraticCurveTo(26, -12, 24, -18);
+  g.lineTo(22, -18);
+  g.quadraticCurveTo(22, -8, 14, -6);
+  g.lineTo(-22, 4);
+  g.fill();
+  g.strokeStyle = '#a8977a';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(22, -16); g.lineTo(26 + Math.sin(t * 4) * 2, -28);
+  g.moveTo(24, -16); g.lineTo(32, -26 + Math.cos(t * 4) * 2);
+  g.stroke();
+  const gc = g.createRadialGradient(-6, -18, 2, -4, -14, 16);
+  gc.addColorStop(0, '#e0a060');
+  gc.addColorStop(1, '#8a5428');
+  g.fillStyle = gc;
+  g.beginPath();
+  g.arc(-4, -14, 14, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = '#6a3e1a';
+  g.lineWidth = 2;
+  g.beginPath();
+  for (let a = 0; a < Math.PI * 5; a += 0.2) { const r = 12 - a * 0.7; g.lineTo(-4 + Math.cos(a) * r, -14 + Math.sin(a) * r); }
+  g.stroke();
+  g.restore();
+}
+
+function tulipan(g, x, y, k, color) {
+  g.save();
+  g.translate(x, y);
+  g.scale(k, k);
+  g.strokeStyle = '#4f8a3a';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.lineTo(0, -30);
+  g.stroke();
+  g.fillStyle = '#5c9a40';
+  g.beginPath();
+  g.ellipse(-7, -10, 4, 11, -0.5, 0, Math.PI * 2);
+  g.ellipse(7, -12, 4, 11, 0.5, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = color;
+  g.beginPath();
+  g.moveTo(-10, -32);
+  g.quadraticCurveTo(-11, -18, 0, -18);
+  g.quadraticCurveTo(11, -18, 10, -32);
+  g.lineTo(5, -42);
+  g.lineTo(1, -32);
+  g.lineTo(-3, -43);
+  g.lineTo(-6, -32);
+  g.closePath();
+  g.fill();
+  g.restore();
+}
+
+export function jugarJardinero(j, s) {
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  let puntos = 0, t = 0, sig = 0;
+  j.info('Toca las malas hierbas 🌿 y los caracoles 🐌. ¡Las flores 🌷 no!');
+  const hoyos = [];
+  for (let f = 0; f < 4; f++) for (let c = 0; c < 3; c++) hoyos.push({ x: W * (0.2 + c * 0.3) + (f % 2 ? 14 : -14), y: H * (0.3 + f * 0.17), cosa: null, sale: 0, quita: null });
+  const mariposas = Array.from({ length: 2 }, () => ({ x: Math.random() * W, y: H * 0.2, fase: Math.random() * 6 }));
+  const COLS_T = ['#e8323a', '#f5c030', '#8a4ad0', '#ff8a3a', '#f08aa8'];
+  j.estadoBot = () => ({ objetivos: hoyos.filter(h => h.cosa && h.cosa.tipo !== 'flor' && h.sale > 0.6 && !h.quita).map(h => [h.x, h.y - 14]) });
+  L.abajo = p => {
+    const h = hoyos.find(h => h.cosa && !h.quita && Math.hypot(p.x - h.x, p.y - (h.y - 18)) < 42);
+    if (!h) return;
+    const c = h.cosa;
+    if (c.tipo === 'flor') {
+      puntos = Math.max(0, puntos - 2);
+      s.sonido.error();
+      L.flotar(h.x, h.y - 50, '¡La flor no! -2', '#d9534f');
+      L.chispa(h.x, h.y - 30, '🥀', 3, 80);
+    } else {
+      const n = c.tipo === 'caracol' ? 2 : 1;
+      puntos += n;
+      s.sonido.pop();
+      L.flotar(h.x, h.y - 50, `+${n}`, '#3a8f5a');
+      if (c.tipo === 'hierba') for (let k = 0; k < 6; k++) L.particulas.push({ x: h.x + (Math.random() - 0.5) * 20, y: h.y, vx: (Math.random() - 0.5) * 120, vy: -100 - Math.random() * 100, vida: 0.8, r: 3, color: '#7a5a3a' });
+    }
+    h.quita = { t: 0, tipo: c.tipo, color: c.color };
+    h.cosa = null;
+    marcador(j, `🌿 ${puntos} puntos`);
+  };
+  marcador(j, '🌿 0 puntos');
+  const parar = bucle(j, dt => {
+    t += dt;
+    for (const h of hoyos) {
+      if (h.cosa) {
+        h.sale = Math.min(1, h.sale + dt * 6);
+        if (t > h.cosa.hasta) { h.cosa = null; h.sale = 0; }
+      }
+    }
+    if (t > sig) {
+      sig = t + Math.max(0.3, 0.8 - t * 0.015);
+      const libres = hoyos.filter(h => !h.cosa && !h.quita);
+      if (libres.length) {
+        const h = libres[azar(libres.length)];
+        const r = Math.random();
+        const tipo = r < 0.6 ? 'hierba' : r < 0.78 ? 'caracol' : 'flor';
+        h.cosa = { tipo, hasta: t + (tipo === 'caracol' ? 0.9 : 1.4), color: COLS_T[azar(COLS_T.length)] };
+        h.sale = 0;
+      }
+    }
+    const cesped = g.createLinearGradient(0, 0, 0, H);
+    cesped.addColorStop(0, '#9fd46a');
+    cesped.addColorStop(1, '#6fae45');
+    g.fillStyle = cesped;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(60,110,30,.25)';
+    for (let i = 0; i < 160; i++) g.fillRect((i * 67) % W, (i * 41) % H, 2, 6);
+    g.fillStyle = '#e9dcc0';
+    g.fillRect(0, 0, W, H * 0.13);
+    g.fillStyle = '#c9b48e';
+    for (let x = 0; x < W; x += 22) g.fillRect(x, H * 0.04, 10, H * 0.09);
+    g.fillStyle = '#b89c70';
+    g.fillRect(0, H * 0.07, W, 5);
+    for (const m of mariposas) {
+      m.x = (m.x + dt * 30) % (W + 40);
+      const my = m.y + Math.sin(t * 2 + m.fase) * 20;
+      const ala = Math.abs(Math.sin(t * 12 + m.fase));
+      g.fillStyle = '#f5a0c8';
+      g.beginPath();
+      g.ellipse(m.x - 4, my, 6 * ala + 1, 7, 0, 0, Math.PI * 2);
+      g.ellipse(m.x + 4, my, 6 * ala + 1, 7, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    for (const h of hoyos) {
+      g.fillStyle = '#6e4a2c';
+      g.beginPath();
+      g.ellipse(h.x, h.y, 38, 15, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#4e3420';
+      g.beginPath();
+      g.ellipse(h.x, h.y + 2, 30, 10, 0, 0, Math.PI * 2);
+      g.fill();
+      g.save();
+      g.beginPath();
+      g.rect(h.x - 60, h.y - 90, 120, 92);
+      g.clip();
+      const k = 1.15;
+      const dy = (1 - h.sale) * 50;
+      if (h.cosa) {
+        if (h.cosa.tipo === 'hierba') hierba(g, h.x, h.y + dy, k, t);
+        else if (h.cosa.tipo === 'caracol') caracol(g, h.x, h.y - 2 + dy, k, t);
+        else tulipan(g, h.x, h.y + dy, k * 1.1, h.cosa.color);
+      }
+      g.restore();
+      if (h.quita) {
+        h.quita.t += dt;
+        const q = h.quita;
+        g.globalAlpha = Math.max(0, 1 - q.t * 2);
+        if (q.tipo === 'hierba') {
+          hierba(g, h.x, h.y - q.t * 160, 1.15, t);
+          g.strokeStyle = '#a08060';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(h.x, h.y - q.t * 160);
+          g.lineTo(h.x - 4, h.y - q.t * 160 + 14);
+          g.moveTo(h.x, h.y - q.t * 160);
+          g.lineTo(h.x + 5, h.y - q.t * 160 + 12);
+          g.stroke();
+        } else if (q.tipo === 'caracol') caracol(g, h.x + q.t * 260, h.y - q.t * 200, 1.15, t);
+        else tulipan(g, h.x, h.y + q.t * 20, 1.2, '#8a6a5a');
+        g.globalAlpha = 1;
+        if (q.t > 0.5) h.quita = null;
+      }
+    }
+    L.efectos(dt);
+  });
+  cronometro(j, 30, () => { parar(); j.final(`¡Jardín impecable! ${puntos} puntos`, Math.min(1, puntos / 30)); });
+}
+
+function coche(g, x, y, color, tipo) {
+  g.save();
+  g.translate(x, y);
+  const w = tipo === 'bus' ? 44 : 38, h = tipo === 'bus' ? 96 : 64;
+  g.fillStyle = 'rgba(0,0,0,.3)';
+  g.beginPath();
+  g.roundRect(-w / 2 + 3, -h / 2 + 4, w, h, 10);
+  g.fill();
+  g.fillStyle = color;
+  g.beginPath();
+  g.roundRect(-w / 2, -h / 2, w, h, 10);
+  g.fill();
+  g.fillStyle = 'rgba(30,40,55,.85)';
+  if (tipo === 'bus') {
+    for (let i = 0; i < 4; i++) g.fillRect(-w / 2 + 5, -h / 2 + 12 + i * 20, w - 10, 12);
+  } else {
+    g.beginPath();
+    g.roundRect(-w / 2 + 5, h / 2 - 22, w - 10, 13, 4);
+    g.fill();
+    g.beginPath();
+    g.roundRect(-w / 2 + 6, -h / 2 + 10, w - 12, 10, 4);
+    g.fill();
+  }
+  g.fillStyle = '#fff6c8';
+  g.fillRect(-w / 2 + 4, h / 2 - 4, 8, 3);
+  g.fillRect(w / 2 - 12, h / 2 - 4, 8, 3);
+  g.fillStyle = '#e0533f';
+  g.fillRect(-w / 2 + 4, -h / 2 + 1, 8, 3);
+  g.fillRect(w / 2 - 12, -h / 2 + 1, 8, 3);
+  g.restore();
+}
+
+export function jugarTaxi(j, s) {
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  j.info('Cambia de carril tocando a los lados o deslizando. Recoge a la gente 🙋 y esquiva el tráfico');
+  let carril = 1, xTaxi = 1, t = 0, sig = 0.5, recogidos = 0, choques = 0, golpe = 0, recorrido = 0;
+  const cosas = [];
+  const via = { x: W * 0.14, w: W * 0.72 };
+  const cl = via.w / 3;
+  const yTaxi = H - 110;
+  const xCarril = c => via.x + (c + 0.5) * cl;
+  const mover = d => {
+    carril = Math.max(0, Math.min(2, carril + d));
+    s.sonido.tic();
+  };
+  const flechaI = { x: 8, y: H - 64, w: W / 2 - 12, h: 54, texto: '⬅️' , fuente: 24 };
+  const flechaD = { x: W / 2 + 4, y: H - 64, w: W / 2 - 12, h: 54, texto: '➡️', fuente: 24 };
+  let xIni = null;
+  L.abajo = p => {
+    if (L.dentro(p, flechaI)) { mover(-1); return; }
+    if (L.dentro(p, flechaD)) { mover(1); return; }
+    xIni = p.x;
+  };
+  L.arriba = p => {
+    if (xIni === null) return;
+    const dx = p.x - xIni;
+    if (Math.abs(dx) > 20) mover(Math.sign(dx));
+    else mover(p.x < W / 2 ? -1 : 1);
+    xIni = null;
+  };
+  j.estadoBot = () => ({ carril, cosas: cosas.map(c => ({ l: c.l, y: c.y, bueno: c.tipo === 'persona' })), yTaxi, izq: [flechaI.x + flechaI.w / 2, flechaI.y + 20], der: [flechaD.x + flechaD.w / 2, flechaD.y + 20] });
+  const COLORES = ['#e0533f', '#3c7fd0', '#4fae5a', '#8a4ad0', '#f2f2f2', '#2b2b30'];
+  const parar = bucle(j, dt => {
+    t += dt;
+    const vel = 200 + t * 6;
+    recorrido += vel * dt;
+    xTaxi += (carril - xTaxi) * Math.min(1, dt * 12);
+    golpe = Math.max(0, golpe - dt);
+    if (t > sig) {
+      sig = t + Math.max(0.4, 0.9 - t * 0.012);
+      const r = Math.random();
+      const tipo = r < 0.33 ? 'persona' : r < 0.45 ? 'obra' : r < 0.58 ? 'bus' : 'coche';
+      cosas.push({ l: azar(3), y: -60, tipo, color: COLORES[azar(COLORES.length)], e: ['🙋', '🙋‍♂️', '🧑‍💼', '👵'][azar(4)] });
+    }
+    g.fillStyle = '#d9cfbf';
+    g.fillRect(0, 0, W, H);
+    for (const lado of [0, 1]) {
+      const x0 = lado ? via.x + via.w : 0;
+      const ancho = lado ? W - x0 : via.x;
+      for (let k = -1; k < H / 110 + 2; k++) {
+        const y = k * 110 + (recorrido % 110);
+        g.fillStyle = ['#c97b5a', '#e0b070', '#8fb4c8', '#b89acb'][(k + 40 + lado + Math.floor(recorrido / 110)) % 4];
+        g.fillRect(lado ? x0 + 10 : 0, y + 6, ancho - 10, 96);
+        g.fillStyle = 'rgba(255,255,255,.35)';
+        g.fillRect(lado ? x0 + 16 : 6, y + 14, ancho - 22, 10);
+      }
+      g.fillStyle = '#bfb6a6';
+      g.fillRect(lado ? x0 : x0 + ancho - 10, 0, 10, H);
+    }
+    g.fillStyle = '#55575d';
+    g.fillRect(via.x, 0, via.w, H);
+    g.fillStyle = '#f2efe9';
+    for (let k = -1; k < H / 60 + 1; k++) {
+      const y = k * 60 + (recorrido % 60);
+      g.fillRect(via.x + cl - 3, y, 6, 30);
+      g.fillRect(via.x + cl * 2 - 3, y, 6, 30);
+    }
+    for (const c of [...cosas]) {
+      c.y += (c.tipo === 'persona' || c.tipo === 'obra' ? vel : vel * 0.55) * dt;
+      if (c.y > H + 60) { cosas.splice(cosas.indexOf(c), 1); continue; }
+      const x = xCarril(c.l);
+      if (Math.abs(c.y - yTaxi) < (c.tipo === 'bus' ? 70 : 50) && Math.abs(c.l - xTaxi) < 0.5) {
+        cosas.splice(cosas.indexOf(c), 1);
+        if (c.tipo === 'persona') {
+          recogidos++;
+          s.sonido.comprar();
+          L.flotar(x, yTaxi - 60, '¡Carrera! +🪙', '#3a8f5a');
+          L.chispa(x, yTaxi - 30, '🪙', 4);
+        } else if (!golpe) {
+          choques++;
+          golpe = 1;
+          s.sonido.claxon();
+          L.flotar(x, yTaxi - 60, '¡Pi pi! 💥', '#d9534f');
+        }
+        continue;
+      }
+      if (c.tipo === 'persona') {
+        g.fillStyle = 'rgba(255,213,79,.35)';
+        g.beginPath();
+        g.ellipse(x, c.y + 18, 24, 8, 0, 0, Math.PI * 2);
+        g.fill();
+        emoji(g, c.e, x, c.y, 34);
+        g.fillStyle = '#fff';
+        g.font = '900 10px system-ui, sans-serif';
+        g.fillText('TAXI!', x, c.y - 26);
+      } else if (c.tipo === 'obra') {
+        g.fillStyle = '#f28c28';
+        g.beginPath();
+        g.moveTo(x, c.y - 22); g.lineTo(x + 16, c.y + 18); g.lineTo(x - 16, c.y + 18);
+        g.fill();
+        g.fillStyle = '#fff';
+        g.fillRect(x - 10, c.y, 20, 5);
+        g.fillStyle = '#f2c230';
+        g.fillRect(x - 30, c.y + 16, 60, 8);
+      } else coche(g, x, c.y, c.color, c.tipo);
+    }
+    g.globalAlpha = golpe && Math.floor(golpe * 10) % 2 ? 0.4 : 1;
+    const tx = via.x + (xTaxi + 0.5) * cl;
+    coche(g, tx, yTaxi, '#f5c518', 'taxi');
+    g.fillStyle = '#2b2b30';
+    g.fillRect(tx - 9, yTaxi - 4, 18, 8);
+    g.fillStyle = '#f5c518';
+    g.font = '900 7px system-ui, sans-serif';
+    g.fillText('TAXI', tx, yTaxi);
+    g.fillStyle = 'rgba(0,0,0,.6)';
+    for (let i = 0; i < 4; i++) g.fillRect(tx - 19 + (i % 2) * 6, yTaxi + 22 + Math.floor(i / 2) * 4, 3, 3);
+    g.globalAlpha = 1;
+    L.boton(flechaI);
+    L.boton(flechaD);
+    L.efectos(dt);
+    marcador(j, `🙋 ${recogidos} pasajeros · 💥 ${choques}`);
+  });
+  cronometro(j, 35, () => { parar(); j.final(`${recogidos} carreras hechas${choques ? ` y ${choques} sustos` : ' sin un rasguño'}`, Math.max(0, Math.min(1, recogidos / 12 - choques * 0.08))); });
+}
