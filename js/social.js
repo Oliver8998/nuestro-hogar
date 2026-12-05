@@ -655,7 +655,8 @@ export class Social {
 
   async regar(mk, m, clave) {
     this.ocupadoAccion = true;
-    const ok = await this.ctx.minijuegos.jugar('regar', { agua: 1 }, '🌱 Planta del vecino feliz · 🪙 8');
+    const def = m && m.userData && m.userData.def;
+    const ok = await this.ctx.minijuegos.jugar('regar', { agua: 1, planta: def ? (def.como || def.id) : null }, '🌱 Planta del vecino feliz · 🪙 8');
     this.ocupadoAccion = false;
     if (!ok) return;
     const v = this.visita;

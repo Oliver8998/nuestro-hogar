@@ -1537,3 +1537,7 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Regar: maceta de barro con brillo, pared y suelo de la habitación y 4 plantas al azar (flor, monstera, cactus, tomatera) que se ven mustias y se ponen sanas al regarlas.
 - Peces: acuario con rayos de luz, piedrecitas, castillo, plantas que se mecen y peces con aletas, escamas y brillo.
 - Tele de los gatos: salón de la casa con alfombra, mueble de tele, tele con reflejo y gatos con orejas, patitas y sombra.
+
+## v228
+- Llenar regadera: el fondo es el del mueble donde se llena (fregadero de cocina/encimera/isla, lavabo con espejo, bañera, ducha con alcachofa, grifo junto al váter, jacuzzi con burbujas, piscina o piscina hinchable con ducha de exterior, fuente de jardín). main.js pasa { fuente } (las duchas van como ducha aunque su como sea banera).
+- Regar: se dibuja la planta que estáis regando (planta, cactus, jarrón con flores, cerezo, ramo de rosas, olivo, monstera, bonsái, tulipanes y huerto) con su maceta, jarrón, cesta, bandeja o jardinera, y el color de maceta que tenga. Las de jarrón tienen la boca estrecha y menos trozos. regadera.regar(m) y llenar(m) reciben el mueble; los vecinos pasan su planta.

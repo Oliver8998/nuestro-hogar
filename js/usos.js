@@ -285,7 +285,7 @@ export class Usos {
   async regarDirecto(m) {
     const d = this.planta(m);
     if (d.ultimoDia === diaDe(ahora())) return false;
-    if (this.ctx.regadera && !(await this.ctx.regadera.regar())) return false;
+    if (this.ctx.regadera && !(await this.ctx.regadera.regar(m))) return false;
     if (!this.regarPlanta(m)) return false;
     this.ctx.guardar();
     return true;
@@ -303,7 +303,7 @@ export class Usos {
       const d = this.planta(m);
       if (d.ultimoDia !== diaDe(ahora())) {
         ops.push({ icono: '💧', texto: 'Regar', accion: async () => {
-          if (this.ctx.regadera && !(await this.ctx.regadera.regar())) return;
+          if (this.ctx.regadera && !(await this.ctx.regadera.regar(m))) return;
           if (!this.regarPlanta(m)) return;
           guardar();
           this.ctx.refrescarMenu();
@@ -312,7 +312,7 @@ export class Usos {
     }
     const rg = this.ctx.regadera;
     if (rg && rg.fuentes.includes(def.como || def.id) && rg.tiene() && rg.agua() < 0.95) {
-      ops.push({ icono: '🚰', texto: 'Llenar regadera', accion: () => rg.llenar() });
+      ops.push({ icono: '🚰', texto: 'Llenar regadera', accion: () => rg.llenar(m) });
     }
     if (BLANDOS.includes(def.como || def.id)) {
       const d = this.desgaste(m);
@@ -359,7 +359,7 @@ export class Usos {
     if (def.huerto) {
       const d = this.huerto(m);
       if (d.fase === 0) ops.push({ icono: '🌱', texto: 'Plantar', accion: () => { d.fase = 1; d.listoEn = null; sonido.pop(); ui.aviso('🌱 ¡Plantado! Ahora regadlo'); this.aplicarHuerto(m); guardar(); this.ctx.refrescarMenu(); } });
-      else if (d.fase < 3 && !d.listoEn) ops.push({ icono: '💧', texto: 'Regar', accion: async () => { if (this.ctx.regadera && !(await this.ctx.regadera.regar())) return; d.listoEn = ahora() + ESPERA_HUERTO; sonido.arreglo(); this.ctx.particulaEn(m, '💧', 4); ui.aviso(`💧 Regado. Crecerá en ${this.textoTiempo(ESPERA_HUERTO)}`); guardar(); this.ctx.refrescarMenu(); } });
+      else if (d.fase < 3 && !d.listoEn) ops.push({ icono: '💧', texto: 'Regar', accion: async () => { if (this.ctx.regadera && !(await this.ctx.regadera.regar(m))) return; d.listoEn = ahora() + ESPERA_HUERTO; sonido.arreglo(); this.ctx.particulaEn(m, '💧', 4); ui.aviso(`💧 Regado. Crecerá en ${this.textoTiempo(ESPERA_HUERTO)}`); guardar(); this.ctx.refrescarMenu(); } });
       else if (d.fase < 3) ops.push({ icono: '⏳', texto: this.textoTiempo(d.listoEn - ahora()), accion: () => ui.aviso(`🌿 ${FASE_HUERTO[d.fase]}. Crecerá en ${this.textoTiempo(d.listoEn - ahora())}`) });
       else ops.push({ icono: '🍅', texto: 'Cosechar', accion: () => { d.fase = 0; d.listoEn = null; const cos = this.ctx.cosecha ? this.ctx.cosecha() : []; this.ctx.ganar(45, m, '🍅'); if (cos.length) setTimeout(() => this.ctx.ui.aviso(`🧺 A la despensa: ${cos.join(' ')}`), 900); this.ctx.registrar('cosechar'); this.aplicarHuerto(m); guardar(); this.ctx.refrescarMenu(); } });
     }

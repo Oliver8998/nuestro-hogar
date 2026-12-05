@@ -2439,7 +2439,7 @@ const ui = new UI(miniaturas, {
       ui.pintarInventario(inventario);
       if (r.herramienta.uso === 'llenar') {
         if ((estado.regadera || 0) >= 0.95) { ui.aviso('💧 La regadera ya está llena'); return; }
-        llenarRegadera().then(() => ui.pintarInventario(inventario));
+        llenarRegadera(r.herramienta.mueble).then(() => ui.pintarInventario(inventario));
       } else if (r.herramienta.uso === 'regar') {
         usos.regarDirecto(r.herramienta.mueble).then(ok => {
           if (ok) { sonido.arreglo(); ui.aviso('💧 ¡Planta regada!'); } else if ((estado.regadera || 0) >= 0.08) ui.aviso('🌱 Esta planta ya está regada por hoy');
@@ -3937,7 +3937,20 @@ function tieneRegadera() {
   return inventario.cantidad('regadera-mano') > 0;
 }
 
-async function regarConRegadera() {
+function datosPlanta(m) {
+  const def = m && m.userData && m.userData.def;
+  if (!def) return {};
+  const hex = def.colores && m.userData.color !== null && m.userData.color !== undefined ? (def.colores.paleta[m.userData.color] || [])[0] : null;
+  return { planta: def.como || def.id, color: typeof hex === 'number' ? `#${hex.toString(16).padStart(6, '0')}` : null };
+}
+
+function fuenteDe(m) {
+  const def = m && m.userData && m.userData.def;
+  if (!def) return null;
+  return def.id.includes('ducha') ? 'ducha' : (def.como || def.id);
+}
+
+async function regarConRegadera(m = null) {
   if (!tieneRegadera()) {
     ofrecerCompra('regadera-mano', 'Necesitáis una regadera');
     return false;
@@ -3953,7 +3966,7 @@ async function regarConRegadera() {
     return false;
   }
   controles.seleccionar(null);
-  const ok = await minijuegos.jugar('regar', { agua: estado.regadera || 0 }, `🌱 Planta feliz · ⭐ ${xpDe('regar')}`);
+  const ok = await minijuegos.jugar('regar', { agua: estado.regadera || 0, ...datosPlanta(m) }, `🌱 Planta feliz · ⭐ ${xpDe('regar')}`);
   if (typeof minijuegos.aguaRestante === 'number') estado.regadera = Math.max(0, minijuegos.aguaRestante);
   ui.pintarInventario(inventario);
   guardar();
@@ -3961,9 +3974,9 @@ async function regarConRegadera() {
   return ok;
 }
 
-async function llenarRegadera() {
+async function llenarRegadera(m = null) {
   controles.seleccionar(null);
-  const ok = await minijuegos.jugar('llenar', null, '💧 Regadera llena');
+  const ok = await minijuegos.jugar('llenar', { fuente: fuenteDe(m) }, '💧 Regadera llena');
   if (!ok) return;
   estado.regadera = 1;
   sonido.arreglo();
@@ -3979,7 +3992,7 @@ const usos = new Usos({
   deseleccionar: () => controles.seleccionar(null),
   visitando: () => visitando,
   abrirArcade: () => { controles.seleccionar(null); arcade.abrir(); },
-  regadera: { tiene: () => tieneRegadera(), agua: () => estado.regadera || 0, regar: () => regarConRegadera(), llenar: () => llenarRegadera(), fuentes: FUENTES_AGUA },
+  regadera: { tiene: () => tieneRegadera(), agua: () => estado.regadera || 0, regar: m => regarConRegadera(m), llenar: m => llenarRegadera(m), fuentes: FUENTES_AGUA },
   hacerCafe: () => {
     if (!(sync && sync.activo)) return false;
     const nombre = (estado.pareja && estado.pareja.nombres && estado.pareja.nombres[sync.yo]) || 'Tu pareja';
