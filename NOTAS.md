@@ -1565,3 +1565,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## v232
 - Taxi sin situaciones imposibles: antes de soltar un coche, bus o cono se simula el futuro (velocidades reales de cada cosa) y se descarta si en la zona del taxi quedarían los 3 carriles tapados o si obligaría a saltar del carril 0 al 2 en menos de medio segundo; si no cabe, se espera un poco. La gente que pide taxi no sale encima de un coche. Cambio de carril algo más rápido. Probado con bot: 0 muros, 8-10 pasajeros y 0-1 choques en 35 s (máximo con 12).
+
+## v233
+- Taxi: la gente que pide taxi ya no la atraviesan los coches. Antes los coches iban más lentos que el asfalto y la persona (pegada a la calle) se les metía por encima; ahora al sacar a alguien se simula su bajada y solo se pone en un carril donde ningún coche, bus o cono se le cruce hasta pasar el taxi (si no hay hueco, se espera). Contador interno atraviesa en estadoBot: 0 en las pruebas, con 9-13 pasajeros recogidos.
