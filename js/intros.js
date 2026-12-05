@@ -246,12 +246,12 @@ export const INTROS = {
   "como": "Toca dos piezas para cambiarlas de sitio hasta recomponer la imagen. Si te atascas, la 💡 pista coloca una pieza (pero quita un poco de tiempo)."
  },
  "jue:gotera": {
-  "que": "La tubería pierde agua. ¡Hay que apretarla antes de que se inunde!",
-  "como": "Toca la llave muchas veces y muy rápido. Si tardas, se afloja otra vez."
+  "que": "La tubería pierde agua y está haciendo charco. ¡Hay que apretar las tuercas!",
+  "como": "Pon el dedo en cada tuerca y da vueltas alrededor como si giraras la llave."
  },
  "jue:luz": {
-  "que": "Ha saltado el cuadro eléctrico y la casa se ha quedado a oscuras.",
-  "como": "Cada interruptor cambia también los de al lado. Ponlos todos en ON."
+  "que": "Ha saltado el cuadro eléctrico y la casa se ha quedado a oscuras. Alumbra con la linterna.",
+  "como": "Cada palanca cambia también las de al lado. Ponlas todas en ON. Si te atascas, sale una pista."
  },
  "jue:duelo": {
   "que": "Uno arriba y otro abajo, en el mismo móvil: ¡a ver quién limpia antes!",

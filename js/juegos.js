@@ -108,6 +108,7 @@ export class Juegos {
     const def = JUEGOS.find(x => x.id === id) || EXTRA[id];
     const premio = extra.premio || this.premioSiguiente || null;
     this.premioSiguiente = null;
+    if ((id === 'gotera' || id === 'luz') && this.mj) return this.mj.jugar(id, null, premio, `jue:${id}`);
     return conIntro({ clave: `jue:${id}`, icono: def.icono, nombre: def.nombre, sonido: this.sonido, premio, ...(extra.intro || {}) }, () => { this.pintarPremio(premio); return this.jugarYa(id, extra); });
   }
 

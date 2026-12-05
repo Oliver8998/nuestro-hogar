@@ -3907,6 +3907,7 @@ mas = new Mas({
 });
 
 const juegos = new Juegos({ sonido, miniaturas });
+juegos.mj = minijuegos;
 
 function ganar(n, m = null, emoji = '🪙', exacto = false, texto = null) {
   if (!exacto) n = paga(n);

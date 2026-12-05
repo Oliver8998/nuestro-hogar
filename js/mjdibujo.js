@@ -440,3 +440,145 @@ export function salpicon(ctx, R, r) {
 }
 
 export { azar, lienzo };
+
+export function paredBonita(ctx, w, h, tono = 0) {
+  const c = guardado(`pared${tono}`, w, h, (x) => {
+    const base = tono === 1 ? ['#e8f0f2', '#dfe9ec'] : ['#e7dcc6', '#dccfb5'];
+    const g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, base[0]);
+    g.addColorStop(1, base[1]);
+    x.fillStyle = g;
+    x.fillRect(0, 0, w, h);
+    if (tono === 1) {
+      const t = 46;
+      x.strokeStyle = 'rgba(150,170,180,.45)';
+      x.lineWidth = 1.5;
+      for (let y = 0; y < h; y += t) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
+      for (let xx = 0; xx < w; xx += t) { x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx, h); x.stroke(); }
+      x.fillStyle = 'rgba(255,255,255,.35)';
+      for (let y = 0; y < h; y += t) for (let xx = 0; xx < w; xx += t) x.fillRect(xx + 4, y + 4, t * 0.35, 3);
+    } else {
+      for (let xx = 0; xx < w; xx += 40) {
+        x.fillStyle = 'rgba(255,255,255,.13)';
+        x.fillRect(xx, 0, 14, h);
+        x.fillStyle = 'rgba(150,125,90,.07)';
+        x.fillRect(xx + 14, 0, 2, h);
+      }
+      x.fillStyle = 'rgba(170,140,100,.16)';
+      for (let y = 20; y < h; y += 54) for (let xx = 27; xx < w; xx += 40) {
+        const yy = y + ((xx / 40) % 2) * 27;
+        x.beginPath();
+        x.moveTo(xx, yy - 5); x.lineTo(xx + 4, yy); x.lineTo(xx, yy + 5); x.lineTo(xx - 4, yy);
+        x.fill();
+      }
+    }
+    const R = azar(11 + tono);
+    for (let i = 0; i < 500; i++) {
+      x.fillStyle = `rgba(110,95,70,${0.02 + R() * 0.04})`;
+      x.fillRect(R() * w, R() * h, 2, 2);
+    }
+    const v = x.createRadialGradient(w / 2, h * 0.45, Math.min(w, h) * 0.3, w / 2, h * 0.5, Math.max(w, h) * 0.8);
+    v.addColorStop(0, 'rgba(0,0,0,0)');
+    v.addColorStop(1, 'rgba(40,25,10,.22)');
+    x.fillStyle = v;
+    x.fillRect(0, 0, w, h);
+  });
+  ctx.globalAlpha = 1;
+  ctx.drawImage(c, 0, 0, w, h);
+}
+
+export function rodapie(ctx, w, y) {
+  ctx.fillStyle = 'rgba(0,0,0,.15)';
+  ctx.fillRect(0, y - 4, w, 4);
+  ctx.fillStyle = '#f6f1e8';
+  ctx.fillRect(0, y, w, 30);
+  ctx.fillStyle = 'rgba(255,255,255,.8)';
+  ctx.fillRect(0, y, w, 3);
+  ctx.fillStyle = 'rgba(120,100,70,.25)';
+  ctx.fillRect(0, y + 26, w, 4);
+}
+
+export function martillo(ctx, x, y, ang) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  const g = ctx.createLinearGradient(-6, 0, 6, 0);
+  g.addColorStop(0, '#9a6a3c');
+  g.addColorStop(0.5, '#c8925a');
+  g.addColorStop(1, '#8a5c32');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.roundRect(-5.5, -6, 11, 74, 5);
+  ctx.fill();
+  ctx.fillStyle = '#2f2f35';
+  ctx.beginPath();
+  ctx.roundRect(-6.5, 40, 13, 28, 4);
+  ctx.fill();
+  const m = ctx.createLinearGradient(0, -20, 0, 0);
+  m.addColorStop(0, '#d5d9de');
+  m.addColorStop(1, '#7c848c');
+  ctx.fillStyle = m;
+  ctx.beginPath();
+  ctx.moveTo(-30, -18);
+  ctx.lineTo(10, -18);
+  ctx.quadraticCurveTo(26, -16, 34, -26);
+  ctx.lineTo(30, -6);
+  ctx.quadraticCurveTo(20, -2, 10, -2);
+  ctx.lineTo(-30, -2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#5c636b';
+  ctx.fillRect(-34, -20, 8, 20);
+  ctx.restore();
+}
+
+export function llaveInglesa(ctx, x, y, ang, largo = 120) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  const g = ctx.createLinearGradient(0, -9, 0, 9);
+  g.addColorStop(0, '#dfe3e7');
+  g.addColorStop(0.5, '#a9b1b9');
+  g.addColorStop(1, '#6f7881');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.roundRect(18, -8, largo, 16, 8);
+  ctx.fill();
+  ctx.fillStyle = '#d24b3c';
+  ctx.beginPath();
+  ctx.roundRect(largo * 0.55, -9.5, largo * 0.45 + 18, 19, 9);
+  ctx.fill();
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, 26, 0.55, Math.PI * 2 - 0.55);
+  ctx.arc(0, 0, 15, Math.PI * 2 - 0.75, 0.75, true);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+export function tuerca(ctx, x, y, r, giro, color = '#b6bcc2') {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(giro);
+  const g = ctx.createLinearGradient(-r, -r, r, r);
+  g.addColorStop(0, '#eef1f3');
+  g.addColorStop(0.5, color);
+  g.addColorStop(1, '#6d747b');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    if (i) ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(60,65,70,.6)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#5a6168';
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}

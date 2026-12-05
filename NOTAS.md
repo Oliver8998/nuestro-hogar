@@ -1513,3 +1513,14 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Hormigas: salen de una grieta hacia una galleta o un terrón de azúcar y vuelven cargando migas; si llegan, se escapan. Spray con nube y gotitas en vez de círculos grises.
 - Cucarachas: dibujadas con patas y antenas animadas, rodapié al fondo, patas arriba al morir.
 - Mancha: café, vino, chocolate o tomate con cerco seco y bordes, se borra de verdad donde frotas, espuma de burbujas y pista de brillo para los restos.
+
+## v225
+- Arreglos de casa, tanda 2: gotera, cuadro eléctrico, caca, clavos, cristal y masilla.
+- Gotera y cuadro eléctrico pasan de juegos.js (botones HTML) a minijuegos.js en canvas; juegos.jugar(gotera|luz) los delega a minijuegos (juegos.mj = minijuegos en main.js) manteniendo la intro jue:gotera / jue:luz.
+- Gotera: tubería de cobre en baño alicatado con 2-3 tuercas que pierden agua; se aprietan dando vueltas con el dedo alrededor (llave inglesa que sigue al dedo), chorritos, gotas que caen y charcos que crecen y se secan al arreglarlo.
+- Cuadro eléctrico: casa a oscuras con linterna que sigue al dedo, cuadro con palancas ON/OFF animadas y LEDs, 5 o 6 palancas, siempre hace falta 3 movimientos como mínimo, pista si te atascas, la lámpara se enciende al acabar.
+- Caca: caca dibujada con moscas y peste, 1 o 2 cacas, bolsa de plástico que se va llenando y cubo de pedal que abre la tapa al acercarte.
+- Clavos: 3-5 clavos, tabla con vetas, martillo dibujado que golpea, astillas, clavos que se tuercen si das mal y hay que enderezar.
+- Cristal: ventana con vistas a la ciudad, cartón con cinta de embalar que sale volando, cristal con reflejos, huellas dactilares y destello final.
+- Masilla: 2-3 grietas con grosor y ramas, masilla lisa de verdad, espátula dibujada y agujeros de tacos para tapar.
+- paredBonita (papel pintado o azulejo) y rodapié en mjdibujo.js; pared() la usa.
