@@ -1,5 +1,6 @@
 import { TIEMPO, VELOCIDAD } from './favores2.js';
 
+import { jugarPescador } from './trabajos4.js';
 const azar = n => Math.floor(Math.random() * n);
 const elegir = l => l[azar(l.length)];
 
@@ -122,125 +123,7 @@ function chispas(caja, x, y, emoji = '✨', n = 5) {
 
 export const PESCADOR = {
   id: 'pescador', icono: '🎣', nombre: 'Pescador en el pantano', texto: 'Mantened el pez dentro de la red verde hasta sacarlo del agua', pago: 125,
-  jugar(j, s) {
-    const PECES = [
-      { e: '🐟', n: 'Carpa', vel: 1.4, salto: 0.35, prob: 0.45 },
-      { e: '🐠', n: 'Pez payaso', vel: 2.2, salto: 0.55, prob: 0.3 },
-      { e: '🐡', n: 'Pez globo', vel: 3.0, salto: 0.7, prob: 0.18 },
-      { e: '🦈', n: '¡Un tiburón!', vel: 4.0, salto: 0.9, prob: 0.07 }
-    ];
-    j.info('Cuando pique, mantén pulsado para subir la red y suelta para bajarla. ¡Que el pez no se salga!');
-    j.cuerpo.innerHTML = `<div class="t2 t2-pesca"><div class="t2-marcador"></div>
-      <div class="ps-escena"><div class="ps-sol"></div><div class="ps-juncos">🌾🌾</div><div class="ps-agua"><i class="ps-onda"></i><i class="ps-onda b"></i><div class="ps-boya">🎈</div></div><div class="ps-cubo"></div></div>
-      <div class="ps-panel"><div class="ps-pista"><div class="ps-red"></div><div class="ps-pez"></div></div><div class="ps-progreso"><i></i></div></div>
-      <button class="ps-boton">🎣 Mantener</button></div>`;
-    const caja = j.cuerpo.querySelector('.t2-pesca');
-    const pista = caja.querySelector('.ps-pista');
-    const red = caja.querySelector('.ps-red');
-    const pezEl = caja.querySelector('.ps-pez');
-    const prog = caja.querySelector('.ps-progreso i');
-    const boya = caja.querySelector('.ps-boya');
-    const cubo = caja.querySelector('.ps-cubo');
-    const boton = caja.querySelector('.ps-boton');
-    const ALTO_RED = 0.26;
-    let pulsado = false;
-    let fase = 'espera';
-    let espera = 1 + Math.random() * 1.5;
-    let z = 0.2;
-    let v = 0;
-    let f = 0.5;
-    let objetivo = 0.5;
-    let cambio = 0;
-    let p = 0.3;
-    let pez = null;
-    let pescados = [];
-    let escapados = 0;
-    let puntos = 0;
-    const pintarMarcador = () => marcador(j, `🪣 ${pescados.length} peces · 💨 ${escapados} escapados`);
-    pintarMarcador();
-    red.style.bottom = '20%';
-    red.style.height = `${ALTO_RED * 100}%`;
-    const abajo = e => { e.preventDefault(); pulsado = true; boton.classList.add('on'); };
-    const arriba = () => { pulsado = false; boton.classList.remove('on'); };
-    caja.addEventListener('pointerdown', abajo);
-    window.addEventListener('pointerup', arriba);
-    window.addEventListener('pointercancel', arriba);
-    alTerminar(j, () => { window.removeEventListener('pointerup', arriba); window.removeEventListener('pointercancel', arriba); });
-    const elegirPez = () => {
-      let r = Math.random();
-      for (const x of PECES) { r -= x.prob; if (r <= 0) return x; }
-      return PECES[0];
-    };
-    caja.classList.add('esperando');
-    const parar = bucle(j, dt => {
-      if (fase === 'espera') {
-        espera -= dt;
-        boya.style.transform = `translateY(${Math.sin(performance.now() / 300) * 3}px)`;
-        if (espera <= 0) {
-          fase = 'pica';
-          pez = elegirPez();
-          pezEl.textContent = pez.e;
-          p = 0.3;
-          f = 0.5;
-          objetivo = 0.5;
-          caja.classList.remove('esperando');
-          caja.classList.add('picando');
-          s.sonido.chasquido();
-          j.info(`¡Ha picado algo! ${pez.e} Mantén el pez dentro de la red verde`);
-        }
-        return;
-      }
-      if (fase !== 'pica') return;
-      boya.style.transform = `translateY(${6 + Math.sin(performance.now() / 70) * 5}px)`;
-      v += (pulsado ? 2.6 : -2.3) * dt;
-      v = limitar(v, -1.6, 1.6);
-      z += v * dt;
-      if (z < 0) { z = 0; v = Math.max(0, v) * 0.3; }
-      if (z > 1 - ALTO_RED) { z = 1 - ALTO_RED; v = Math.min(0, v) * 0.3; }
-      cambio -= dt;
-      if (cambio <= 0) {
-        cambio = 0.35 + Math.random() * (1.4 - pez.salto);
-        objetivo = limitar(f + (Math.random() - 0.5) * 2 * pez.salto, 0.05, 0.95);
-      }
-      f += (objetivo - f) * Math.min(1, dt * pez.vel);
-      const dentro = Math.abs(f - (z + ALTO_RED / 2)) < ALTO_RED / 2;
-      p += (dentro ? 0.32 : -0.22) * dt;
-      red.style.bottom = `${z * 100}%`;
-      red.style.height = `${ALTO_RED * 100}%`;
-      red.classList.toggle('dentro', dentro);
-      pezEl.style.bottom = `calc(${f * 100}% - 14px)`;
-      pezEl.classList.toggle('lucha', !dentro);
-      prog.style.height = `${limitar(p) * 100}%`;
-      prog.style.background = p > 0.66 ? '#6cc08a' : p > 0.33 ? '#f2c15b' : '#e57373';
-      if (p >= 1) {
-        pescados.push(pez.e);
-        puntos += pez === PECES[3] ? 2 : pez === PECES[2] ? 1.5 : 1;
-        cubo.textContent = pescados.slice(-6).join('');
-        s.sonido.arreglo();
-        const r = pista.getBoundingClientRect();
-        chispas(caja, r.left + r.width / 2, r.top + r.height * (1 - f), '💦', 6);
-        j.info(`¡${pez.n} al cubo! ${pez.e} Espera a que vuelva a picar…`);
-        fase = 'espera';
-        espera = 0.8 + Math.random() * 1.6;
-        caja.classList.remove('picando');
-        caja.classList.add('esperando');
-        pintarMarcador();
-      } else if (p <= 0) {
-        escapados++;
-        s.sonido.error();
-        j.info(`Se ha escapado ${pez.e}… ¡A por el siguiente!`);
-        fase = 'espera';
-        espera = 1 + Math.random() * 1.5;
-        caja.classList.remove('picando');
-        caja.classList.add('esperando');
-        pintarMarcador();
-      }
-    });
-    cronometro(j, 60, () => {
-      parar();
-      j.final(pescados.length ? `¡${pescados.length} peces! ${pescados.join('')}` : 'Hoy no picaba nada…', limitar((puntos - escapados * 0.3) / 6));
-    });
-  }
+  jugar: (j, s) => jugarPescador(j, s)
 };
 
 export const CARTERO = {

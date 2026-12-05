@@ -1571,3 +1571,12 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## v234
 - Vídeos de intro de los 18 arreglos y cuidados regrabados con los minijuegos nuevos (limp-*.mp4 y jue-gotera / jue-luz), con bots que los juegan bien y cortando al terminar.
+
+## v235
+- Trabajos, tanda 3 (fotógrafo, pastelería, biblioteca, fontanería, pescador) en canvas en trabajos4.js (pescador vive en trabajos2.js pero delega en jugarPescador).
+- Fotógrafo: bosque con árboles y pinos por capas, animales que vuelan, revolotean, saltan o andan a la altura del visor, visor con esquinas que se ponen amarillas/verdes al enfocar, flash y carrete de polaroids; a veces un ciervo dorado que vale más.
+- Pastelería: tarta de verdad en su peana, cuencos de fresas, chocolate, cerezas y kiwi que se iluminan, los adornos caen sobre la tarta y se quedan puestos mientras repites, cartel Mira… / ¡Tu turno!.
+- Biblioteca: sala con estanterías llenas, carrito con ruedas, libros con etiqueta que se arrastran a la balda, hueco que parpadea donde va el siguiente.
+- Fontanería: tablero alicatado con tuberías metálicas con juntas que giran animadas, agua azul que corre, llave de paso roja y grifo de salida.
+- Pescador: atardecer en el pantano con juncos, embarcadero, pescador, caña con sedal y boya que se hunde al picar, pez que salta al cubo y panel lateral con la red.
+- Vídeos de intro regrabados.
