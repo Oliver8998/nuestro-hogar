@@ -50,9 +50,13 @@ const TRABAJOS = [
 const ESCALA = [261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3, 587.3, 659.3, 698.5, 784, 880, 987.8];
 const NEGRAS = { 0: 277.2, 1: 311.1, 3: 370, 4: 415.3, 5: 466.2, 7: 554.4, 8: 622.3, 10: 740, 11: 830.6, 12: 932.3 };
 const CANCIONES = [
-  [[0, 0, 4, 4, 5, 5, 4, -1, 3, 3, 2, 2, 1, 1, 0], 'Estrellita'],
-  [[2, 1, 0, 1, 2, 2, 2, -1, 1, 1, 1, -1, 2, 4, 4], 'Cumpleaños feliz']
+  [[0, 0, 4, 4, 5, 5, 4, -1, 3, 3, 2, 2, 1, 1, 0, -1, 4, 4, 3, 3, 2, 2, 1, -1, 4, 4, 3, 3, 2, 2, 1, -1, 0, 0, 4, 4, 5, 5, 4, -1, 3, 3, 2, 2, 1, 1, 0], 'Estrellita', '⭐'],
+  [[4, 4, 5, 4, 7, 6, -1, 4, 4, 5, 4, 8, 7, -1, 4, 4, 11, 9, 7, 6, 5, -1, 10, 10, 9, 7, 8, 7], 'Cumpleaños feliz', '🎂'],
+  [[2, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 2, 2, 1, 1, -1, 2, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 2, 1, 0, 0], 'Himno de la alegría', '🎼'],
+  [[0, 1, 2, 0, 0, 1, 2, 0, -1, 2, 3, 4, -1, 2, 3, 4, -1, 4, 5, 4, 3, 2, 0, -1, 4, 5, 4, 3, 2, 0], 'Martinillo', '🔔'],
+  [[2, 2, 2, -1, 2, 2, 2, -1, 2, 4, 0, 1, 2, -1, 3, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 2, 1, -1, 4], 'Navidad, Navidad', '🎄']
 ];
+const NOMBRES_NOTA = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
 
 function ahora() {
   return Date.now();
@@ -544,33 +548,89 @@ export class Usos {
     ui.cerrarMenu && ui.cerrarMenu();
     const capa = document.createElement('div');
     capa.id = 'piano';
-    const blancas = ESCALA.slice(0, 11);
+    const blancas = ESCALA.slice(0, 12);
     capa.innerHTML = `
       <div class="piano-caja">
-        <div class="piano-cabecera"><b>🎹 Piano</b><div>${CANCIONES.map((c, i) => `<button class="cancion" data-i="${i}">▶ ${c[1]}</button>`).join('')}</div><button class="cerrar">✕</button></div>
-        <div class="teclado">${blancas.map((f, i) => `<button class="blanca" data-f="${f}" data-i="${i}">${NEGRAS[i] ? `<span class="negra" data-f="${NEGRAS[i]}"></span>` : ''}</button>`).join('')}</div>
-        <small>Toca las teclas o pulsa una canción para que te enseñe</small>
+        <div class="piano-cabecera"><b>🎹 Piano</b><button class="cerrar" aria-label="Cerrar">✕</button></div>
+        <div class="piano-modo"><button class="on" data-m="libre">🎶 Tocar libre</button><button data-m="aprender">📖 Aprender canción</button></div>
+        <div class="piano-canciones oculto">${CANCIONES.map((c, i) => `<button data-i="${i}">${c[2]} ${c[1]}</button>`).join('')}</div>
+        <div class="piano-atril"><div class="piano-partitura"><span>Toca lo que quieras 🎵</span></div><div class="piano-barra"><i></i></div></div>
+        <div class="piano-cuerpo"><div class="piano-marca">Our Place</div><div class="piano-fieltro"></div>
+        <div class="teclado">${blancas.map((f, i) => `<button class="blanca" data-f="${f}" data-i="${i}"><em>${NOMBRES_NOTA[i % 7]}</em>${NEGRAS[i] && i < blancas.length - 1 ? `<span class="negra" data-f="${NEGRAS[i]}"></span>` : ''}</button>`).join('')}</div></div>
       </div>`;
     document.body.appendChild(capa);
     requestAnimationFrame(() => capa.classList.add('abierto'));
+    const teclas = [...capa.querySelectorAll('.blanca')];
+    const partitura = capa.querySelector('.piano-partitura');
+    const barra = capa.querySelector('.piano-barra i');
+    const lista = capa.querySelector('.piano-canciones');
+    let leccion = null;
     const sonar = (f, el) => {
       sonido.tono(f, 0, 0.9, { tipo: 'triangle', volumen: 0.13 });
       sonido.tono(f * 2, 0, 0.5, { tipo: 'sine', volumen: 0.03 });
       el.classList.add('pulsada');
       setTimeout(() => el.classList.remove('pulsada'), 160);
+      const nota = document.createElement('i');
+      nota.className = 'piano-nota-vuela';
+      nota.textContent = Math.random() < 0.5 ? '♪' : '♫';
+      const r = el.getBoundingClientRect();
+      const rc = capa.getBoundingClientRect();
+      nota.style.left = `${r.left - rc.left + r.width / 2}px`;
+      nota.style.top = `${r.top - rc.top}px`;
+      capa.appendChild(nota);
+      setTimeout(() => nota.remove(), 900);
     };
-    capa.querySelectorAll('.negra').forEach(n => n.addEventListener('pointerdown', e => { e.stopPropagation(); sonar(Number(n.dataset.f), n); }));
-    capa.querySelectorAll('.blanca').forEach(b => b.addEventListener('pointerdown', () => sonar(Number(b.dataset.f), b)));
-    capa.querySelectorAll('.cancion').forEach(b => b.addEventListener('click', () => {
-      const [notas] = CANCIONES[Number(b.dataset.i)];
-      const teclas = capa.querySelectorAll('.blanca');
-      notas.forEach((n, k) => setTimeout(() => {
-        if (n < 0) return;
-        teclas[n].classList.add('guia');
-        setTimeout(() => teclas[n].classList.remove('guia'), 380);
-        sonar(ESCALA[n], teclas[n]);
-      }, k * 420));
+    const pintarLeccion = () => {
+      if (!leccion) { partitura.innerHTML = '<span>Toca lo que quieras 🎵</span>'; barra.style.width = '0%'; teclas.forEach(t => t.classList.remove('guia')); return; }
+      const { notas, k } = leccion;
+      const vista = notas.slice(Math.max(0, k - 2), k + 7);
+      const ini = Math.max(0, k - 2);
+      partitura.innerHTML = vista.map((n, i) => `<b class="${ini + i < k ? 'hecha' : ini + i === k ? 'toca' : ''}" style="--h:${n * 4}px">${NOMBRES_NOTA[n % 7]}</b>`).join('');
+      barra.style.width = `${(k / notas.length) * 100}%`;
+      teclas.forEach((t, i) => t.classList.toggle('guia', i === notas[k]));
+    };
+    const empezar = i => {
+      const [notas, nombre] = CANCIONES[i];
+      leccion = { notas: notas.filter(n => n >= 0), k: 0, fallos: 0, nombre };
+      lista.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === i));
+      pintarLeccion();
+    };
+    const terminar = () => {
+      const { fallos, nombre } = leccion;
+      const est = fallos === 0 ? 3 : fallos <= 3 ? 2 : 1;
+      partitura.innerHTML = `<span class="piano-fin">${'⭐'.repeat(est)}${'☆'.repeat(3 - est)} ¡«${nombre}» completa!${fallos ? ` (${fallos} fallos)` : ' ¡Sin fallos!'}</span>`;
+      barra.style.width = '100%';
+      teclas.forEach(t => t.classList.remove('guia'));
+      [523, 659, 784, 1047].forEach((f, i) => sonido.tono(f, 0.15 + i * 0.12, 0.2, { tipo: 'triangle', volumen: 0.08 }));
+      leccion = null;
+    };
+    const pulsar = (i, el) => {
+      sonar(i === null ? Number(el.dataset.f) : ESCALA[i], el);
+      if (!leccion) return;
+      if (i === leccion.notas[leccion.k]) {
+        leccion.k++;
+        if (leccion.k >= leccion.notas.length) terminar();
+        else pintarLeccion();
+      } else {
+        leccion.fallos++;
+        partitura.classList.remove('mal');
+        void partitura.offsetWidth;
+        partitura.classList.add('mal');
+      }
+    };
+    capa.querySelectorAll('.negra').forEach(n => n.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); pulsar(null, n); }));
+    teclas.forEach((b, i) => b.addEventListener('pointerdown', e => { e.preventDefault(); pulsar(i, b); }));
+    capa.querySelectorAll('.piano-modo button').forEach(b => b.addEventListener('click', () => {
+      capa.querySelectorAll('.piano-modo button').forEach(x => x.classList.toggle('on', x === b));
+      const aprender = b.dataset.m === 'aprender';
+      lista.classList.toggle('oculto', !aprender);
+      leccion = null;
+      lista.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+      if (aprender) partitura.innerHTML = '<span>Elige una canción 👆</span>';
+      else pintarLeccion();
+      sonido.tic && sonido.tic();
     }));
+    lista.querySelectorAll('button').forEach(b => b.addEventListener('click', () => empezar(Number(b.dataset.i))));
     capa.querySelector('.cerrar').addEventListener('click', () => {
       capa.classList.remove('abierto');
       setTimeout(() => capa.remove(), 250);

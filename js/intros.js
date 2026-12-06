@@ -1,4 +1,8 @@
 export const INTROS = {
+ "mue:diana": {
+  "que": "Tres rondas de tres dardos. ¡A ver quién hace más puntos!",
+  "como": "La mira se mueve sola. Mantén pulsado para aguantar la respiración y que tiemble menos, y suelta para lanzar. El anillo de fuera vale doble, el del medio triple y el centro 50"
+ },
  "trab:panadero": {
   "que": "Sacad cada pan del horno cuando esté doradito: ni crudo ni quemado",
   "como": "Toca cada pan cuando su barra llegue a la franja dorada. En el centro de la franja es ¡Perfecto!"

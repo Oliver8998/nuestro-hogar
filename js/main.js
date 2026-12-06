@@ -1,3 +1,4 @@
+import { jugarDiana } from './muebles4.js';
 import { HUECO, PRUEBAS, borrarHueco } from './partida.js';
 import { modoAmistad } from './amistad.js';
 import * as THREE from 'three';
@@ -3915,6 +3916,15 @@ mas = new Mas({
 });
 
 const juegos = new Juegos({ sonido, miniaturas });
+const JUEGOS_MUEBLE = { diana: ['🎯', 'Diana de dardos', jugarDiana] };
+async function jugarMueble(id) {
+  const d = JUEGOS_MUEBLE[id];
+  if (!d) return;
+  if (controles) controles.seleccionar(null);
+  ui.cerrarMenu && ui.cerrarMenu();
+  const r = await juegos.custom(d[0], d[1], j => d[2](j, { sonido }), { clave: `mue:${id}` });
+  if (r !== null && r !== undefined) registrar('relax');
+}
 juegos.mj = minijuegos;
 
 function ganar(n, m = null, emoji = '🪙', exacto = false, texto = null) {
@@ -4740,6 +4750,7 @@ paredObjs = new ObjetosPared({
   registrar: e => registrar(e),
   inventario: () => inventario,
   pintarInventario: () => ui.pintarInventario(inventario),
+  jugarMueble: id => jugarMueble(id),
   guardar: () => guardar()
 });
 mas.ctx.paredObjs = paredObjs;

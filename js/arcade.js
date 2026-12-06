@@ -132,6 +132,11 @@ export class Arcade {
     this.temblor = 0;
     this.destello = 0;
     this.textos = [];
+    this.seguros = [-1, 0, 1];
+    this.distSeguro = 0;
+    this.escudo = false;
+    this.iman = 0;
+    this.roces = 0;
   }
 
   empezar() {
@@ -164,22 +169,40 @@ export class Arcade {
     const z = LEJOS;
     const nivel = Math.min(1, this.dist / 2000);
     const r = Math.random();
+    const poco = (this.dist - this.distSeguro) / Math.max(1, this.v) < 0.8;
+    const cerca = l => !poco || this.seguros.some(s => Math.abs(s - l) <= 1);
+    const premio = libre => {
+      const q = Math.random();
+      if (q < 0.07 && !this.escudo) this.objs.push({ tipo: 'escudo', carril: libre, z });
+      else if (q < 0.13 && !this.iman) this.objs.push({ tipo: 'iman', carril: libre, z });
+      else if (q < 0.55) this.objs.push({ tipo: 'estrella', carril: libre, z });
+    };
+    let seguros;
     if (nivel > 0.25 && r < 0.12) {
       const c = CARRILES[Math.floor(Math.random() * 3)];
-      this.objs.push({ tipo: 'muro', carril: c, z, cambia: true, desde: c, hacia: c === 0 ? (Math.random() < 0.5 ? -1 : 1) : 0 });
+      const hacia = c === 0 ? (Math.random() < 0.5 ? -1 : 1) : 0;
+      this.objs.push({ tipo: 'muro', carril: c, z, cambia: true, desde: c, hacia });
+      seguros = CARRILES.filter(x => x !== c && x !== hacia);
     } else if (r < 0.4 + nivel * 0.3) {
-      const libre = CARRILES[Math.floor(Math.random() * 3)];
+      const opciones = CARRILES.filter(cerca);
+      const libre = opciones[Math.floor(Math.random() * opciones.length)];
       for (const c of CARRILES) if (c !== libre) this.objs.push({ tipo: 'muro', carril: c, z });
-      if (Math.random() < 0.5) this.objs.push({ tipo: 'estrella', carril: libre, z });
+      premio(libre);
+      seguros = [libre];
+    } else if (r < 0.52 + nivel * 0.3) {
+      const c = CARRILES[Math.floor(Math.random() * 3)];
+      for (let i = 0; i < 5; i++) this.objs.push({ tipo: 'estrella', carril: c, z: z + i * 2.6 });
+      seguros = CARRILES;
     } else {
       const c = CARRILES[Math.floor(Math.random() * 3)];
       this.objs.push({ tipo: 'muro', carril: c, z });
-      if (Math.random() < 0.45) {
-        const otros = CARRILES.filter(x => x !== c);
-        this.objs.push({ tipo: 'estrella', carril: otros[Math.floor(Math.random() * 2)], z: z + 3 });
-      }
+      const otros = CARRILES.filter(x => x !== c);
+      premio(otros[Math.floor(Math.random() * 2)]);
+      seguros = otros;
     }
-    this.siguiente = this.dist + Math.max(7, 18 - nivel * 10) + Math.random() * 5;
+    this.seguros = seguros;
+    this.distSeguro = this.dist;
+    this.siguiente = this.dist + Math.max(7, 18 - nivel * 10, this.v * 0.42) + Math.random() * 5;
   }
 
   actualizar(dt) {
@@ -205,22 +228,46 @@ export class Arcade {
         o.carril = o.desde + (o.hacia - o.desde) * (u * u * (3 - 2 * u));
       }
     }
+    this.iman = Math.max(0, this.iman - dt);
+    const s = this.ctx.sonido;
     for (const o of this.objs) {
-      if (o.hecho || o.z > 1.7 || o.z < 0.5) continue;
+      if (o.hecho) continue;
+      if (o.tipo === 'estrella' && this.iman && o.z < 9) o.carril += (this.x - o.carril) * Math.min(1, dt * 9);
+      if (o.tipo === 'muro' && !o.rozado && o.z < 0.9 && Math.abs(o.carril - this.x) > 0.45 && Math.abs(o.carril - this.x) < 0.95) {
+        o.rozado = true;
+        this.bonus += 10;
+        this.roces++;
+        this.textos.push({ txt: '¡POR POCO! +10', vida: 0.7 });
+      }
+      if (o.z > 1.7 || o.z < 0.5) continue;
       if (Math.abs(o.carril - this.x) > 0.45) continue;
       o.hecho = true;
       if (o.tipo === 'estrella') {
         this.bonus += 50;
         this.textos.push({ txt: '+50', vida: 0.8 });
-        const s = this.ctx.sonido;
         s.tono(988, 0, 0.06, { tipo: 'square', volumen: 0.04 });
         s.tono(1319, 0.06, 0.08, { tipo: 'square', volumen: 0.04 });
+      } else if (o.tipo === 'escudo') {
+        this.escudo = true;
+        this.textos.push({ txt: 'ESCUDO', vida: 1 });
+        [523, 784, 1047].forEach((f, i) => s.tono(f, i * 0.06, 0.08, { tipo: 'square', volumen: 0.05 }));
+      } else if (o.tipo === 'iman') {
+        this.iman = 7;
+        this.textos.push({ txt: 'IMÁN', vida: 1 });
+        [440, 660, 880].forEach((f, i) => s.tono(f, i * 0.06, 0.08, { tipo: 'square', volumen: 0.05 }));
+      } else if (this.escudo) {
+        this.escudo = false;
+        o.roto = 0.01;
+        this.temblor = 0.5;
+        this.destello = 0.4;
+        this.textos.push({ txt: '¡ESCUDO ROTO!', vida: 1 });
+        s.tono(196, 0, 0.2, { tipo: 'sawtooth', volumen: 0.06 });
       } else {
         this.chocar();
         return;
       }
     }
-    this.objs = this.objs.filter(o => o.z > 0.3 && !(o.hecho && o.tipo === 'estrella'));
+    this.objs = this.objs.filter(o => o.z > 0.3 && !(o.hecho && o.tipo !== 'muro'));
   }
 
   chocar() {
@@ -403,7 +450,35 @@ export class Arcade {
       const base = P(o.carril, o.z);
       const esc = (W * 0.62) / o.z;
       g.globalAlpha = Math.min(1, (LEJOS - o.z) / 10);
-      if (o.tipo === 'muro') {
+      if (o.tipo === 'escudo' || o.tipo === 'iman') {
+        const r = esc * 0.2;
+        const cy = base.y - esc * 0.32 + Math.sin(this.t * 5 + o.z) * esc * 0.04;
+        const col = o.tipo === 'escudo' ? '#4fd8ff' : '#ff4fd8';
+        g.shadowColor = col;
+        g.shadowBlur = W * 0.04;
+        g.strokeStyle = col;
+        g.lineWidth = Math.max(2, esc * 0.035);
+        g.beginPath();
+        for (let i = 0; i < 6; i++) { const ang = Math.PI / 6 + i * Math.PI / 3 + this.t; g.lineTo(base.x + Math.cos(ang) * r, cy + Math.sin(ang) * r); }
+        g.closePath();
+        g.stroke();
+        g.fillStyle = col;
+        g.font = `900 ${Math.max(8, r)}px "Courier New", monospace`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(o.tipo === 'escudo' ? 'S' : 'M', base.x, cy + r * 0.05);
+      } else if (o.tipo === 'muro' && o.roto) {
+        o.roto += 0.03;
+        const w = esc * 0.84, h = esc * 0.55;
+        g.fillStyle = '#ff4d6d';
+        g.shadowColor = '#ff3355';
+        g.shadowBlur = W * 0.02;
+        for (let i = 0; i < 8; i++) {
+          const fx = base.x + ((i % 4) - 1.5) * w * 0.25 * (1 + o.roto * 4);
+          const fy = base.y - h * (0.25 + Math.floor(i / 4) * 0.5) - o.roto * esc * (i % 3);
+          g.fillRect(fx - w * 0.06, fy - h * 0.1, w * 0.12, h * 0.2);
+        }
+      } else if (o.tipo === 'muro') {
         const w = esc * 0.84;
         const h = esc * 0.55;
         g.shadowColor = '#ff3355';
@@ -457,6 +532,16 @@ export class Arcade {
     g.shadowBlur = 0;
     g.fillStyle = 'rgba(79,216,255,.25)';
     g.fillRect(W * 0.49, H * 0.835, W * 0.02, H * 0.165);
+    if (this.escudo) {
+      g.strokeStyle = `rgba(79,216,255,${0.5 + 0.3 * Math.sin(this.t * 6)})`;
+      g.shadowColor = '#4fd8ff';
+      g.shadowBlur = W * 0.04;
+      g.lineWidth = W * 0.012;
+      g.beginPath();
+      g.ellipse(W / 2, H * 0.98, W * 0.48, H * 0.22, 0, Math.PI, 0);
+      g.stroke();
+      g.shadowBlur = 0;
+    }
     g.restore();
 
     if (this.destello) {
@@ -478,6 +563,14 @@ export class Arcade {
     g.shadowColor = '#ffe14d';
     g.font = `900 ${Math.round(fs * 0.62)}px "Courier New", monospace`;
     g.fillText(this.reto ? `META ${this.reto.record || 0}` : `REC ${rec ? rec.p : 0}`, W * 0.96, H * 0.035);
+    const iconos = [this.escudo ? ['ESCUDO', '#4fd8ff'] : null, this.iman ? [`IMÁN ${Math.ceil(this.iman)}`, '#ff4fd8'] : null].filter(Boolean);
+    iconos.forEach(([txt, col], i) => {
+      g.textAlign = 'left';
+      g.fillStyle = col;
+      g.shadowColor = col;
+      g.font = `900 ${Math.round(fs * 0.55)}px "Courier New", monospace`;
+      g.fillText(txt, W * 0.04, H * 0.1 + i * fs * 0.7);
+    });
     if (this.fase === 'juego') {
       g.textAlign = 'center';
       g.fillStyle = '#ff9ff0';
@@ -507,6 +600,8 @@ export class Arcade {
       g.font = `700 ${Math.round(fs * 0.45)}px "Courier New", monospace`;
       g.fillStyle = '#bff4ff';
       g.fillText('◀ ▶  esquiva los muros · coge estrellas', W / 2, H * 0.67);
+      g.fillStyle = '#ff9ff0';
+      g.fillText('S = escudo · M = imán de estrellas', W / 2, H * 0.705);
       const top = this.reto ? [{ n: this.reto.nombre, p: this.reto.record || 0 }] : this.datos().top.slice(0, 3);
       g.fillStyle = 'rgba(7,2,15,.6)';
       g.fillRect(W * 0.12, H * 0.1, W * 0.76, H * 0.29);

@@ -3503,4 +3503,11 @@ export default {
 "Mantén pulsado para inflar y suelta dentro de la zona verde. Si te quedas corto, sigue inflando":"Hold to inflate and let go inside the green zone. If you fall short, keep inflating",
 "💨 Mantén para inflar":"💨 Hold to inflate",
 "💨 Inflando…":"💨 Inflating…",
+"Mantén pulsado para aguantar la respiración y apuntar mejor. Suelta para lanzar el dardo":"Hold to hold your breath and aim better. Release to throw the dart",
+"Tres rondas de tres dardos. ¡A ver quién hace más puntos!":"Three rounds of three darts. Let's see who scores the most!",
+"La mira se mueve sola. Mantén pulsado para aguantar la respiración y que tiemble menos, y suelta para lanzar. El anillo de fuera vale doble, el del medio triple y el centro 50":"The sight moves on its own. Hold to hold your breath so it shakes less, and release to throw. The outer ring scores double, the middle one triple and the bullseye 50",
+"🎶 Tocar libre":"🎶 Free play",
+"📖 Aprender canción":"📖 Learn a song",
+"Toca lo que quieras 🎵":"Play whatever you like 🎵",
+"Elige una canción 👆":"Pick a song 👆",
 };

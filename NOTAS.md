@@ -1591,3 +1591,9 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 ## v238
 - Trabajos tanda 5 rehechos en canvas (trabajos4.js), delegados desde juegos3.js: panadero (horno con dos bandejas, panes que se doran y humean, cesta), lavacoches (túnel con rodillos, barro/espuma, botones esponja/manguera en el lienzo), músico (calle de noche, carriles con notas, público que crece con la racha, monedas cayendo al sombrero), mecánico (rueda que se hincha, manómetro redondo con zona verde, reventón) y recepción (tablero de llaves por planta, cola de huéspedes con paciencia, timbre).
 - Vídeos de cómo se juega regrabados para los 5. Con esto están todos los trabajos.
+
+## v239
+- Muebles con mecánica, tanda 1:
+  - Piano rehecho: cuerpo de madera, teclas con nombre de nota, modo «Aprender canción» con la tecla que toca iluminada, partitura que avanza, barra de progreso y estrellas al acabar. Canciones: Estrellita (completa), Cumpleaños feliz (corregida), Himno de la alegría, Martinillo y Navidad, Navidad.
+  - NEON RUN: generación justa (nunca obliga a cruzar dos carriles sin tiempo, hueco mínimo según velocidad), filas de estrellas, potenciadores escudo (S) e imán (M), muro que se rompe con el escudo y bonus «¡Por poco!».
+  - Diana de dardos con juego de verdad (js/muebles4.js): mira que se mueve, aguantar la respiración, 3 rondas de 3 dardos con dobles, triples y diana. Intro mue:diana con vídeo.

@@ -797,10 +797,8 @@ export class ObjetosPared {
       const ops = [];
       if (d.id === 'diana') {
         ops.push({ icono: '🎯', texto: 'Lanzar dardos', accion: () => {
-          const tiros = [0, 0, 0].map(() => [1, 3, 5, 8, 12, 15, 18, 20, 25, 50][Math.floor(Math.random() * 10)]);
-          const total = tiros.reduce((a, b) => a + b, 0);
+          if (this.ctx.jugarMueble) { this.ctx.jugarMueble('diana'); return; }
           sonido.tic();
-          ui.aviso(total >= 60 ? `🎯 ${tiros.join(' + ')} = ${total}. ¡Menuda puntería!` : `🎯 ${tiros.join(' + ')} = ${total} puntos`);
           this.ctx.registrar && this.ctx.registrar('relax');
         } });
       }

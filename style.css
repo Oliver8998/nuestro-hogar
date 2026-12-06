@@ -2203,19 +2203,42 @@ body.noche .pastilla, body.noche #lateral {
 .juego-fila em { font-style: normal; font-weight: 900; font-size: 13px; text-align: right; white-space: nowrap; }
 .juego-fila em i { font-style: normal; color: var(--suave); font-size: 11px; }
 
-#piano { position: fixed; inset: 0; z-index: 36; display: flex; align-items: flex-end; justify-content: center; background: rgba(40, 30, 25, .35); opacity: 0; transition: opacity .25s; }
+#piano { position: fixed; inset: 0; z-index: 36; display: flex; align-items: flex-end; justify-content: center; background: rgba(30, 20, 14, .55); opacity: 0; transition: opacity .25s; overflow: hidden; }
 #piano.abierto { opacity: 1; }
-.piano-caja { width: 100%; background: #1f1a17; border-radius: 26px 26px 0 0; padding: 12px 10px calc(env(safe-area-inset-bottom) + 14px); color: #fff; text-align: center; }
-.piano-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.piano-cabecera b { font-size: 18px; }
-.piano-cabecera .cancion { border: none; border-radius: 12px; padding: 6px 10px; font: inherit; font-size: 12px; font-weight: 800; background: #3b322c; color: #fff; margin: 2px; }
-.piano-caja small { color: #b9a898; font-weight: 700; display: block; margin-top: 8px; }
-.teclado { display: flex; height: 190px; position: relative; }
-.blanca { flex: 1; border: 1px solid #ccc; background: linear-gradient(#fff, #efe9e2); border-radius: 0 0 8px 8px; position: relative; padding: 0; touch-action: none; }
-.blanca.pulsada { background: linear-gradient(#f4e6d6, #e5d2bd); }
-.blanca.guia { background: linear-gradient(#ffe0e6, #f4b3be); }
-.negra { position: absolute; z-index: 2; top: 0; right: -30%; width: 60%; height: 60%; background: linear-gradient(#333, #111); border-radius: 0 0 6px 6px; touch-action: none; }
-.negra.pulsada { background: #555; }
+.piano-caja { width: 100%; max-width: 560px; background: linear-gradient(#4a2f1f, #2e1d13); border-radius: 26px 26px 0 0; padding: 12px 10px calc(env(safe-area-inset-bottom) + 12px); color: #fff; text-align: center; box-shadow: 0 -8px 30px rgba(0,0,0,.4); }
+.piano-cabecera { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; padding: 0 4px; }
+.piano-cabecera b { font-size: 19px; }
+.piano-cabecera .cerrar { border: none; width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.15); color: #fff; font-size: 16px; font-weight: 900; }
+.piano-modo { display: flex; gap: 6px; justify-content: center; margin-bottom: 8px; }
+.piano-modo button, .piano-canciones button { border: none; border-radius: 14px; padding: 8px 12px; font: inherit; font-size: 13px; font-weight: 800; background: rgba(255,255,255,.12); color: #f3e6d6; }
+.piano-modo button.on, .piano-canciones button.on { background: #f2c15b; color: #3a2414; }
+.piano-canciones { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin-bottom: 8px; }
+.piano-canciones button { font-size: 12px; padding: 6px 10px; }
+.piano-atril { background: #fbf6ea; border-radius: 12px; padding: 8px 8px 6px; margin: 0 10px 10px; color: #4b3426; box-shadow: inset 0 0 0 2px #e2d3b8; }
+.piano-partitura { min-height: 54px; display: flex; align-items: flex-end; justify-content: center; gap: 6px; font-weight: 800; background: repeating-linear-gradient(transparent 0 9px, #d8c8ae 9px 10px); }
+.piano-partitura span { align-self: center; font-size: 14px; background: #fbf6ea; padding: 2px 8px; border-radius: 8px; }
+.piano-partitura b { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 26px; border-radius: 13px; background: #e9dcc4; font-size: 12px; margin-bottom: var(--h); transition: all .15s; }
+.piano-partitura b.hecha { opacity: .35; }
+.piano-partitura b.toca { background: #f07c9a; color: #fff; transform: scale(1.2); box-shadow: 0 3px 8px rgba(240,124,154,.5); }
+.piano-partitura.mal { animation: piano-mal .3s; }
+@keyframes piano-mal { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.piano-fin { font-size: 14px !important; }
+.piano-barra { height: 5px; border-radius: 3px; background: #e9dcc4; margin-top: 6px; overflow: hidden; }
+.piano-barra i { display: block; height: 100%; width: 0; background: #6cc08a; transition: width .2s; }
+.piano-cuerpo { background: linear-gradient(#3a2416, #24160d); border-radius: 14px; padding: 6px 6px 8px; box-shadow: inset 0 2px 0 rgba(255,255,255,.1); }
+.piano-marca { font-family: Georgia, serif; font-style: italic; color: #d9b45a; font-size: 13px; letter-spacing: 2px; margin-bottom: 3px; }
+.piano-fieltro { height: 5px; background: #a3263a; border-radius: 3px 3px 0 0; }
+.teclado { display: flex; height: min(34vh, 230px); position: relative; }
+.blanca { flex: 1; border: 1px solid #c9bfb2; border-top: none; background: linear-gradient(#fffefa, #efe9e2 85%, #d8cfc4); border-radius: 0 0 7px 7px; position: relative; padding: 0; touch-action: none; box-shadow: 0 3px 0 #b6aa9b; transition: transform .06s; }
+.blanca em { position: absolute; left: 0; right: 0; bottom: 8px; font-style: normal; font-size: 10px; font-weight: 800; color: #a89a88; pointer-events: none; }
+.blanca.pulsada { background: linear-gradient(#f4e6d6, #e5d2bd); transform: translateY(2px); box-shadow: 0 1px 0 #b6aa9b; }
+.blanca.guia { background: linear-gradient(#fff, #ffd2dc 60%, #f5a3b6); animation: piano-guia .7s infinite alternate; }
+.blanca.guia em { color: #c0405e; }
+@keyframes piano-guia { to { background: linear-gradient(#fff, #ffe3ea 60%, #f8bccb); } }
+.negra { position: absolute; z-index: 2; top: 0; right: -29%; width: 58%; height: 60%; background: linear-gradient(#3a3a3a, #0d0d0d 80%); border-radius: 0 0 5px 5px; touch-action: none; box-shadow: 0 3px 0 #000, inset 0 -6px 0 rgba(255,255,255,.08); }
+.negra.pulsada { background: #555; box-shadow: 0 1px 0 #000; }
+.piano-nota-vuela { position: absolute; z-index: 40; font-style: normal; font-size: 22px; color: #f2c15b; pointer-events: none; transform: translate(-50%, -20px); animation: piano-vuela .9s ease-out forwards; text-shadow: 0 2px 4px rgba(0,0,0,.4); }
+@keyframes piano-vuela { to { transform: translate(-50%, -110px) rotate(20deg); opacity: 0; } }
 
 .det-botones { display: flex; gap: 8px; align-items: stretch; }
 .det-botones .boton-grande { flex: 1; }
