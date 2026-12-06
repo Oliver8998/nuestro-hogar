@@ -3956,3 +3956,716 @@ export function jugarHeladeria(j, s) {
     j.final(`¡${helados} helados servidos!${estropeados ? ` (${estropeados} al suelo)` : ''}`, Math.max(0, Math.min(1, (helados + guindas * 0.2 - estropeados * 0.4) / 7)));
   });
 }
+
+const PANES_P = [
+  { e: '🥖', n: 'Barra', t: 4.4 },
+  { e: '🥐', n: 'Cruasán', t: 3.3 },
+  { e: '🍞', n: 'Pan de molde', t: 5.4 },
+  { e: '🥯', n: 'Rosca', t: 3.8 },
+  { e: '🥨', n: 'Lazo', t: 2.9 }
+];
+
+export function jugarPanadero(j, s) {
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  const DORADO = [0.7, 0.92], PERFECTO = [0.77, 0.85], QUEMA = 1.18;
+  j.info('Toca cada pan cuando la barra llegue a la zona dorada. ¡Si te pasas, se quema!');
+  let buenos = 0, perfectos = 0, quemados = 0, crudos = 0, racha = 0, tt = 0;
+  const cesta = [];
+  const humo = [];
+  const oh = Math.min(H * 0.56, 300), ox = 14, oy = 54, ow = W - 28;
+  const vx = ox + 18, vy = oy + 44, vw = ow - 36, vh = oh - 62;
+  const huecos = Array.from({ length: 6 }, (_, i) => ({ i, x: vx + vw * ((i % 3) + 0.5) / 3, y: vy + vh * (Math.floor(i / 3) + 0.42) / 2, pan: null, k: 0, espera: 0.4 + i * 0.55, quemado: 0, sale: 0 }));
+  const marcar = () => marcador(j, `🧺 ${buenos} panes · 🔥 ${quemados} quemados${racha >= 3 ? ` · racha ×${racha}` : ''}`);
+  marcar();
+  const vaciar = (h, espera) => { h.pan = null; h.k = 0; h.quemado = 0; h.espera = espera; };
+  L.abajo = p => {
+    const h = huecos.find(q => Math.abs(q.x - p.x) < vw / 6 && Math.abs(q.y + 10 - p.y) < vh / 4);
+    if (!h || !h.pan || h.quemado) return;
+    if (h.k < DORADO[0]) {
+      crudos++;
+      racha = 0;
+      s.sonido.error();
+      L.flotar(h.x, h.y - 30, '¡Crudo!', '#d9534f');
+    } else {
+      const perfecto = h.k >= PERFECTO[0] && h.k <= PERFECTO[1];
+      buenos++;
+      racha++;
+      if (perfecto) perfectos++;
+      s.sonido.tono ? s.sonido.tono(perfecto ? 880 : 660, 0, 0.12, { tipo: 'triangle', volumen: 0.1 }) : 0;
+      if (racha % 5 === 0) s.sonido.arreglo();
+      L.flotar(h.x, h.y - 30, perfecto ? '¡Perfecto!' : '¡Rico!', perfecto ? '#d29f3a' : '#3a8f5a');
+      L.chispa(h.x, h.y, perfecto ? '✨' : '🌾', perfecto ? 7 : 4);
+      cesta.push(h.pan.e);
+      if (cesta.length > 10) cesta.shift();
+    }
+    vaciar(h, 0.5 + Math.random() * 0.8);
+    marcar();
+  };
+  j.estadoBot = () => ({ listos: huecos.filter(h => h.pan && !h.quemado && h.k >= PERFECTO[0] && h.k <= PERFECTO[1]).map(h => [h.x, h.y + 10]) });
+  const parar = bucle(j, dt => {
+    tt += dt;
+    const ritmo = 1 + tt / 55;
+    for (const h of huecos) {
+      if (h.quemado) { h.quemado -= dt; if (h.quemado <= 0) vaciar(h, 0.6); continue; }
+      if (!h.pan) {
+        h.espera -= dt;
+        if (h.espera <= 0) { h.pan = PANES_P[azar(PANES_P.length)]; h.k = 0; }
+        continue;
+      }
+      h.k += dt * ritmo / h.pan.t;
+      if (h.k > DORADO[1] && Math.random() < dt * 8) humo.push({ x: h.x + (Math.random() - 0.5) * 30, y: h.y - 14, t: 0 });
+      if (h.k >= QUEMA) {
+        quemados++;
+        racha = 0;
+        s.sonido.error();
+        h.quemado = 0.9;
+        L.flotar(h.x, h.y - 30, '¡Quemado!', '#d9534f');
+        marcar();
+      }
+    }
+    const gp = g.createLinearGradient(0, 0, 0, H);
+    gp.addColorStop(0, '#d8b48a');
+    gp.addColorStop(1, '#c49a6c');
+    g.fillStyle = gp;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(120,70,40,.18)';
+    for (let y = 0, f = 0; y < H; y += 22, f++) for (let x = (f % 2) * 22; x < W; x += 44) g.fillRect(x + 1, y + 1, 40, 19);
+    g.fillStyle = '#5d6268';
+    g.beginPath(); g.roundRect(ox, oy, ow, oh, 18); g.fill();
+    g.fillStyle = '#767c83';
+    g.beginPath(); g.roundRect(ox + 6, oy + 6, ow - 12, 30, 10); g.fill();
+    for (let i = 0; i < 3; i++) {
+      g.fillStyle = '#2f3438';
+      g.beginPath(); g.arc(ox + 34 + i * 34, oy + 21, 9, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#f2c15b'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(ox + 34 + i * 34, oy + 21); g.lineTo(ox + 34 + i * 34 + Math.cos(tt + i) * 7, oy + 21 + Math.sin(tt + i) * 7); g.stroke();
+    }
+    g.fillStyle = '#ff7a3a';
+    g.beginPath(); g.arc(ox + ow - 30, oy + 21, 5 + Math.sin(tt * 6) * 1, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.font = '900 11px system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+    g.fillText('220 °C', ox + ow - 44, oy + 22);
+    const gi = g.createRadialGradient(W / 2, vy + vh * 0.8, 10, W / 2, vy + vh / 2, vw * 0.7);
+    gi.addColorStop(0, `rgba(255,${170 + Math.sin(tt * 3) * 15},70,1)`);
+    gi.addColorStop(1, '#7a2e10');
+    g.fillStyle = gi;
+    g.beginPath(); g.roundRect(vx, vy, vw, vh, 12); g.fill();
+    g.strokeStyle = 'rgba(40,20,10,.7)';
+    g.lineWidth = 3;
+    for (let r = 0; r < 2; r++) { const y = vy + vh * (r + 0.72) / 2; g.beginPath(); g.moveTo(vx + 6, y); g.lineTo(vx + vw - 6, y); g.stroke(); }
+    for (const h of huecos) {
+      if (h.quemado) {
+        emoji(g, '🔥', h.x, h.y, 40);
+        continue;
+      }
+      if (!h.pan) continue;
+      const k = h.k;
+      const brillo = k < 0.8 ? 1.65 - 0.8 * k : Math.max(0.25, 1.01 - (k - 0.8) * 2);
+      const sat = k < 0.8 ? 0.25 + k * 0.95 : 1;
+      g.filter = `brightness(${brillo.toFixed(2)}) saturate(${sat.toFixed(2)})`;
+      const sube = Math.min(1, k * 1.2);
+      emoji(g, h.pan.e, h.x, h.y + 4 - sube * 2, 36 + sube * 8);
+      g.filter = 'none';
+      const bw = vw / 3 - 22, bx = h.x - bw / 2, by = h.y + 28;
+      g.fillStyle = 'rgba(0,0,0,.45)';
+      g.beginPath(); g.roundRect(bx, by, bw, 8, 4); g.fill();
+      g.fillStyle = 'rgba(242,193,91,.85)';
+      g.fillRect(bx + bw * DORADO[0] / QUEMA, by, bw * (DORADO[1] - DORADO[0]) / QUEMA, 8);
+      g.fillStyle = k > DORADO[1] ? '#e0533f' : k >= DORADO[0] ? '#fff2a0' : '#fff';
+      g.beginPath(); g.roundRect(bx, by + 1, Math.min(bw, bw * k / QUEMA), 6, 3); g.fill();
+      if (k >= DORADO[0] && k <= DORADO[1]) { g.strokeStyle = 'rgba(255,240,160,.9)'; g.lineWidth = 3; g.beginPath(); g.arc(h.x, h.y + 4, 32 + Math.sin(tt * 10) * 2, 0, Math.PI * 2); g.stroke(); }
+    }
+    for (const m of [...humo]) {
+      m.t += dt;
+      g.fillStyle = `rgba(80,80,80,${0.5 * (1 - m.t)})`;
+      g.beginPath(); g.arc(m.x + Math.sin(m.t * 5) * 6, m.y - m.t * 50, 6 + m.t * 10, 0, Math.PI * 2); g.fill();
+      if (m.t > 1) humo.splice(humo.indexOf(m), 1);
+    }
+    g.fillStyle = 'rgba(255,255,255,.12)';
+    g.beginPath(); g.moveTo(vx + 20, vy); g.lineTo(vx + 60, vy); g.lineTo(vx + 20, vy + vh); g.lineTo(vx - 20 + 20, vy + vh); g.fill();
+    g.fillStyle = '#9aa0a6';
+    g.beginPath(); g.roundRect(W / 2 - 60, oy + oh - 14, 120, 8, 4); g.fill();
+    const cy = H - 56;
+    g.fillStyle = '#8a5e3a';
+    g.fillRect(0, cy + 20, W, H);
+    g.fillStyle = '#c99a5a';
+    g.beginPath(); g.ellipse(W / 2, cy + 8, 110, 30, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#a8763a';
+    g.lineWidth = 2;
+    for (let i = -4; i <= 4; i++) { g.beginPath(); g.moveTo(W / 2 + i * 24, cy - 16); g.lineTo(W / 2 + i * 24 + 6, cy + 36); g.stroke(); }
+    cesta.forEach((e, i) => emoji(g, e, W / 2 - 80 + (i % 5) * 40, cy - 6 - Math.floor(i / 5) * 14, 30));
+    L.efectos(dt);
+  });
+  cronometro(j, 45, () => {
+    parar();
+    j.final(buenos ? `¡${buenos} panes recién hechos!${perfectos ? ` (${perfectos} perfectos)` : ''}${quemados ? ` · ${quemados} quemados` : ''}` : 'Hoy se ha quemado todo…', Math.max(0, Math.min(1, (buenos + perfectos * 0.5 - quemados * 0.6 - crudos * 0.4) / 15)));
+  });
+}
+
+export function jugarLavacoches(j, s) {
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  const COCHES = ['🚗', '🚙', '🚕', '🚐', '🏎️', '🚓'];
+  j.info('Frota el barro con la 🧽 hasta hacer espuma y luego cambia a la 🚿 para aclararla');
+  let herr = 'esponja', coche = null, lavados = 0, n = 4, salida = 0, anterior = null, gotas = [], avisado = 0, tt = 0;
+  const tam = Math.min(W * 0.62, 210), cy = Math.min(H * 0.46, 250);
+  const bE = { x: 16, y: H - 74, w: W / 2 - 24, h: 56, texto: '🧽 Esponja', fuente: 17 };
+  const bM = { x: W / 2 + 8, y: H - 74, w: W / 2 - 24, h: 56, texto: '🚿 Manguera', fuente: 17 };
+  const nuevo = () => {
+    const manchas = [];
+    for (let i = 0; i < n; i++) manchas.push({ x: W / 2 + (Math.random() - 0.5) * tam * 0.85, y: cy + (Math.random() - 0.35) * tam * 0.3, r: 17 + Math.random() * 13, barro: 1, espuma: 0, forma: Array.from({ length: 5 }, () => [Math.random() - 0.5, Math.random() - 0.5, 0.5 + Math.random() * 0.5]) });
+    coche = { e: COCHES[lavados % COCHES.length], manchas, x: -W, brillo: 0 };
+    n = Math.min(9, n + 1);
+  };
+  nuevo();
+  const marcar = () => marcador(j, `🚘 ${lavados} coches relucientes`);
+  marcar();
+  const elegirHerr = x => { if (herr !== x) { herr = x; s.sonido.tocar && s.sonido.tocar(); } };
+  L.abajo = p => {
+    if (L.dentro(p, bE)) { elegirHerr('esponja'); L.pulsado = false; return; }
+    if (L.dentro(p, bM)) { elegirHerr('manguera'); L.pulsado = false; return; }
+    anterior = p;
+  };
+  L.mover = p => {
+    if (!L.pulsado || !anterior || !coche || coche.x !== 0 || salida) { anterior = p; return; }
+    const d = Math.hypot(p.x - anterior.x, p.y - anterior.y);
+    for (const m of coche.manchas) {
+      if (Math.hypot(p.x - m.x, p.y - m.y) > m.r * 1.5) continue;
+      if (herr === 'esponja') {
+        if (m.barro > 0) {
+          const q = Math.min(m.barro, d / (m.r * 7));
+          m.barro -= q;
+          m.espuma = Math.min(1, m.espuma + q * 1.2);
+          if (Math.random() < 0.3) L.particulas.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 80, vy: -40 - Math.random() * 40, vida: 0.7, color: 'rgba(255,255,255,.9)', r: 3 + Math.random() * 3 });
+          if (Math.random() < 0.15) s.sonido.chasquido && s.sonido.chasquido();
+        }
+      } else if (m.barro > 0.05) {
+        if (performance.now() - avisado > 1500) { avisado = performance.now(); L.flotar(m.x, m.y - 30, '¡Primero la esponja!', '#d9534f'); }
+      } else if (m.espuma > 0) {
+        m.espuma = Math.max(0, m.espuma - d / (m.r * 4.5));
+        if (m.espuma === 0) { m.barro = 0; s.sonido.pop && s.sonido.pop(); }
+      }
+    }
+    anterior = p;
+  };
+  j.estadoBot = () => ({ listo: !!coche && coche.x === 0 && !salida, herr, manchas: coche ? coche.manchas.map(m => [m.x, m.y, m.r, m.barro, m.espuma]) : [], bE: [bE.x + bE.w / 2, bE.y + bE.h / 2], bM: [bM.x + bM.w / 2, bM.y + bM.h / 2] });
+  const parar = bucle(j, dt => {
+    tt += dt;
+    if (coche.x < 0) coche.x = Math.min(0, coche.x + dt * W * 2.2);
+    if (salida) {
+      coche.x += dt * W * 2.6;
+      if (coche.x > W) { salida = 0; nuevo(); }
+    }
+    const gp = g.createLinearGradient(0, 0, 0, H);
+    gp.addColorStop(0, '#3e4a56');
+    gp.addColorStop(1, '#5a6874');
+    g.fillStyle = gp;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#2c353e';
+    g.fillRect(0, 0, W, 48);
+    for (let x = 10; x < W; x += 52) { g.fillStyle = `rgba(255,240,180,${0.6 + 0.3 * Math.sin(tt * 3 + x)})`; g.beginPath(); g.roundRect(x, 34, 30, 8, 4); g.fill(); }
+    for (const sx of [12, W - 34]) {
+      g.fillStyle = sx < W / 2 ? '#3c7fd0' : '#e0533f';
+      g.beginPath(); g.roundRect(sx, 60, 22, cy + tam * 0.3 - 40, 10); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.35)';
+      g.lineWidth = 2;
+      for (let y = 66 + ((tt * 80) % 14); y < cy + tam * 0.3 + 10; y += 14) { g.beginPath(); g.moveTo(sx + 2, y); g.lineTo(sx + 20, y - 4); g.stroke(); }
+    }
+    const suelo = cy + tam * 0.3;
+    g.fillStyle = '#7d8a95';
+    g.fillRect(0, suelo, W, H - suelo);
+    g.fillStyle = '#9aa6ad';
+    for (let x = -((tt * 60) % 60); x < W; x += 60) g.fillRect(x, suelo + 10, 36, 6);
+    g.fillStyle = 'rgba(120,190,240,.35)';
+    g.beginPath(); g.ellipse(W / 2, suelo + 30, W * 0.4, 10, 0, 0, Math.PI * 2); g.fill();
+    g.save();
+    g.translate(coche.x, 0);
+    g.save();
+    g.translate(W / 2, cy);
+    g.scale(-1, 1);
+    emoji(g, coche.e, 0, 0, tam);
+    g.restore();
+    for (const m of coche.manchas) {
+      if (m.barro > 0) {
+        g.globalAlpha = Math.min(1, m.barro * 1.1) * 0.92;
+        g.fillStyle = '#6b4a2b';
+        for (const [dx, dy, k] of m.forma) { g.beginPath(); g.arc(m.x + dx * m.r, m.y + dy * m.r, m.r * k, 0, Math.PI * 2); g.fill(); }
+        g.fillStyle = '#8a6440';
+        g.beginPath(); g.arc(m.x - m.r * 0.2, m.y - m.r * 0.2, m.r * 0.3, 0, Math.PI * 2); g.fill();
+      }
+      if (m.espuma > 0) {
+        g.globalAlpha = Math.min(1, m.espuma);
+        for (const [dx, dy, k] of m.forma) {
+          g.fillStyle = '#fff';
+          g.beginPath(); g.arc(m.x + dx * m.r * 1.3, m.y + dy * m.r * 1.3, m.r * k * 0.75, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = 'rgba(150,200,255,.8)';
+          g.lineWidth = 1.5;
+          g.stroke();
+        }
+      }
+    }
+    g.globalAlpha = 1;
+    if (coche.brillo > 0) {
+      coche.brillo -= dt;
+      for (let i = 0; i < 5; i++) emoji(g, '✨', W / 2 + Math.cos(i * 1.7 + tt * 5) * tam * 0.45, cy + Math.sin(i * 2.3) * 40, 28);
+    }
+    g.restore();
+    const p = L.puntero;
+    if (L.pulsado && p && herr === 'manguera' && p.y < bE.y - 10) for (let i = 0; i < 3; i++) gotas.push({ x: W - 10, y: 50, tx: p.x + (Math.random() - 0.5) * 24, ty: p.y + (Math.random() - 0.5) * 24, t: 0 });
+    g.fillStyle = 'rgba(80,170,240,.85)';
+    for (const go of gotas) {
+      go.t += dt * 4;
+      g.beginPath(); g.arc(go.x + (go.tx - go.x) * go.t, go.y + (go.ty - go.y) * go.t - Math.sin(go.t * Math.PI) * 30, 3, 0, Math.PI * 2); g.fill();
+    }
+    gotas = gotas.filter(go => go.t < 1);
+    L.boton({ ...bE, color: herr === 'esponja' ? '#ffe9a0' : '#fff' }, herr === 'esponja');
+    const pideM = herr === 'esponja' && coche.manchas.every(m => m.barro <= 0.05) && coche.manchas.some(m => m.espuma > 0);
+    L.boton({ ...bM, color: herr === 'manguera' ? '#cfe8ff' : pideM ? `rgb(255,${220 + Math.sin(tt * 10) * 30},150)` : '#fff' }, herr === 'manguera');
+    if (p && p.y < bE.y - 10) emoji(g, herr === 'esponja' ? '🧽' : '🚿', p.x + 14, p.y - 22, 36);
+    if (!salida && coche.x === 0 && coche.manchas.every(m => m.barro <= 0.05 && m.espuma <= 0)) {
+      lavados++;
+      coche.brillo = 0.8;
+      salida = 0.001;
+      s.sonido.arreglo();
+      L.flotar(W / 2, cy - tam * 0.4, '✨ ¡Reluciente!', '#3a8f5a');
+      marcar();
+      herr = 'esponja';
+    }
+    L.efectos(dt);
+  });
+  cronometro(j, 55, () => {
+    parar();
+    const parcial = coche ? coche.manchas.filter(m => m.barro <= 0.05 && m.espuma <= 0).length / coche.manchas.length : 0;
+    j.final(lavados ? `¡${lavados} coches relucientes! 🚘✨` : 'Los coches siguen llenos de barro…', Math.max(0, Math.min(1, (lavados + parcial * 0.6) / 5)));
+  });
+}
+
+export function jugarMusico(j, s) {
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  const ACORDES = [[262, 330, 392], [294, 349, 440], [330, 392, 494]];
+  const COLORES = ['#e0533f', '#f2c15b', '#3c7fd0'];
+  const INSTR = ['🎸', '🥁', '🎺'];
+  const GENTE = ['🧑', '👩', '👨‍🦳', '👧', '🧔', '👵', '🧑‍🦱', '👨‍👧', '👩‍🦰', '🕺'];
+  j.info('Toca el carril cuando la nota pase por la línea');
+  const VIAJE = 1.7, LINEA = 0.84;
+  const pista = { x: W * 0.06, y: 48, w: W * 0.88, h: H - 48 - 120 };
+  let notas = [], puntos = 0, racha = 0, mejor = 0, monedas = 0, aciertos = 0, fallos = 0, tt = 0, prox = 1, acorde = 0, golpe = [0, 0, 0], caen = [];
+  const marcar = () => marcador(j, `🎵 ${aciertos} notas · 🪙 ${monedas}${racha >= 4 ? ` · racha ×${racha}` : ''}`);
+  marcar();
+  const carrilX = c => pista.x + pista.w * (c + 0.5) / 3;
+  const lineaY = pista.y + pista.h * LINEA;
+  const tocar = c => {
+    golpe[c] = 0.25;
+    let mejorN = null, dist = Infinity;
+    for (const n of notas) {
+      if (n.c !== c || n.hecha) continue;
+      const d = Math.abs((LINEA - n.y) * VIAJE);
+      if (d < dist) { dist = d; mejorN = n; }
+    }
+    const x = carrilX(c);
+    if (mejorN && dist < 0.19) {
+      mejorN.hecha = 'bien';
+      mejorN.t = 0;
+      const perfecto = dist < 0.08;
+      aciertos++;
+      racha++;
+      mejor = Math.max(mejor, racha);
+      puntos += (perfecto ? 2 : 1) * (racha >= 10 ? 2 : 1);
+      s.sonido.tono ? s.sonido.tono(ACORDES[acorde][c] * (perfecto ? 2 : 1), 0, 0.3, { tipo: 'triangle', volumen: 0.12 }) : 0;
+      L.flotar(x, lineaY - 34, perfecto ? '¡Perfecto!' : 'Bien', perfecto ? '#d29f3a' : '#3a8f5a');
+      if (perfecto) L.chispa(x, lineaY, '✨', 3);
+      if (racha % 5 === 0) {
+        const m = 1 + Math.floor(racha / 10);
+        monedas += m;
+        for (let i = 0; i < m + 1; i++) caen.push({ x: W * 0.82 + (Math.random() - 0.5) * 20, y: H - 160 - i * 20, t: 0 });
+      }
+    } else {
+      racha = 0;
+      s.sonido.error();
+    }
+    marcar();
+  };
+  L.abajo = p => { if (p.x > pista.x - 10 && p.x < pista.x + pista.w + 10) tocar(Math.max(0, Math.min(2, Math.floor((p.x - pista.x) / (pista.w / 3))))); };
+  j.botTocar = c => tocar(c);
+  j.estadoBot = () => ({ notas: notas.filter(n => !n.hecha).map(n => [n.c, (LINEA - n.y) * VIAJE]) });
+  const parar = bucle(j, dt => {
+    tt += dt;
+    prox -= dt;
+    if (prox <= 0 && tt < 34) {
+      prox = Math.max(0.36, 0.78 - tt * 0.012) * (Math.random() < 0.25 ? 0.5 : 1);
+      const c = azar(3);
+      notas.push({ c, y: -0.06, hecha: false });
+      if (tt > 12 && Math.random() < 0.18) notas.push({ c: (c + 1 + azar(2)) % 3, y: -0.06, hecha: false });
+      if (Math.random() < 0.12) acorde = azar(ACORDES.length);
+    }
+    for (const n of notas) {
+      if (n.hecha) { n.t += dt; continue; }
+      n.y += dt / VIAJE;
+      if ((n.y - LINEA) * VIAJE > 0.2) { n.hecha = 'mal'; n.t = 0; fallos++; if (racha) { racha = 0; marcar(); } }
+    }
+    notas = notas.filter(n => !n.hecha || n.t < 0.3);
+    const gc = g.createLinearGradient(0, 0, 0, H);
+    gc.addColorStop(0, '#1e2448');
+    gc.addColorStop(1, '#3a3060');
+    g.fillStyle = gc;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(140,70,60,.35)';
+    for (let y = 0, f = 0; y < H - 110; y += 20, f++) for (let x = (f % 2) * 20; x < W; x += 40) g.fillRect(x + 1, y + 1, 38, 18);
+    const fa = g.createRadialGradient(W * 0.1, 60, 4, W * 0.1, 60, 150);
+    fa.addColorStop(0, 'rgba(255,230,150,.55)');
+    fa.addColorStop(1, 'rgba(255,230,150,0)');
+    g.fillStyle = fa;
+    g.fillRect(0, 0, W, H);
+    for (let c = 0; c < 3; c++) {
+      const x0 = pista.x + pista.w * c / 3;
+      g.fillStyle = `rgba(20,20,50,${0.45 - golpe[c] * 0.8})`;
+      g.beginPath(); g.roundRect(x0 + 4, pista.y, pista.w / 3 - 8, pista.h, 12); g.fill();
+      g.fillStyle = `rgba(255,255,255,${0.05 + golpe[c] * 0.6})`;
+      g.beginPath(); g.roundRect(x0 + 4, pista.y, pista.w / 3 - 8, pista.h, 12); g.fill();
+      golpe[c] = Math.max(0, golpe[c] - dt);
+    }
+    g.strokeStyle = '#fff';
+    g.lineWidth = 4;
+    g.beginPath(); g.moveTo(pista.x, lineaY); g.lineTo(pista.x + pista.w, lineaY); g.stroke();
+    for (let c = 0; c < 3; c++) {
+      g.fillStyle = COLORES[c];
+      g.globalAlpha = 0.35 + golpe[c] * 2;
+      g.beginPath(); g.arc(carrilX(c), lineaY, 22, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 1;
+      emoji(g, INSTR[c], carrilX(c), (lineaY + pista.y + pista.h) / 2 + 4, 24);
+    }
+    for (const n of notas) {
+      const x = carrilX(n.c), y = pista.y + pista.h * n.y;
+      const k = n.hecha ? Math.max(0, 1 - n.t / 0.3) : 1;
+      g.globalAlpha = k;
+      const r = n.hecha === 'bien' ? 18 + n.t * 60 : 18;
+      g.fillStyle = n.hecha === 'mal' ? '#666' : COLORES[n.c];
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
+      g.fillStyle = '#fff';
+      g.font = '900 20px serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(n.c === 1 ? '♫' : '♪', x, y + 1);
+      g.globalAlpha = 1;
+    }
+    const acera = H - 76;
+    g.fillStyle = '#5a5a66';
+    g.fillRect(0, acera, W, H - acera);
+    g.fillStyle = '#6c6c78';
+    for (let x = 0; x < W; x += 46) g.fillRect(x + 2, acera + 4, 42, 30);
+    emoji(g, '🧑‍🎤', W * 0.12, acera + 4, 46);
+    const ngente = Math.min(GENTE.length, Math.floor(racha / 3));
+    for (let i = 0; i < ngente; i++) emoji(g, GENTE[i], W * 0.26 + i * (W * 0.48 / GENTE.length), acera + 18 - Math.abs(Math.sin(tt * 6 + i)) * 6, 26);
+    emoji(g, '🎩', W * 0.86, acera + 30, 40);
+    g.fillStyle = '#f2c15b';
+    g.font = '900 14px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.fillText(`🪙 ${monedas}`, W * 0.86, acera + 60);
+    for (const m of [...caen]) {
+      m.t += dt;
+      emoji(g, '🪙', m.x, m.y + m.t * m.t * 300, 18);
+      if (m.y + m.t * m.t * 300 > acera + 24) caen.splice(caen.indexOf(m), 1);
+    }
+    L.efectos(dt);
+  });
+  cronometro(j, 37, () => {
+    parar();
+    j.final(`¡${aciertos} notas y ${monedas} 🪙 en el sombrero!${mejor >= 10 ? ` Racha máxima: ${mejor}` : ''}`, Math.max(0, Math.min(1, (puntos + monedas) / 95)));
+  });
+}
+
+const VEHICULOS_M = [
+  { e: '🚗', n: 'coche', ruedas: 4, zona: 0.14 },
+  { e: '🚲', n: 'bici', ruedas: 2, zona: 0.09 },
+  { e: '🛵', n: 'moto', ruedas: 2, zona: 0.11 },
+  { e: '🚙', n: 'todoterreno', ruedas: 4, zona: 0.12 },
+  { e: '🛻', n: 'furgoneta', ruedas: 4, zona: 0.1 }
+];
+
+export function jugarMecanico(j, s) {
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  j.info('Mantén pulsado para inflar y suelta dentro de la zona verde. Si te quedas corto, sigue inflando');
+  let v = null, rueda = 0, p = 0, sujeto = 0, quieto = 0, zona = [0.6, 0.74], ok = 0, perfectas = 0, reventadas = 0, idx = 0, espera = 0, tt = 0, entra = 0, pum = 0, inflando = false;
+  const marcar = () => marcador(j, `🛞 ${ok} ruedas · 💥 ${reventadas} reventadas`);
+  const nuevaRueda = () => {
+    p = 0.08 + Math.random() * 0.15;
+    const ancho = Math.max(0.065, v.zona - ok * 0.004);
+    const ini = 0.5 + Math.random() * (0.88 - ancho - 0.5);
+    zona = [ini, ini + ancho];
+    quieto = 0;
+  };
+  const nuevo = () => { v = { ...VEHICULOS_M[idx++ % VEHICULOS_M.length], estado: [] }; rueda = 0; entra = 1; nuevaRueda(); };
+  nuevo();
+  marcar();
+  const boton = { x: 24, y: H - 84, w: W - 48, h: 62, texto: '💨 Mantén para inflar', fuente: 18 };
+  L.abajo = () => { if (espera <= 0) { inflando = true; sujeto = 0; } };
+  L.arriba = () => { inflando = false; };
+  j.botPulsar = b => { if (b && !inflando) sujeto = 0; inflando = b && espera <= 0; };
+  j.estadoBot = () => ({ p, zona, inflando, espera });
+  const terminarRueda = bien => {
+    v.estado[rueda] = bien;
+    rueda++;
+    marcar();
+    if (rueda >= v.ruedas) {
+      espera = 0.9;
+      inflando = false;
+      if (v.estado.every(Boolean)) { s.sonido.arreglo(); L.flotar(W / 2, 120, `¡${v.n[0].toUpperCase() + v.n.slice(1)} listo! 👍`, '#3a8f5a'); }
+    } else nuevaRueda();
+  };
+  const gx = W * 0.72, gy = Math.min(H * 0.5, 300), gr = Math.min(62, W * 0.17);
+  const rx = W * 0.28, ry = gy;
+  const ang = q => Math.PI * 0.75 + Math.min(1.05, q) * Math.PI * 1.5;
+  const parar = bucle(j, dt => {
+    tt += dt;
+    entra = Math.max(0, entra - dt * 2.5);
+    pum = Math.max(0, pum - dt);
+    if (espera > 0) {
+      espera -= dt;
+      if (espera <= 0) nuevo();
+    } else {
+      if (inflando) {
+        sujeto += dt;
+        p += (0.1 + sujeto * 0.32) * dt;
+        p += Math.sin(tt * 16) * 0.004;
+        quieto = 0;
+        if (Math.random() < 0.3 && s.sonido.ruido) s.sonido.ruido(0.05, { volumen: 0.03, freq: 900 + p * 1200, q: 1 });
+      } else {
+        p = Math.max(0, p - 0.025 * dt);
+        if (p >= zona[0] && p <= zona[1]) {
+          quieto += dt;
+          if (quieto > 0.45) {
+            const perfecta = Math.abs(p - (zona[0] + zona[1]) / 2) < (zona[1] - zona[0]) * 0.2;
+            ok++;
+            if (perfecta) perfectas++;
+            s.sonido.tono ? s.sonido.tono(perfecta ? 990 : 740, 0, 0.15, { tipo: 'triangle', volumen: 0.1 }) : 0;
+            L.flotar(rx, ry - 70, perfecta ? '¡Perfecta!' : '¡Bien!', perfecta ? '#d29f3a' : '#3a8f5a');
+            L.chispa(rx, ry, '✨', 5);
+            terminarRueda(true);
+          }
+        } else quieto = 0;
+      }
+      if (p > 1) {
+        reventadas++;
+        s.sonido.ruido ? s.sonido.ruido(0.35, { volumen: 0.25, freq: 300, q: 0.5 }) : s.sonido.error();
+        pum = 0.5;
+        L.chispa(rx, ry, '💥', 6, 220);
+        L.flotar(rx, ry - 70, '¡PUM!', '#d9534f');
+        inflando = false;
+        terminarRueda(false);
+        p = 0;
+      }
+    }
+    paredBonita(g, W, H, 1);
+    const suelo = gy + gr + 40;
+    g.fillStyle = '#6b737a';
+    g.fillRect(0, suelo, W, H - suelo);
+    g.fillStyle = '#f2c15b';
+    for (let x = -10; x < W; x += 40) { g.beginPath(); g.moveTo(x, suelo); g.lineTo(x + 20, suelo); g.lineTo(x + 30, suelo + 10); g.lineTo(x + 10, suelo + 10); g.fill(); }
+    g.fillStyle = '#c94a3a';
+    g.beginPath(); g.roundRect(W - 70, 56, 52, 30, 6); g.fill();
+    emoji(g, '🔧', W - 44, 71, 18);
+    emoji(g, '🧰', 34, suelo - 14, 30);
+    const vxx = W / 2 - entra * W;
+    g.save();
+    g.translate(vxx, 108);
+    g.scale(-1, 1);
+    emoji(g, v.e, 0, 0, 84);
+    g.restore();
+    for (let i = 0; i < v.ruedas; i++) {
+      const x = W / 2 + (i - (v.ruedas - 1) / 2) * 30, y = 166;
+      if (i < rueda) emoji(g, v.estado[i] ? '✅' : '💥', x, y, 20);
+      else { g.fillStyle = '#2a2a2a'; g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2); g.fill(); g.fillStyle = i === rueda ? '#f2c15b' : '#888'; g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fill(); }
+    }
+    if (espera <= 0) {
+      const radio = 38 + Math.min(1, p) * 26 + (pum ? 0 : 0);
+      const tiembla = p > zona[1] ? Math.sin(tt * 50) * 2 * (p - zona[1]) * 10 : 0;
+      g.strokeStyle = '#333';
+      g.lineWidth = 5;
+      g.beginPath(); g.moveTo(W * 0.5, suelo); g.bezierCurveTo(W * 0.5, ry + 60, rx + radio + 30, ry, rx + radio * 0.7, ry - radio * 0.3); g.stroke();
+      g.save();
+      g.translate(rx + tiembla, ry);
+      g.scale(1, 0.85 + Math.min(1, p) * 0.15);
+      g.fillStyle = '#26282b';
+      g.beginPath(); g.arc(0, 0, radio, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#3c3f44';
+      g.lineWidth = 4;
+      for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; g.beginPath(); g.moveTo(Math.cos(a) * radio * 0.82, Math.sin(a) * radio * 0.82); g.lineTo(Math.cos(a) * radio * 0.98, Math.sin(a) * radio * 0.98); g.stroke(); }
+      g.fillStyle = '#b9c2c9';
+      g.beginPath(); g.arc(0, 0, radio * 0.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#8d959c';
+      for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5 + 0.3; g.beginPath(); g.arc(Math.cos(a) * radio * 0.28, Math.sin(a) * radio * 0.28, 3, 0, Math.PI * 2); g.fill(); }
+      g.restore();
+    }
+    g.fillStyle = '#fff';
+    g.beginPath(); g.arc(gx, gy, gr + 8, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#8d959c'; g.lineWidth = 5; g.stroke();
+    g.lineWidth = 10;
+    g.strokeStyle = '#e8e2d8';
+    g.beginPath(); g.arc(gx, gy, gr - 8, ang(0), ang(1)); g.stroke();
+    g.strokeStyle = '#6cc08a';
+    g.beginPath(); g.arc(gx, gy, gr - 8, ang(zona[0]), ang(zona[1])); g.stroke();
+    g.strokeStyle = '#e57373';
+    g.beginPath(); g.arc(gx, gy, gr - 8, ang(0.92), ang(1)); g.stroke();
+    const an = ang(p);
+    g.strokeStyle = '#d93a2f';
+    g.lineWidth = 3;
+    g.beginPath(); g.moveTo(gx, gy); g.lineTo(gx + Math.cos(an) * (gr - 4), gy + Math.sin(an) * (gr - 4)); g.stroke();
+    g.fillStyle = '#4b3426';
+    g.beginPath(); g.arc(gx, gy, 5, 0, Math.PI * 2); g.fill();
+    g.font = '900 10px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.fillText('PSI', gx, gy + gr * 0.5);
+    if (p >= zona[0] && p <= zona[1] && !inflando && espera <= 0) {
+      g.strokeStyle = '#6cc08a';
+      g.lineWidth = 4;
+      g.beginPath(); g.arc(gx, gy, gr + 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, quieto / 0.45)); g.stroke();
+    }
+    L.boton({ ...boton, color: inflando ? '#cfe8ff' : '#fff', texto: inflando ? '💨 Inflando…' : boton.texto }, inflando);
+    if (pum) { g.fillStyle = `rgba(255,255,255,${pum})`; g.fillRect(0, 0, W, H); }
+    L.efectos(dt);
+  });
+  cronometro(j, 48, () => {
+    parar();
+    j.final(ok ? `¡${ok} ruedas a punto!${perfectas ? ` (${perfectas} perfectas)` : ''}${reventadas ? ` · ${reventadas} reventadas` : ''}` : 'Hoy el taller ha sido un desastre…', Math.max(0, Math.min(1, (ok + perfectas * 0.3 - reventadas * 0.8) / 14)));
+  });
+}
+
+const HAB_R = [101, 102, 103, 104, 201, 202, 203, 204, 301, 302, 303, 304];
+const GENTE_R = ['🧑‍💼', '👩‍🦰', '👨‍🦳', '👩‍👧', '🧔', '👵', '🧑‍🎤', '👨‍🍳', '👰', '🧑‍🚀'];
+
+function llave(g, x, y, color, k = 1) {
+  g.save();
+  g.translate(x, y);
+  g.scale(k, k);
+  g.strokeStyle = '#c9a24a';
+  g.lineWidth = 4;
+  g.beginPath(); g.arc(0, 0, 6, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.moveTo(0, 6); g.lineTo(0, 24); g.moveTo(0, 18); g.lineTo(5, 18); g.moveTo(0, 23); g.lineTo(6, 23); g.stroke();
+  g.fillStyle = color;
+  g.beginPath(); g.roundRect(-8, 26, 16, 18, 4); g.fill();
+  g.restore();
+}
+
+export function jugarRecepcion(j, s) {
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  j.info('Toca la llave que pide el primer huésped. Si viene a devolverla, toca su gancho vacío');
+  const tablero = { x: 14, y: 52, w: W - 28, h: Math.min(H * 0.44, 236) };
+  const cw = (tablero.w - 20) / 4, ch = (tablero.h - 20) / 3;
+  const ganchos = HAB_R.map((n, i) => ({ n, x: tablero.x + 10 + (i % 4) * cw, y: tablero.y + 10 + Math.floor(i / 4) * ch, w: cw, h: ch, tiembla: 0, brillo: 0 }));
+  const colgada = Object.fromEntries(HAB_R.map(n => [n, Math.random() < 0.7]));
+  const COL_P = ['#e0533f', '#3c7fd0', '#6cc08a'];
+  let cola = [], atendidos = 0, enfadados = 0, propinas = 0, tt = 0, prox = 0.4, salen = [], timbre = 0;
+  const marcar = () => marcador(j, `😊 ${atendidos} atendidos · 😠 ${enfadados} · 🪙 ${propinas}`);
+  marcar();
+  const llegar = () => {
+    const enUso = new Set(cola.map(q => q.n));
+    const con = HAB_R.filter(n => colgada[n] && !enUso.has(n));
+    const sin = HAB_R.filter(n => !colgada[n] && !enUso.has(n));
+    const devuelve = sin.length && (Math.random() < 0.35 || !con.length);
+    const lista = devuelve ? sin : con;
+    if (!lista.length) return;
+    cola.push({ n: lista[azar(lista.length)], devuelve, e: GENTE_R[azar(GENTE_R.length)], paciencia: 1, dur: Math.max(5.5, 10 - tt * 0.08), x: W + 40, tiembla: 0 });
+    timbre = 0.4;
+    s.sonido.tono ? s.sonido.tono(1320, 0, 0.12, { tipo: 'sine', volumen: 0.07 }) : 0;
+  };
+  const irse = (q, contento) => { cola = cola.filter(x => x !== q); salen.push({ ...q, contento, t: 0 }); };
+  L.abajo = p => {
+    const gk = ganchos.find(k => L.dentro(p, k));
+    const q = cola[0];
+    if (!gk || !q) return;
+    const n = gk.n;
+    if (q.n === n && (q.devuelve ? !colgada[n] : colgada[n])) {
+      colgada[n] = q.devuelve;
+      gk.brillo = 0.5;
+      atendidos++;
+      const tip = q.paciencia > 0.66 ? 3 : q.paciencia > 0.33 ? 2 : 1;
+      propinas += tip;
+      if (s.sonido.tono) { s.sonido.tono(880, 0, 0.1, { tipo: 'triangle', volumen: 0.1 }); s.sonido.tono(1175, 0.08, 0.14, { tipo: 'triangle', volumen: 0.1 }); }
+      L.flotar(p.x, p.y - 20, `+${tip} 🪙`, '#d29f3a');
+      irse(q, true);
+      marcar();
+    } else {
+      q.paciencia -= 0.28;
+      q.tiembla = 0.35;
+      gk.tiembla = 0.35;
+      s.sonido.error();
+    }
+  };
+  j.estadoBot = () => {
+    const q = cola[0];
+    if (!q || q.x > W * 0.3) return { nada: 1 };
+    const gk = ganchos.find(k => k.n === q.n);
+    return { toca: [gk.x + gk.w / 2, gk.y + gk.h / 2] };
+  };
+  const parar = bucle(j, dt => {
+    tt += dt;
+    prox -= dt;
+    timbre = Math.max(0, timbre - dt);
+    if (prox <= 0 && cola.length < 3) { llegar(); prox = Math.max(1.4, 3 - tt * 0.03); }
+    cola.forEach((q, i) => {
+      q.paciencia -= dt / q.dur * (i === 0 ? 1 : 0.6);
+      q.tiembla = Math.max(0, q.tiembla - dt);
+      if (q.paciencia <= 0) { enfadados++; s.sonido.error(); irse(q, false); marcar(); }
+    });
+    paredBonita(g, W, H, 0);
+    g.fillStyle = '#6b4a2a';
+    g.beginPath(); g.roundRect(tablero.x, tablero.y, tablero.w, tablero.h, 12); g.fill();
+    g.fillStyle = '#8a6440';
+    g.beginPath(); g.roundRect(tablero.x + 5, tablero.y + 5, tablero.w - 10, tablero.h - 10, 9); g.fill();
+    for (const k of ganchos) {
+      k.tiembla = Math.max(0, k.tiembla - dt);
+      k.brillo = Math.max(0, k.brillo - dt);
+      const cx = k.x + k.w / 2 + (k.tiembla ? Math.sin(tt * 60) * 4 : 0);
+      if (k.brillo) { g.fillStyle = `rgba(255,240,160,${k.brillo * 1.6})`; g.beginPath(); g.roundRect(k.x + 3, k.y + 3, k.w - 6, k.h - 6, 8); g.fill(); }
+      g.fillStyle = '#f6efe2';
+      g.beginPath(); g.roundRect(cx - 18, k.y + 6, 36, 16, 4); g.fill();
+      g.fillStyle = '#4b3426';
+      g.font = '900 12px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(k.n, cx, k.y + 14);
+      g.fillStyle = '#c9a24a';
+      g.beginPath(); g.arc(cx, k.y + 30, 3.5, 0, Math.PI * 2); g.fill();
+      if (colgada[k.n]) llave(g, cx, k.y + 36, COL_P[Math.floor(k.n / 100) - 1], Math.min(1, (k.h - 40) / 44));
+    }
+    const mostrador = tablero.y + tablero.h + Math.max(90, (H - tablero.y - tablero.h) * 0.62);
+    for (let i = cola.length - 1; i >= 0; i--) {
+      const q = cola[i];
+      const meta = W * 0.2 + i * W * 0.3;
+      q.x += (meta - q.x) * Math.min(1, dt * 6);
+      const tam = i === 0 ? 56 : 40;
+      emoji(g, q.e, q.x + (q.tiembla ? Math.sin(tt * 60) * 4 : 0), mostrador - tam * 0.45, tam);
+      const k = Math.max(0, q.paciencia);
+      g.fillStyle = 'rgba(0,0,0,.18)';
+      g.beginPath(); g.roundRect(q.x - 26, mostrador - tam - 10, 52, 6, 3); g.fill();
+      g.fillStyle = k > 0.5 ? '#6cc08a' : k > 0.25 ? '#f2c15b' : '#e57373';
+      g.beginPath(); g.roundRect(q.x - 26, mostrador - tam - 10, 52 * k, 6, 3); g.fill();
+      if (i === 0) L.bocadillo(q.x + 30, mostrador - tam - 40, q.devuelve ? `Me voy 👋 Dejo la ${q.n}` : `¿La llave de la ${q.n}?`, W * 0.7);
+      else { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(q.x - 22, mostrador - tam - 32, 44, 18, 6); g.fill(); g.fillStyle = '#4b3426'; g.font = '800 11px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(q.devuelve ? `↩ ${q.n}` : `🔑 ${q.n}`, q.x, mostrador - tam - 23); }
+    }
+    for (const q of [...salen]) {
+      q.t += dt;
+      g.globalAlpha = Math.max(0, 1 - q.t * 1.6);
+      emoji(g, q.contento ? '😊' : '😠', q.x - q.t * 160, mostrador - 30 - q.t * 20, 50);
+      g.globalAlpha = 1;
+      if (q.t > 0.7) salen.splice(salen.indexOf(q), 1);
+    }
+    g.fillStyle = '#7a4a2a';
+    g.fillRect(0, mostrador, W, H - mostrador);
+    g.fillStyle = '#a8703e';
+    g.fillRect(0, mostrador, W, 14);
+    g.fillStyle = '#5e3a20';
+    for (let x = 20; x < W; x += 70) g.fillRect(x, mostrador + 24, 50, H - mostrador - 34);
+    emoji(g, '🛎️', W - 46, mostrador - 10 - (timbre ? Math.sin(tt * 40) * 3 : 0), 30);
+    emoji(g, '📒', W - 90, mostrador - 6, 22);
+    L.efectos(dt);
+  });
+  cronometro(j, 50, () => {
+    parar();
+    j.final(atendidos ? `¡${atendidos} huéspedes atendidos y ${propinas} 🪙 de propina!${enfadados ? ` (${enfadados} enfadados)` : ''}` : 'El hotel ha sido un caos…', Math.max(0, Math.min(1, (atendidos + propinas * 0.15 - enfadados * 0.6) / 16)));
+  });
+}

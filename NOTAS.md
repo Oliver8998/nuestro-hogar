@@ -1587,3 +1587,7 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 ## v237
 - Trabajos tanda 4 rehechos en canvas (trabajos4.js): cartero (buzones de latón que se abren, sobres con sello, publicidad a la papelera azul, vecinos nuevos y buzones barajados), socorrista (piscina con corcheras, bañistas que nadan/saludan/se hunden, flotador lanzado desde la silla), cerrajero (cilindro con muelles y pistones, ganzúa, distintos clientes y cerraduras), sushi (barra con clientes y bocadillos, cinta transportadora, cocina) y heladería (toldo, bolas con toppings, ticket del pedido, guindas extra).
 - Vídeos de cómo se juega regrabados para los 5. Texto del cerrajero actualizado.
+
+## v238
+- Trabajos tanda 5 rehechos en canvas (trabajos4.js), delegados desde juegos3.js: panadero (horno con dos bandejas, panes que se doran y humean, cesta), lavacoches (túnel con rodillos, barro/espuma, botones esponja/manguera en el lienzo), músico (calle de noche, carriles con notas, público que crece con la racha, monedas cayendo al sombrero), mecánico (rueda que se hincha, manómetro redondo con zona verde, reventón) y recepción (tablero de llaves por planta, cola de huéspedes con paciencia, timbre).
+- Vídeos de cómo se juega regrabados para los 5. Con esto están todos los trabajos.

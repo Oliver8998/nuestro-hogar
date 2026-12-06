@@ -3498,4 +3498,9 @@ export default {
 "Toca cuando la aguja esté en la zona verde para subir cada pistón. Si fallas, se cae uno.":"Tap when the needle is in the green zone to lift each pin. Miss and one drops.",
 "Arrastra cada plato de la cinta hasta el cliente que lo ha pedido. ¡Que no se cansen de esperar!":"Drag each plate from the belt to the customer who ordered it. Don't keep them waiting!",
 "Mueve el cucurucho. Coge las bolas en el orden del pedido, de abajo a arriba. ¡Una equivocada estropea el helado!":"Move the cone. Catch the scoops in the order's sequence, bottom to top. A wrong one ruins the ice cream!",
+"Frota el barro con la 🧽 hasta hacer espuma y luego cambia a la 🚿 para aclararla":"Scrub the mud with the 🧽 until it foams, then switch to the 🚿 to rinse it",
+"Toca el carril cuando la nota pase por la línea":"Tap the lane when the note crosses the line",
+"Mantén pulsado para inflar y suelta dentro de la zona verde. Si te quedas corto, sigue inflando":"Hold to inflate and let go inside the green zone. If you fall short, keep inflating",
+"💨 Mantén para inflar":"💨 Hold to inflate",
+"💨 Inflando…":"💨 Inflating…",
 };
