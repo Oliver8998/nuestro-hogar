@@ -1,4 +1,12 @@
 export const INTROS = {
+ "mue:consola": {
+  "que": "Un juego de plataformas en la tele: el gato salta solo y tú lo guías hacia arriba",
+  "como": "Mantén pulsado a la izquierda o a la derecha para moverlo. Las plataformas azules se mueven, las marrones se rompen y los muelles rojos te lanzan muy alto. Coge los peces 🐟 y no te caigas"
+ },
+ "mue:pinball": {
+  "que": "Pinball de los de toda la vida, con 3 bolas",
+  "como": "Toca la izquierda o la derecha de la pantalla para mover cada pala. Los bumpers dan 100, las tres dianas amarillas dan bonus y encender las tres luces de arriba sube el multiplicador"
+ },
  "mue:diana": {
   "que": "Tres rondas de tres dardos. ¡A ver quién hace más puntos!",
   "como": "La mira se mueve sola. Mantén pulsado para aguantar la respiración y que tiemble menos, y suelta para lanzar. El anillo de fuera vale doble, el del medio triple y el centro 50"

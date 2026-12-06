@@ -302,7 +302,8 @@ export class Usos {
     if (m.userData.datos && m.userData.datos.tirado) {
       ops.push({ icono: '🙌', texto: 'Levantar', accion: () => { m.userData.datos.tirado = false; m.userData.rebote = 0.8; sonido.arreglo(); guardar(); this.ctx.refrescarMenu(); } });
     }
-    if ((def.como || def.id) === 'arcade' && this.ctx.abrirArcade) ops.push({ icono: '🕹️', texto: 'Jugar', accion: () => this.ctx.abrirArcade() });
+    if (def.id === 'pinball' && this.ctx.jugarMueble) ops.push({ icono: '🎱', texto: 'Jugar', accion: () => this.ctx.jugarMueble('pinball') });
+    else if ((def.como || def.id) === 'arcade' && this.ctx.abrirArcade) ops.push({ icono: '🕹️', texto: 'Jugar', accion: () => this.ctx.abrirArcade() });
     if (PLANTAS.includes(def.id)) {
       const d = this.planta(m);
       if (d.ultimoDia !== diaDe(ahora())) {
@@ -492,7 +493,7 @@ export class Usos {
       this.ctx.refrescarHud && this.ctx.refrescarHud();
       this.ctx.guardar && this.ctx.guardar();
     } });
-    if (def.id === 'consola' && this.ctx.abrirArcade) ops.push({ icono: '🎮', texto: 'Jugar', accion: () => this.ctx.abrirArcade() });
+    if (def.id === 'consola' && this.ctx.jugarMueble) ops.push({ icono: '🎮', texto: 'Jugar', accion: () => this.ctx.jugarMueble('consola') });
     if (def.id === 'reloj-pie') ops.push({ icono: '🕰️', texto: 'La hora', accion: () => { const d = new Date(); const h = d.getHours() % 12 || 12; for (let i = 0; i < Math.min(h, 6); i++) sonido.tono(392, i * 0.55, 0.5, { tipo: 'sine', volumen: 0.06 }); ui.aviso(`🕰️ ¡Dong! Son las ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`); } });
     if ((def.como || def.id) === 'butaca') ops.push({ icono: '📖', texto: 'Leer', accion: () => { this.ctx.particulaEn(m, '📖', 2); sonido.mascota(); ui.aviso(['📖 Un capítulo más y ya…', '📚 Qué bien se lee aquí con una mantita', '☕ Lectura y cafecito: plan perfecto'][Math.floor(Math.random() * 3)]); this.ctx.registrar('relax'); } });
     if (def.id === 'bici') ops.push({ icono: '🚲', texto: 'Dar una vuelta', accion: () => { sonido.tono(880, 0, 0.08, { tipo: 'square', volumen: 0.04 }); sonido.tono(880, 0.14, 0.08, { tipo: 'square', volumen: 0.04 }); this.ctx.particulaEn(m, '💨', 3); ui.aviso(['🚲 Vuelta por el parque: ¡qué bien sienta el aire!', '🚲 Habéis pasado por la panadería y olía de maravilla', '🚲 Ramón os ha saludado desde el banco'][Math.floor(Math.random() * 3)]); this.ctx.registrar('relax'); } });

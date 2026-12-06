@@ -1597,3 +1597,9 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
   - Piano rehecho: cuerpo de madera, teclas con nombre de nota, modo «Aprender canción» con la tecla que toca iluminada, partitura que avanza, barra de progreso y estrellas al acabar. Canciones: Estrellita (completa), Cumpleaños feliz (corregida), Himno de la alegría, Martinillo y Navidad, Navidad.
   - NEON RUN: generación justa (nunca obliga a cruzar dos carriles sin tiempo, hueco mínimo según velocidad), filas de estrellas, potenciadores escudo (S) e imán (M), muro que se rompe con el escudo y bonus «¡Por poco!».
   - Diana de dardos con juego de verdad (js/muebles4.js): mira que se mueve, aguantar la respiración, 3 rondas de 3 dardos con dobles, triples y diana. Intro mue:diana con vídeo.
+
+## v240
+- Muebles con mecánica, tanda 2 (js/muebles4.js):
+  - Videoconsola con juego propio «Gato Saltarín»: plataformas en pixel art, gato que salta solo, plataformas que se mueven, que se rompen y muelles, peces que suman, cielo que pasa de día a atardecer y a noche estrellada según subes.
+  - Máquina de pinball con juego propio: palas con física (se pueden usar las dos a la vez), 3 bumpers, tirachinas, 3 dianas abatibles con bonus, 3 luces arriba que suben el multiplicador, bola salvada al empezar y 3 bolas.
+  - La recreativa sigue con NEON RUN. Intros mue:consola y mue:pinball con vídeo.

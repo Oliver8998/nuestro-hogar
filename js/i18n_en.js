@@ -3510,4 +3510,11 @@ export default {
 "📖 Aprender canción":"📖 Learn a song",
 "Toca lo que quieras 🎵":"Play whatever you like 🎵",
 "Elige una canción 👆":"Pick a song 👆",
+"Toca o mantén a la izquierda o a la derecha para mover al gato. ¡Sube todo lo que puedas sin caerte!":"Tap or hold left or right to move the cat. Climb as high as you can without falling!",
+"Toca la izquierda o la derecha para mover las palas. ¡Que no se cuele la bola!":"Tap left or right to move the flippers. Don't let the ball through!",
+"Gato Saltarín":"Jumping Cat",
+"Un juego de plataformas en la tele: el gato salta solo y tú lo guías hacia arriba":"A platformer on the TV: the cat jumps by itself and you guide it upwards",
+"Mantén pulsado a la izquierda o a la derecha para moverlo. Las plataformas azules se mueven, las marrones se rompen y los muelles rojos te lanzan muy alto. Coge los peces 🐟 y no te caigas":"Hold left or right to move it. Blue platforms move, brown ones break and red springs launch you high. Grab the fish 🐟 and don't fall",
+"Pinball de los de toda la vida, con 3 bolas":"Good old pinball, with 3 balls",
+"Toca la izquierda o la derecha de la pantalla para mover cada pala. Los bumpers dan 100, las tres dianas amarillas dan bonus y encender las tres luces de arriba sube el multiplicador":"Tap the left or right of the screen to move each flipper. Bumpers give 100, the three yellow targets give a bonus and lighting the three top lights raises the multiplier",
 };

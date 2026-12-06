@@ -1,4 +1,4 @@
-import { jugarDiana } from './muebles4.js';
+import { jugarDiana, jugarConsola, jugarPinball } from './muebles4.js';
 import { HUECO, PRUEBAS, borrarHueco } from './partida.js';
 import { modoAmistad } from './amistad.js';
 import * as THREE from 'three';
@@ -3916,7 +3916,7 @@ mas = new Mas({
 });
 
 const juegos = new Juegos({ sonido, miniaturas });
-const JUEGOS_MUEBLE = { diana: ['🎯', 'Diana de dardos', jugarDiana] };
+const JUEGOS_MUEBLE = { diana: ['🎯', 'Diana de dardos', jugarDiana], consola: ['🎮', 'Gato Saltarín', jugarConsola], pinball: ['🎱', 'Pinball', jugarPinball] };
 async function jugarMueble(id) {
   const d = JUEGOS_MUEBLE[id];
   if (!d) return;
@@ -4002,6 +4002,7 @@ const usos = new Usos({
   deseleccionar: () => controles.seleccionar(null),
   visitando: () => visitando,
   abrirArcade: () => { controles.seleccionar(null); arcade.abrir(); },
+  jugarMueble: id => jugarMueble(id),
   regadera: { tiene: () => tieneRegadera(), agua: () => estado.regadera || 0, regar: m => regarConRegadera(m), llenar: m => llenarRegadera(m), fuentes: FUENTES_AGUA },
   hacerCafe: () => {
     if (!(sync && sync.activo)) return false;
