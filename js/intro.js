@@ -47,8 +47,7 @@ export function mostrarIntro({ clave, icono, nombre, que = '', como = '', extra 
         ${premio ? `<div class="in-premio">🎁 Recompensa: <b>${premio}</b></div>` : ''}
         <button class="in-jugar primario">${boton}</button>
         <div class="in-texto">
-          ${que ? `<h4>¿De qué va?</h4><p>${que}</p>` : ''}
-          ${como ? `<h4>Cómo se juega</h4><p>${como}</p>` : ''}
+          ${como || que ? `<h4>Cómo se juega</h4><p>${como || que}</p>` : ''}
           ${extra ? `<p class="in-extra">${extra}</p>` : ''}
         </div>
         <label class="in-saltar"><input type="checkbox"> No volver a mostrar esta explicación</label>

@@ -1580,3 +1580,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Fontanería: tablero alicatado con tuberías metálicas con juntas que giran animadas, agua azul que corre, llave de paso roja y grifo de salida.
 - Pescador: atardecer en el pantano con juncos, embarcadero, pescador, caña con sedal y boya que se hunde al picar, pez que salta al cubo y panel lateral con la red.
 - Vídeos de intro regrabados.
+
+## v236
+- Pantalla de intro de los juegos: quitado el apartado ¿De qué va?; solo queda Cómo se juega (si un juego no tuviera texto de cómo, se usa el de qué va en su lugar).
