@@ -72,9 +72,9 @@ function dardo(g, x, y, k = 1, color = '#e0533f', ang = -0.5) {
 }
 
 export function jugarDiana(j, s) {
+  j.info('Mantén pulsado para aguantar la respiración y apuntar mejor. Suelta para lanzar el dardo');
   const L = lienzo(j);
   const { g, W, H } = L;
-  j.info('Mantén pulsado para aguantar la respiración y apuntar mejor. Suelta para lanzar el dardo');
   const R = Math.min(W * 0.31, H * 0.26);
   const cx = W / 2, cy = 58 + R * 1.25;
   const COLORES = ['#e0533f', '#3c7fd0', '#f2c15b'];
@@ -214,9 +214,9 @@ function pixGato(g, x, y, escala, mira, estira) {
 }
 
 export function jugarConsola(j, s) {
+  j.info('Toca o mantén a la izquierda o a la derecha para mover al gato. ¡Sube todo lo que puedas sin caerte!');
   const L = lienzo(j);
   const { g, W, H } = L;
-  j.info('Toca o mantén a la izquierda o a la derecha para mover al gato. ¡Sube todo lo que puedas sin caerte!');
   const pantalla = { x: 10, y: 44, w: W - 20, h: H - 54 };
   const P = pantalla;
   let gato = { x: P.w / 2, y: P.h - 60, vx: 0, vy: -760, mira: 1, estira: 0 };
@@ -385,9 +385,9 @@ function cercano(px, py, ax, ay, bx, by) {
 }
 
 export function jugarPinball(j, s) {
+  j.info('Toca la izquierda o la derecha para mover las palas. ¡Que no se cuele la bola!');
   const L = lienzo(j);
   const { g, W, H } = L;
-  j.info('Toca la izquierda o la derecha para mover las palas. ¡Que no se cuele la bola!');
   const T = { x: 8, y: 44, w: W - 16, h: H - 50 };
   const izq = T.x, der = T.x + T.w, arriba = T.y, abajo = T.y + T.h;
   const carril = der - 26;
@@ -613,4 +613,809 @@ export function jugarPinball(j, s) {
     L.efectos(dt);
   });
   cronometro(j, 120, () => { if (!fin) { fin = true; parar(); j.final(`¡${puntos} puntos en el pinball!`, Math.max(0, Math.min(1, puntos / 9000))); } });
+}
+
+const COL_BOLAS = ['#f2c15b', '#3c7fd0', '#e0533f', '#7a4ab0', '#f08c2a', '#2f8f4e', '#8a2a2a', '#1c1c1c', '#f2c15b', '#3c7fd0'];
+
+export function jugarBillar(j, s) {
+  j.info('Arrastra hacia atrás desde cualquier sitio para apuntar y cargar el golpe. Suelta para tirar');
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  const M = 14, T = { x: 22, y: 76, w: W - 44, h: H - 76 - 56 };
+  const r = Math.min(9, T.w / 34), PR = r * 1.75;
+  const troneras = [[T.x, T.y], [T.x + T.w, T.y], [T.x, T.y + T.h / 2], [T.x + T.w, T.y + T.h / 2], [T.x, T.y + T.h], [T.x + T.w, T.y + T.h]];
+  const cx = T.x + T.w / 2;
+  const salida = { x: cx, y: T.y + T.h * 0.78 };
+  const bolas = [];
+  const apex = T.y + T.h * 0.3;
+  let n = 1;
+  for (let fila = 0; fila < 4; fila++) for (let k = 0; k <= fila; k++) bolas.push({ x: cx + (k - fila / 2) * r * 2.05, y: apex - fila * r * 1.8, vx: 0, vy: 0, n: n++, dentro: 0 });
+  const blanca = { x: salida.x, y: salida.y, vx: 0, vy: 0, n: 0, dentro: 0, blanca: true };
+  let tiros = 12, metidas = 0, apunta = null, tt = 0, fin = false, enJuego = false, falta = false, metidasTiro = 0, combo = 0;
+  const todas = () => [blanca, ...bolas];
+  const marcar = () => marcador(j, `🎱 ${metidas}/10 metidas · tiros: ${tiros}`);
+  marcar();
+  const quietas = () => todas().every(b => b.dentro || Math.hypot(b.vx, b.vy) < 4);
+  const tirar = (ang, fuerza) => {
+    const v = 250 + fuerza * 1150;
+    blanca.vx = Math.cos(ang) * v;
+    blanca.vy = Math.sin(ang) * v;
+    tiros--;
+    enJuego = true;
+    falta = false;
+    metidasTiro = 0;
+    s.sonido.tic && s.sonido.tic();
+    marcar();
+  };
+  L.abajo = p => { if (!fin && quietas() && !blanca.dentro) apunta = { x0: p.x, y0: p.y, x: p.x, y: p.y }; };
+  L.mover = p => { if (apunta) { apunta.x = p.x; apunta.y = p.y; } };
+  L.arriba = () => {
+    if (!apunta) return;
+    const dx = apunta.x0 - apunta.x, dy = apunta.y0 - apunta.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 12) tirar(Math.atan2(dy, dx), Math.min(1, d / 150));
+    apunta = null;
+  };
+  j.botTiro = (ang, f) => { if (quietas()) tirar(ang, f); };
+  j.estadoBot = () => ({ quieto: quietas() && !fin && enJuego === false, c: [blanca.x, blanca.y], b: bolas.filter(b => !b.dentro).map(b => [b.x, b.y]), t: troneras, r });
+  const terminar = () => {
+    if (fin) return;
+    fin = true;
+    setTimeout(() => { parar(); j.final(metidas >= 10 ? `¡Mesa limpia con ${tiros} tiros de sobra! 🎱` : `¡${metidas} bolas metidas!`, Math.max(0, Math.min(1, metidas / 10 + (metidas >= 10 ? tiros * 0.03 : 0)))); }, 700);
+  };
+  const paso = h => {
+    const bs = todas().filter(b => !b.dentro);
+    for (const b of bs) {
+      b.x += b.vx * h;
+      b.y += b.vy * h;
+      const v = Math.hypot(b.vx, b.vy);
+      if (v > 0) { const f = Math.max(0, v - (40 + v * 0.9) * h) / v; b.vx *= f; b.vy *= f; }
+      for (const [px, py] of troneras) if (Math.hypot(b.x - px, b.y - py) < PR) {
+        b.dentro = 0.01;
+        b.vx = b.vy = 0;
+        s.sonido.tono && s.sonido.tono(160, 0, 0.12, { tipo: 'sine', volumen: 0.1 });
+        if (b.blanca) { falta = true; L.flotar(b.x, b.y - 20, '¡Falta!', '#d9534f'); }
+        else { metidas++; metidasTiro++; L.flotar(b.x, b.y - 20, metidasTiro > 1 ? `¡Doble! +${metidasTiro}` : '¡Dentro!', '#3a8f5a'); L.chispa(b.x, b.y, '✨', 5); marcar(); }
+        break;
+      }
+      if (b.dentro) continue;
+      const cerca = troneras.some(([px, py]) => Math.hypot(b.x - px, b.y - py) < PR * 1.7);
+      if (!cerca) {
+        if (b.x < T.x + r) { b.x = T.x + r; b.vx = Math.abs(b.vx) * 0.78; }
+        if (b.x > T.x + T.w - r) { b.x = T.x + T.w - r; b.vx = -Math.abs(b.vx) * 0.78; }
+        if (b.y < T.y + r) { b.y = T.y + r; b.vy = Math.abs(b.vy) * 0.78; }
+        if (b.y > T.y + T.h - r) { b.y = T.y + T.h - r; b.vy = -Math.abs(b.vy) * 0.78; }
+      }
+    }
+    for (let i = 0; i < bs.length; i++) for (let k = i + 1; k < bs.length; k++) {
+      const a = bs[i], b = bs[k];
+      if (a.dentro || b.dentro) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+      if (d < 2 * r && d > 0) {
+        const nx = dx / d, ny = dy / d, sol = 2 * r - d;
+        a.x -= nx * sol / 2; a.y -= ny * sol / 2; b.x += nx * sol / 2; b.y += ny * sol / 2;
+        const vn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+        if (vn > 0) {
+          a.vx -= vn * nx * 0.96; a.vy -= vn * ny * 0.96; b.vx += vn * nx * 0.96; b.vy += vn * ny * 0.96;
+          if (vn > 60 && s.sonido.tono) s.sonido.tono(1400, 0, 0.03, { tipo: 'sine', volumen: Math.min(0.08, vn / 9000) });
+        }
+      }
+    }
+  };
+  const rayo = (ox, oy, ang) => {
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    let mejor = 2000, golpe = null;
+    for (const b of bolas) {
+      if (b.dentro) continue;
+      const fx = b.x - ox, fy = b.y - oy, t = fx * dx + fy * dy;
+      if (t <= 0) continue;
+      const d2 = fx * fx + fy * fy - t * t;
+      if (d2 > 4 * r * r) continue;
+      const tc = t - Math.sqrt(4 * r * r - d2);
+      if (tc < mejor) { mejor = tc; golpe = b; }
+    }
+    const pared = Math.min(dx > 0 ? (T.x + T.w - r - ox) / dx : dx < 0 ? (T.x + r - ox) / dx : 2000, dy > 0 ? (T.y + T.h - r - oy) / dy : dy < 0 ? (T.y + r - oy) / dy : 2000);
+    if (pared < mejor) { mejor = pared; golpe = null; }
+    return { x: ox + dx * mejor, y: oy + dy * mejor, golpe };
+  };
+  const parar = bucle(j, dt => {
+    tt += dt;
+    for (let i = 0; i < 6; i++) paso(dt / 6);
+    for (const b of todas()) if (b.dentro && b.dentro < 1) b.dentro += dt * 3;
+    if (enJuego && quietas()) {
+      enJuego = false;
+      if (falta || blanca.dentro) {
+        blanca.dentro = 0; blanca.x = salida.x; blanca.y = salida.y; blanca.vx = blanca.vy = 0;
+        while (bolas.some(b => !b.dentro && Math.hypot(b.x - blanca.x, b.y - blanca.y) < 2.2 * r)) blanca.y += r;
+        tiros = Math.max(0, tiros - 1);
+        marcar();
+      }
+      if (metidas >= 10 || tiros <= 0) terminar();
+    }
+    g.fillStyle = '#2a1a10';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#6b3f22';
+    g.beginPath(); g.roundRect(T.x - M, T.y - M, T.w + 2 * M, T.h + 2 * M, 16); g.fill();
+    g.fillStyle = '#8a5530';
+    g.beginPath(); g.roundRect(T.x - M + 3, T.y - M + 3, T.w + 2 * M - 6, T.h + 2 * M - 6, 13); g.fill();
+    const fe = g.createRadialGradient(cx, T.y + T.h / 2, 20, cx, T.y + T.h / 2, T.h * 0.7);
+    fe.addColorStop(0, '#2fa05a');
+    fe.addColorStop(1, '#1d6e3c');
+    g.fillStyle = fe;
+    g.fillRect(T.x, T.y, T.w, T.h);
+    g.strokeStyle = 'rgba(255,255,255,.18)';
+    g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(T.x, salida.y); g.lineTo(T.x + T.w, salida.y); g.stroke();
+    g.fillStyle = '#f3e6d6';
+    for (const k of [0.25, 0.5, 0.75]) { g.beginPath(); g.arc(T.x - M / 2, T.y + T.h * k, 2, 0, Math.PI * 2); g.arc(T.x + T.w + M / 2, T.y + T.h * k, 2, 0, Math.PI * 2); g.fill(); }
+    for (const [px, py] of troneras) { g.fillStyle = '#0d0d0d'; g.beginPath(); g.arc(px, py, PR, 0, Math.PI * 2); g.fill(); }
+    if (apunta && quietas()) {
+      const dx = apunta.x0 - apunta.x, dy = apunta.y0 - apunta.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 6) {
+        const ang = Math.atan2(dy, dx), f = Math.min(1, d / 150);
+        const hit = rayo(blanca.x, blanca.y, ang);
+        g.setLineDash([5, 5]);
+        g.strokeStyle = 'rgba(255,255,255,.75)';
+        g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(blanca.x, blanca.y); g.lineTo(hit.x, hit.y); g.stroke();
+        g.setLineDash([]);
+        g.beginPath(); g.arc(hit.x, hit.y, r, 0, Math.PI * 2); g.stroke();
+        if (hit.golpe) {
+          const nx = hit.golpe.x - hit.x, ny = hit.golpe.y - hit.y, nd = Math.hypot(nx, ny);
+          g.strokeStyle = 'rgba(255,240,150,.8)';
+          g.beginPath(); g.moveTo(hit.golpe.x, hit.golpe.y); g.lineTo(hit.golpe.x + nx / nd * 50, hit.golpe.y + ny / nd * 50); g.stroke();
+        }
+        const atras = 14 + f * 50;
+        g.save();
+        g.translate(blanca.x, blanca.y);
+        g.rotate(ang);
+        g.fillStyle = '#d9b47a';
+        g.fillRect(-atras - 220, -3, 220, 6);
+        g.fillStyle = '#2a1a10';
+        g.fillRect(-atras - 220, -4, 60, 8);
+        g.fillStyle = '#5ab0e8';
+        g.fillRect(-atras - 4, -3, 4, 6);
+        g.restore();
+        g.fillStyle = 'rgba(0,0,0,.5)';
+        g.beginPath(); g.roundRect(W / 2 - 60, H - 34, 120, 14, 7); g.fill();
+        g.fillStyle = f > 0.8 ? '#e0533f' : f > 0.5 ? '#f2c15b' : '#6cc08a';
+        g.beginPath(); g.roundRect(W / 2 - 58, H - 32, 116 * f, 10, 5); g.fill();
+      }
+    }
+    for (const b of todas()) {
+      if (b.dentro >= 1) continue;
+      const k = 1 - (b.dentro || 0) * 0.6;
+      g.globalAlpha = 1 - (b.dentro || 0);
+      g.fillStyle = 'rgba(0,0,0,.3)';
+      g.beginPath(); g.arc(b.x + 2, b.y + 3, r * k, 0, Math.PI * 2); g.fill();
+      if (b.blanca) g.fillStyle = '#fbf8ef';
+      else g.fillStyle = COL_BOLAS[b.n - 1];
+      g.beginPath(); g.arc(b.x, b.y, r * k, 0, Math.PI * 2); g.fill();
+      if (!b.blanca && b.n > 8) { g.fillStyle = '#fbf8ef'; g.beginPath(); g.arc(b.x, b.y, r * k, -0.6, 0.6); g.arc(b.x, b.y, r * k, Math.PI - 0.6, Math.PI + 0.6); g.fill(); }
+      if (!b.blanca) {
+        g.fillStyle = '#fff';
+        g.beginPath(); g.arc(b.x, b.y, r * 0.5 * k, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#222';
+        g.font = `900 ${Math.round(r * 0.75)}px system-ui`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(b.n, b.x, b.y + 0.5);
+      }
+      g.fillStyle = 'rgba(255,255,255,.5)';
+      g.beginPath(); g.arc(b.x - r * 0.35, b.y - r * 0.35, r * 0.25, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 1;
+    }
+    for (let i = 0; i < 10; i++) {
+      const b = bolas[i];
+      const x = W / 2 - 4.5 * 20 + i * 20, y = T.y - M - 12;
+      g.fillStyle = b.dentro ? COL_BOLAS[i] : 'rgba(255,255,255,.12)';
+      g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2); g.fill();
+    }
+    L.efectos(dt);
+  });
+  cronometro(j, 150, () => terminar());
+}
+
+export function jugarFutbolin(j, s) {
+  j.info('Arrastra a izquierda y derecha para mover a tus jugadores azules. Toca para chutar cuando les llegue la bola');
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  const C = { x: 26, y: 54, w: W - 52, h: H - 64 };
+  const porteria = C.w * 0.38;
+  const cx = C.x + C.w / 2;
+  const R = 8, MR = 11;
+  const barras = [
+    { y: C.y + C.h * 0.9, n: 1, eq: 'yo', esp: 0 },
+    { y: C.y + C.h * 0.68, n: 3, eq: 'el', esp: C.w * 0.3 },
+    { y: C.y + C.h * 0.32, n: 3, eq: 'yo', esp: C.w * 0.3 },
+    { y: C.y + C.h * 0.1, n: 1, eq: 'el', esp: 0 }
+  ];
+  barras.forEach(b => { b.off = 0; b.chuta = 0; });
+  let bola, gf = 0, gc = 0, tt = 0, meta = 0, pausa = 1, fin = false, ultimo = null, mensaje = null, quieta = 0;
+  const saque = hacia => { bola = { x: cx, y: C.y + C.h / 2, vx: (Math.random() - 0.5) * 120, vy: hacia * 90 }; pausa = 0.8; };
+  saque(Math.random() < 0.5 ? 1 : -1);
+  const marcar = () => marcador(j, `⚽ Tú ${gf} – ${gc} Rival`);
+  marcar();
+  const hombres = b => Array.from({ length: b.n }, (_, i) => cx + b.off + (i - (b.n - 1) / 2) * b.esp);
+  const limite = b => (C.w - b.esp * (b.n - 1)) / 2 - MR - 4;
+  L.abajo = p => { meta = p.x - cx; barras.forEach(b => { if (b.eq === 'yo') b.chuta = 0.22; }); s.sonido.tic && s.sonido.tic(); };
+  L.mover = p => { if (L.pulsado) meta = p.x - cx; };
+  j.botMover = x => { meta = x - cx; };
+  j.botChuta = () => barras.forEach(b => { if (b.eq === 'yo') b.chuta = 0.22; });
+  j.estadoBot = () => ({ b: [bola.x, bola.y, bola.vx, bola.vy], yo: barras.filter(b => b.eq === 'yo').map(b => [b.y, hombres(b)]) });
+  const terminar = () => {
+    if (fin) return;
+    fin = true;
+    setTimeout(() => { parar(); j.final(gf > gc ? `¡Has ganado ${gf}–${gc}! ⚽` : gf === gc ? `Empate a ${gf}` : `Has perdido ${gf}–${gc}…`, Math.max(0, Math.min(1, 0.35 + (gf - gc) * 0.15 + gf * 0.05))); }, 1000);
+  };
+  const gol = mio => {
+    if (mio) gf++; else gc++;
+    mensaje = { t: 1.2, txt: mio ? '¡GOOOL!' : 'Gol del rival…' };
+    if (mio) { s.sonido.arreglo(); L.chispa(cx, C.y + 20, '⚽', 8); } else s.sonido.error();
+    marcar();
+    if (gf >= 5 || gc >= 5) terminar();
+    else saque(mio ? 1 : -1);
+  };
+  const parar = bucle(j, dt => {
+    tt += dt;
+    for (const b of barras) {
+      b.chuta = Math.max(0, b.chuta - dt);
+      const lim = limite(b);
+      let objetivo;
+      if (b.eq === 'yo') objetivo = meta;
+      else {
+        const hs = hombres(b);
+        let mejor = 0, dmin = 1e9;
+        hs.forEach((x, i) => { const d = Math.abs(x - bola.x); if (d < dmin) { dmin = d; mejor = i; } });
+        objetivo = b.off + (bola.x - hs[mejor]) + Math.sin(tt * 1.3 + b.y) * 10;
+        if (Math.abs(bola.y - b.y) < 28 && Math.abs(bola.x - hs[mejor]) < 18 && b.chuta <= 0 && Math.random() < dt * 6) b.chuta = 0.22;
+      }
+      objetivo = Math.max(-lim, Math.min(lim, objetivo));
+      const vmax = b.eq === 'yo' ? 900 : 230 + Math.min(120, tt * 2);
+      b.off += Math.sign(objetivo - b.off) * Math.min(Math.abs(objetivo - b.off), vmax * dt);
+    }
+    if (!fin) {
+      if (pausa > 0) pausa -= dt;
+      else {
+        const n = 4;
+        for (let k = 0; k < n; k++) {
+          const h = dt / n;
+          bola.x += bola.vx * h;
+          bola.y += bola.vy * h;
+          const f = Math.max(0, 1 - 0.35 * h);
+          bola.vx *= f; bola.vy *= f;
+          if (bola.x < C.x + R) { bola.x = C.x + R; bola.vx = Math.abs(bola.vx) * 0.85; }
+          if (bola.x > C.x + C.w - R) { bola.x = C.x + C.w - R; bola.vx = -Math.abs(bola.vx) * 0.85; }
+          const enPorteria = Math.abs(bola.x - cx) < porteria / 2;
+          if (bola.y < C.y + R) { if (enPorteria) { gol(true); break; } bola.y = C.y + R; bola.vy = Math.abs(bola.vy) * 0.85; }
+          if (bola.y > C.y + C.h - R) { if (enPorteria) { gol(false); break; } bola.y = C.y + C.h - R; bola.vy = -Math.abs(bola.vy) * 0.85; }
+          for (const b of barras) for (const x of hombres(b)) {
+            const dx = bola.x - x, dy = bola.y - b.y, d = Math.hypot(dx, dy);
+            if (d < R + MR && d > 0) {
+              const nx = dx / d, ny = dy / d;
+              bola.x = x + nx * (R + MR);
+              bola.y = b.y + ny * (R + MR);
+              const hacia = b.eq === 'yo' ? -1 : 1;
+              if (b.chuta > 0) {
+                bola.vy = hacia * (620 + Math.random() * 160);
+                bola.vx = nx * 260 + (Math.random() - 0.5) * 200;
+                if (s.sonido.tono) s.sonido.tono(220, 0, 0.06, { tipo: 'square', volumen: 0.07 });
+                b.chuta = 0;
+              } else {
+                const vn = bola.vx * nx + bola.vy * ny;
+                if (vn < 0) { bola.vx -= 1.7 * vn * nx; bola.vy -= 1.7 * vn * ny; }
+                const sal = bola.vx * nx + bola.vy * ny;
+                if (sal < 260) { bola.vx += nx * (260 - sal); bola.vy += ny * (260 - sal); }
+              }
+            }
+          }
+        }
+        if (!ultimo || Math.hypot(bola.x - ultimo.x, bola.y - ultimo.y) > 14) { ultimo = { x: bola.x, y: bola.y }; quieta = 0; }
+        else { quieta += dt; if (quieta > 1.2) { bola.x += (cx - bola.x) * 0.15; bola.vx = (cx - bola.x) * 2 + (Math.random() - 0.5) * 120; bola.vy = (Math.random() < 0.5 ? -1 : 1) * 160; quieta = 0; } }
+      }
+    }
+    g.fillStyle = '#3a2a20';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#5a3a24';
+    g.beginPath(); g.roundRect(C.x - 14, C.y - 14, C.w + 28, C.h + 28, 12); g.fill();
+    g.fillStyle = '#2f9a4e';
+    g.fillRect(C.x, C.y, C.w, C.h);
+    g.fillStyle = 'rgba(255,255,255,.06)';
+    for (let i = 0; i < 8; i++) if (i % 2) g.fillRect(C.x, C.y + C.h * i / 8, C.w, C.h / 8);
+    g.strokeStyle = 'rgba(255,255,255,.7)';
+    g.lineWidth = 2;
+    g.strokeRect(C.x + 2, C.y + 2, C.w - 4, C.h - 4);
+    g.beginPath(); g.moveTo(C.x, C.y + C.h / 2); g.lineTo(C.x + C.w, C.y + C.h / 2); g.stroke();
+    g.beginPath(); g.arc(cx, C.y + C.h / 2, C.w * 0.14, 0, Math.PI * 2); g.stroke();
+    g.strokeRect(cx - porteria * 0.75, C.y + 2, porteria * 1.5, C.h * 0.1);
+    g.strokeRect(cx - porteria * 0.75, C.y + C.h * 0.9 - 2, porteria * 1.5, C.h * 0.1);
+    g.fillStyle = '#e8e8e8';
+    g.fillRect(cx - porteria / 2, C.y - 12, porteria, 12);
+    g.fillRect(cx - porteria / 2, C.y + C.h, porteria, 12);
+    g.fillStyle = '#c94a3a';
+    g.fillRect(cx - porteria / 2, C.y - 4, porteria, 4);
+    g.fillStyle = '#3c7fd0';
+    g.fillRect(cx - porteria / 2, C.y + C.h, porteria, 4);
+    if (!fin) {
+      g.fillStyle = 'rgba(0,0,0,.25)';
+      g.beginPath(); g.arc(bola.x + 2, bola.y + 3, R, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff';
+      g.beginPath(); g.arc(bola.x, bola.y, R, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#222';
+      g.beginPath(); g.arc(bola.x + Math.cos(tt * 8) * 2, bola.y + Math.sin(tt * 8) * 2, R * 0.35, 0, Math.PI * 2); g.fill();
+    }
+    for (const b of barras) {
+      g.fillStyle = '#c9ced3';
+      g.fillRect(0, b.y - 3, W, 6);
+      g.fillStyle = '#8d959c';
+      g.fillRect(0, b.y + 1, W, 2);
+      const azul = b.eq === 'yo';
+      for (const x of hombres(b)) {
+        const pie = b.chuta > 0 ? (azul ? -1 : 1) * 12 * Math.sin((b.chuta / 0.22) * Math.PI) : 0;
+        g.fillStyle = '#2a2a2a';
+        g.beginPath(); g.ellipse(x, b.y + pie + (azul ? -6 : 6), 5, 7, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = azul ? '#3c7fd0' : '#c94a3a';
+        g.beginPath(); g.roundRect(x - MR, b.y - 7, MR * 2, 14, 6); g.fill();
+        g.fillStyle = '#f5d0b0';
+        g.beginPath(); g.arc(x, b.y, 5.5, 0, Math.PI * 2); g.fill();
+        g.fillStyle = azul ? '#1f4f9a' : '#8a2a2a';
+        g.beginPath(); g.arc(x, b.y - 1.5, 5.5, Math.PI, 0); g.fill();
+      }
+      g.fillStyle = '#2a2a2a';
+      g.beginPath(); g.roundRect(azul ? W - 16 : 0, b.y - 7, 16, 14, 4); g.fill();
+    }
+    if (mensaje) {
+      mensaje.t -= dt;
+      g.fillStyle = 'rgba(0,0,0,.45)';
+      g.beginPath(); g.roundRect(W / 2 - 100, C.y + C.h / 2 - 26, 200, 52, 14); g.fill();
+      g.fillStyle = '#fff';
+      g.font = '900 26px system-ui';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(mensaje.txt, W / 2, C.y + C.h / 2);
+      if (mensaje.t <= 0) mensaje = null;
+    }
+    L.efectos(dt);
+  });
+  cronometro(j, 90, () => terminar());
+}
+
+const PIEZA = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
+const PROBLEMAS = [
+  { w: 'Kg1 Ra1 Pf2 Pg2 Ph2', b: 'Kg8 Pf7 Pg7 Ph7', sol: ['a1a8'], pista: 'El rey negro no tiene salida por detrás…' },
+  { w: 'Ke1 Qh5 Bc4 Ra1 Rh1 Nb1 Ng1 Bc1 Pa2 Pb2 Pc2 Pd2 Pe4 Pf2 Pg2 Ph2', b: 'Ke8 Qd8 Ra8 Rh8 Bc8 Bf8 Nc6 Nf6 Pa7 Pb7 Pc7 Pd7 Pe5 Pf7 Pg7 Ph7', sol: ['h5f7'], pista: 'El mate del pastor' },
+  { w: 'Kg1 Ne5 Pg2 Ph2', b: 'Kh8 Rg8 Pg7 Ph7', sol: ['e5f7'], pista: 'Mate de la coz: el rey se ahoga con sus piezas' },
+  { w: 'Kg6 Qa1', b: 'Kh8', sol: ['a1a8', 'a1g7'], pista: 'La dama con ayuda del rey' },
+  { w: 'Kg6 Rb2', b: 'Kh8', sol: ['b2b8'], pista: 'La torre a la última fila' },
+  { w: 'Kc3 Ra7 Rb6', b: 'Kh8', sol: ['b6b8'], pista: 'Mate de la escalera' },
+  { w: 'Kg1 Qh5 Bd3', b: 'Kg8 Rf8 Pf7 Pg7', sol: ['h5h7'], pista: 'Dama y alfil en diagonal' },
+  { w: 'Kg1 Rb7 Nf6', b: 'Kh8', sol: ['b7h7'], pista: 'Mate árabe: torre y caballo' }
+];
+
+export function jugarAjedrez(j, s) {
+  j.info('Juegas con blancas. Toca una pieza y luego la casilla: ¡encuentra el jaque mate en una jugada!');
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  const lado = Math.min(W - 24, H - 170);
+  const B = { x: (W - lado) / 2, y: 92, c: lado / 8 };
+  const orden = PROBLEMAS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  let idx = 0, resueltos = 0, intentos = 0, sel = null, piezas = null, anim = null, tt = 0, fin = false, estado = null, sacudir = 0, aviso = null;
+  const cargar = () => {
+    const p = PROBLEMAS[orden[idx]];
+    piezas = [];
+    for (const [lista, col] of [[p.w, 'w'], [p.b, 'b']]) for (const t of lista.split(' ')) piezas.push({ t: t[0], c: col, f: t.charCodeAt(1) - 97, r: Number(t[2]) - 1 });
+    intentos = 0; sel = null; estado = null;
+  };
+  cargar();
+  const marcar = () => marcador(j, `♞ Problema ${Math.min(idx + 1, PROBLEMAS.length)}/${PROBLEMAS.length} · ✔ ${resueltos}`);
+  marcar();
+  const casilla = p => { const f = Math.floor((p.x - B.x) / B.c), r = 7 - Math.floor((p.y - B.y) / B.c); return f >= 0 && f < 8 && r >= 0 && r < 8 ? [f, r] : null; };
+  const en = (f, r) => piezas.find(q => q.f === f && q.r === r);
+  const nombre = (f, r) => String.fromCharCode(97 + f) + (r + 1);
+  const siguiente = () => {
+    idx++;
+    if (idx >= PROBLEMAS.length) return terminar();
+    cargar();
+    marcar();
+  };
+  const mover = (desde, f, r) => {
+    const jug = nombre(desde.f, desde.r) + nombre(f, r);
+    const p = PROBLEMAS[orden[idx]];
+    if (p.sol.includes(jug)) {
+      const comida = en(f, r);
+      anim = { q: desde, x0: desde.f, y0: desde.r, f, r, t: 0, comida, ok: true };
+      resueltos++;
+      estado = 'mate';
+      s.sonido.arreglo();
+      marcar();
+    } else {
+      intentos++;
+      sacudir = 0.35;
+      s.sonido.error();
+      aviso = { t: 1.6, txt: intentos >= 2 ? `Era ${p.sol[0].slice(0, 2)} → ${p.sol[0].slice(2)}` : `No es mate. Pista: ${p.pista}` };
+      if (intentos >= 2) {
+        const [a, b] = [p.sol[0].slice(0, 2), p.sol[0].slice(2)];
+        const q = en(a.charCodeAt(0) - 97, Number(a[1]) - 1);
+        anim = { q, x0: q.f, y0: q.r, f: b.charCodeAt(0) - 97, r: Number(b[1]) - 1, t: 0, comida: en(b.charCodeAt(0) - 97, Number(b[1]) - 1), ok: false };
+        estado = 'visto';
+      }
+    }
+    sel = null;
+  };
+  L.abajo = p => {
+    if (fin || anim || estado) return;
+    const c = casilla(p);
+    if (!c) return;
+    const q = en(c[0], c[1]);
+    if (q && q.c === 'w') { sel = q; s.sonido.tic && s.sonido.tic(); return; }
+    if (sel) mover(sel, c[0], c[1]);
+  };
+  j.estadoBot = () => {
+    if (fin || anim || estado) return { nada: 1 };
+    const p = PROBLEMAS[orden[idx]];
+    const sol = Math.random() < 0.85 ? p.sol[0] : 'a1a2';
+    const pos = t => [B.x + (t.charCodeAt(0) - 97 + 0.5) * B.c, B.y + (7 - (Number(t[1]) - 1) + 0.5) * B.c];
+    return { a: pos(sol.slice(0, 2)), b: pos(sol.slice(2)) };
+  };
+  const terminar = () => {
+    if (fin) return;
+    fin = true;
+    setTimeout(() => { parar(); j.final(`¡${resueltos} de ${PROBLEMAS.length} mates encontrados! ♞`, Math.max(0, Math.min(1, resueltos / PROBLEMAS.length))); }, 600);
+  };
+  const parar = bucle(j, dt => {
+    tt += dt;
+    sacudir = Math.max(0, sacudir - dt);
+    if (anim) {
+      anim.t += dt * 2.5;
+      if (anim.t >= 1) {
+        if (anim.comida) piezas = piezas.filter(q => q !== anim.comida);
+        anim.q.f = anim.f; anim.q.r = anim.r;
+        const ok = anim.ok;
+        anim = null;
+        if (ok) { L.chispa(W / 2, B.y + lado / 2, '👑', 8); aviso = { t: 1.2, txt: '¡JAQUE MATE!' }; }
+        setTimeout(siguiente, ok ? 1300 : 1700);
+      }
+    }
+    g.fillStyle = '#3a2a20';
+    g.fillRect(0, 0, W, H);
+    const ox = sacudir ? Math.sin(tt * 70) * 5 : 0;
+    g.fillStyle = '#5a3a24';
+    g.beginPath(); g.roundRect(B.x - 10 + ox, B.y - 10, lado + 20, lado + 20, 10); g.fill();
+    for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
+      g.fillStyle = (f + r) % 2 ? '#f0dcb4' : '#b58863';
+      g.fillRect(B.x + f * B.c + ox, B.y + (7 - r) * B.c, B.c, B.c);
+    }
+    if (sel) { g.fillStyle = 'rgba(108,192,138,.55)'; g.fillRect(B.x + sel.f * B.c + ox, B.y + (7 - sel.r) * B.c, B.c, B.c); }
+    g.fillStyle = 'rgba(255,255,255,.7)';
+    g.font = `700 ${Math.round(B.c * 0.22)}px system-ui`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (let i = 0; i < 8; i++) { g.fillText(String.fromCharCode(97 + i), B.x + (i + 0.5) * B.c + ox, B.y + lado + 6); }
+    for (const q of piezas) {
+      let f = q.f, r = q.r;
+      if (anim && anim.q === q) { const k = Math.min(1, anim.t); f = anim.x0 + (anim.f - anim.x0) * k; r = anim.y0 + (anim.r - anim.y0) * k; }
+      if (anim && anim.comida === q && anim.t > 0.8) continue;
+      const x = B.x + (f + 0.5) * B.c + ox, y = B.y + (7.5 - r) * B.c;
+      g.font = `${Math.round(B.c * 0.82)}px "Segoe UI Symbol", "DejaVu Sans", serif`;
+      g.lineWidth = 2.2;
+      g.strokeStyle = q.c === 'w' ? '#2a2a2a' : '#e8e0d0';
+      g.fillStyle = q.c === 'w' ? '#fffaf0' : '#1f1a18';
+      g.strokeText(PIEZA[q.t], x, y + B.c * 0.04);
+      g.fillText(PIEZA[q.t], x, y + B.c * 0.04);
+      if (estado === 'mate' && !anim && q.t === 'K' && q.c === 'b') { g.strokeStyle = '#e0533f'; g.lineWidth = 3; g.strokeRect(x - B.c / 2 + 2, y - B.c / 2 + 2, B.c - 4, B.c - 4); }
+    }
+    g.fillStyle = '#f3e6d6';
+    g.font = '800 14px system-ui';
+    g.fillText('Juegan blancas · mate en 1', W / 2, 70);
+    if (aviso) {
+      aviso.t -= dt;
+      L.bocadillo(W / 2, B.y + lado + 44, aviso.txt, W - 30);
+      if (aviso.t <= 0) aviso = null;
+    }
+    L.efectos(dt);
+  });
+  cronometro(j, 120, () => terminar());
+}
+
+const PADS_D = [
+  { n: 'Charles', c: '#f2c15b', f: 'charles' },
+  { n: 'Caja', c: '#e8e8e8', f: 'caja' },
+  { n: 'Tom', c: '#e0533f', f: 'tom' },
+  { n: 'Plato', c: '#f2c15b', f: 'plato' },
+  { n: 'Bombo', c: '#3c7fd0', f: 'bombo' }
+];
+
+export function jugarBateria(j, s) {
+  j.info('Toca cada tambor justo cuando el aro de luz se cierre sobre él');
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  const top = 70, alto = H - top - 20;
+  const pr = Math.min(W * 0.12, alto * 0.11);
+  const pads = [
+    { x: W * 0.2, y: top + alto * 0.18, r: pr },
+    { x: W * 0.27, y: top + alto * 0.5, r: pr * 1.05 },
+    { x: W * 0.73, y: top + alto * 0.5, r: pr },
+    { x: W * 0.8, y: top + alto * 0.16, r: pr * 1.15 },
+    { x: W * 0.5, y: top + alto * 0.8, r: pr * 1.35 }
+  ].map((p, i) => ({ ...p, ...PADS_D[i], golpe: 0 }));
+  const APROX = 1.1;
+  let notas = [], tt = 0, aciertos = 0, perfectos = 0, fallos = 0, racha = 0, mejor = 0, total = 0, prox = 1.2, compas = 0, fin = false;
+  const marcar = () => marcador(j, `🥁 ${aciertos} golpes${racha >= 5 ? ` · racha ×${racha}` : ''}`);
+  marcar();
+  const sonar = f => {
+    const sn = s.sonido;
+    if (!sn.tono) return;
+    if (f === 'bombo') { sn.tono(70, 0, 0.25, { tipo: 'sine', volumen: 0.35 }); sn.tono(110, 0, 0.06, { tipo: 'triangle', volumen: 0.1 }); }
+    else if (f === 'caja') { sn.ruido && sn.ruido(0.12, { volumen: 0.18, freq: 1800, q: 0.6 }); sn.tono(190, 0, 0.08, { tipo: 'triangle', volumen: 0.1 }); }
+    else if (f === 'tom') { sn.tono(140, 0, 0.22, { tipo: 'sine', volumen: 0.25 }); }
+    else if (f === 'charles') { sn.ruido && sn.ruido(0.05, { volumen: 0.12, freq: 8000, q: 1 }); }
+    else { sn.ruido && sn.ruido(0.6, { volumen: 0.12, freq: 6000, q: 0.5 }); }
+  };
+  const PATRONES = [[4, 0, 1, 0, 4, 4, 1, 0], [4, 0, 1, 0, 4, 0, 1, 3], [4, 0, 1, 2, 4, 0, 1, 2], [4, 3, 1, 0, 4, 2, 1, 2], [0, 1, 0, 1, 4, 2, 2, 3]];
+  const golpear = i => {
+    const p = pads[i];
+    p.golpe = 0.15;
+    sonar(p.f);
+    let mejorN = null, d = 1;
+    for (const n of notas) if (n.p === i && !n.hecha) { const dd = Math.abs(n.t - tt); if (dd < d) { d = dd; mejorN = n; } }
+    if (mejorN && d < 0.17) {
+      mejorN.hecha = 'bien';
+      mejorN.vida = 0.3;
+      aciertos++;
+      racha++;
+      mejor = Math.max(mejor, racha);
+      const perf = d < 0.06;
+      if (perf) perfectos++;
+      L.flotar(p.x, p.y - p.r - 10, perf ? '¡Perfecto!' : 'Bien', perf ? '#f2c15b' : '#6cc08a');
+    } else { racha = 0; fallos++; }
+    marcar();
+  };
+  L.abajo = pt => {
+    let mejor = -1, dm = 1e9;
+    pads.forEach((p, i) => { const d = Math.hypot(pt.x - p.x, pt.y - p.y) - p.r; if (d < dm) { dm = d; mejor = i; } });
+    if (dm < 30) golpear(mejor);
+  };
+  j.botGolpe = i => golpear(i);
+  j.estadoBot = () => ({ notas: notas.filter(n => !n.hecha).map(n => [n.p, n.t - tt]) });
+  const parar = bucle(j, dt => {
+    tt += dt;
+    const bpm = Math.min(132, 96 + tt * 0.9);
+    const corchea = 60 / bpm / 2;
+    prox -= dt;
+    if (prox <= 0 && tt < 42) {
+      const pat = PATRONES[Math.min(PATRONES.length - 1, Math.floor(tt / 9))];
+      const v = pat[compas % 8];
+      if (!(v === 0 && Math.random() < 0.4 - Math.min(0.3, tt * 0.01))) { notas.push({ p: v, t: tt + APROX }); total++; }
+      compas++;
+      prox = corchea * (tt < 10 ? 2 : 1);
+    }
+    for (const n of notas) {
+      if (n.hecha) { n.vida -= dt; continue; }
+      if (tt - n.t > 0.18) { n.hecha = 'mal'; n.vida = 0.3; racha = 0; marcar(); }
+    }
+    notas = notas.filter(n => !n.hecha || n.vida > 0);
+    const fondo = g.createRadialGradient(W / 2, H * 0.45, 20, W / 2, H * 0.45, H * 0.8);
+    fondo.addColorStop(0, '#3a2a5a');
+    fondo.addColorStop(1, '#120c1c');
+    g.fillStyle = fondo;
+    g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 3; i++) {
+      const a = Math.sin(tt * 0.8 + i * 2) * 0.4;
+      g.fillStyle = ['rgba(240,124,154,.10)', 'rgba(79,216,255,.10)', 'rgba(242,193,91,.10)'][i];
+      g.beginPath(); g.moveTo(W * (0.2 + i * 0.3), 0); g.lineTo(W * (0.2 + i * 0.3) + Math.sin(a) * W - 60, H); g.lineTo(W * (0.2 + i * 0.3) + Math.sin(a) * W + 60, H); g.fill();
+    }
+    for (const p of pads) {
+      p.golpe = Math.max(0, p.golpe - dt);
+      const k = 1 - p.golpe * 0.6;
+      if (p.f === 'charles' || p.f === 'plato') {
+        g.strokeStyle = '#8d959c';
+        g.lineWidth = 3;
+        g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x, p.y + p.r * 2.2); g.stroke();
+        const gr = g.createRadialGradient(p.x - p.r * 0.3, p.y - p.r * 0.3, 2, p.x, p.y, p.r);
+        gr.addColorStop(0, '#fff3c0');
+        gr.addColorStop(1, '#c9972a');
+        g.fillStyle = gr;
+        g.beginPath(); g.ellipse(p.x, p.y + (p.golpe ? 3 : 0), p.r * k, p.r * 0.45 * k, Math.sin(tt * 30) * p.golpe, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(120,80,10,.5)';
+        g.lineWidth = 1;
+        for (let q = 1; q < 4; q++) { g.beginPath(); g.ellipse(p.x, p.y + (p.golpe ? 3 : 0), p.r * k * q / 4, p.r * 0.45 * k * q / 4, 0, 0, Math.PI * 2); g.stroke(); }
+      } else {
+        g.fillStyle = p.f === 'bombo' ? '#1f4f9a' : p.f === 'tom' ? '#a83a2a' : '#c9ced3';
+        g.beginPath(); g.arc(p.x, p.y + 6, p.r, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#c9ced3';
+        g.beginPath(); g.arc(p.x, p.y, p.r * 1.02, 0, Math.PI * 2); g.fill();
+        g.fillStyle = p.golpe ? '#fff' : p.f === 'tom' ? '#f6e6dc' : p.f === 'bombo' ? '#eef3fb' : '#f3efe6';
+        g.beginPath(); g.arc(p.x, p.y, p.r * 0.92 * k + p.r * 0.08, 0, Math.PI * 2); g.fill();
+        if (p.f === 'bombo') { g.fillStyle = '#3c7fd0'; g.font = `900 ${Math.round(p.r * 0.36)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('OUR PLACE', p.x, p.y); }
+      }
+      g.fillStyle = 'rgba(255,255,255,.6)';
+      g.font = '800 11px system-ui';
+      g.textAlign = 'center';
+      g.fillText(p.n, p.x, p.y + p.r + (p.f === 'charles' || p.f === 'plato' ? -p.r * 0.3 : 14));
+    }
+    for (const n of notas) {
+      const p = pads[n.p];
+      const falta = n.t - tt;
+      if (n.hecha) {
+        g.strokeStyle = n.hecha === 'bien' ? `rgba(108,192,138,${n.vida * 3})` : `rgba(224,83,63,${n.vida * 3})`;
+        g.lineWidth = 5;
+        g.beginPath(); g.arc(p.x, p.y, p.r * (1 + (0.3 - n.vida) * 2), 0, Math.PI * 2); g.stroke();
+        continue;
+      }
+      if (falta > APROX) continue;
+      const rr = p.r * (1 + Math.max(0, falta) / APROX * 1.1);
+      g.strokeStyle = Math.abs(falta) < 0.08 ? '#fff' : p.c === '#e8e8e8' ? '#4fd8ff' : p.c;
+      g.shadowColor = g.strokeStyle;
+      g.shadowBlur = 10;
+      g.lineWidth = 4;
+      g.globalAlpha = Math.min(1, (APROX - falta) * 3);
+      g.beginPath(); g.arc(p.x, p.y, rr, 0, Math.PI * 2); g.stroke();
+      g.globalAlpha = 1;
+      g.shadowBlur = 0;
+    }
+    if (tt > 44 && !fin) {
+      fin = true;
+      parar();
+      j.final(`¡${aciertos} golpes a ritmo!${mejor >= 10 ? ` Racha máxima: ${mejor}` : ''}`, Math.max(0, Math.min(1, (aciertos + perfectos * 0.3) / Math.max(10, total) )));
+    }
+    L.efectos(dt);
+  });
+  cronometro(j, 46, () => { if (!fin) { fin = true; parar(); j.final(`¡${aciertos} golpes a ritmo!`, Math.max(0, Math.min(1, aciertos / Math.max(10, total)))); } });
+}
+
+const CUERDAS_G = [['Mi', 82.4], ['La', 110], ['Re', 146.8], ['Sol', 196], ['Si', 246.9], ['Mi', 329.6]];
+
+export function jugarGuitarra(j, s) {
+  j.info('Desliza arriba o abajo para girar la clavija hasta dejar la aguja en el centro. Afina las 6 cuerdas y luego rasguea');
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  const cuerdas = CUERDAS_G.map(([n, f], i) => ({ n, f, des: (Math.random() < 0.5 ? -1 : 1) * (18 + Math.random() * 30), ok: false, vib: 0, i }));
+  let actual = 0, quieto = 0, tt = 0, fase = 'afinar', rasgueos = 0, ultimoY = null, pulso = 0, fin = false, inicio = 0, giro = 0;
+  const marcar = () => marcador(j, fase === 'afinar' ? `🎸 Cuerda ${actual + 1}/6 · afinadas ${cuerdas.filter(c => c.ok).length}` : `🎸 ¡Rasguea! ${rasgueos}/4`);
+  marcar();
+  const sonarCuerda = (c, vol = 0.12) => {
+    if (!s.sonido.tono) return;
+    const f = c.f * Math.pow(2, c.des / 1200);
+    s.sonido.tono(f, 0, 1.1, { tipo: 'triangle', volumen: vol });
+    s.sonido.tono(f * 2, 0, 0.6, { tipo: 'sine', volumen: vol * 0.3 });
+    c.vib = 1;
+  };
+  const mastil = { x: W * 0.5, top: 64, bajo: H * 0.62 };
+  const xs = i => mastil.x + (i - 2.5) * Math.min(18, W * 0.05);
+  L.abajo = p => { ultimoY = p.y; if (fase === 'rasguear') ultimoY = p.x; };
+  L.mover = p => {
+    if (!L.pulsado || ultimoY === null || fin) return;
+    if (fase === 'afinar') {
+      const dy = p.y - ultimoY;
+      cuerdas[actual].des -= dy * 0.35;
+      giro -= dy * 0.05;
+      ultimoY = p.y;
+    } else {
+      for (let i = 0; i < 6; i++) { const x = xs(i); if ((ultimoY - x) * (p.x - x) < 0) sonarCuerda(cuerdas[i], 0.07); }
+      if (Math.abs(p.x - ultimoY) > 0) {}
+      ultimoY = p.x;
+    }
+  };
+  L.arriba = () => {
+    if (fase === 'rasguear' && !fin) { rasgueos++; L.chispa(W / 2, H * 0.4, '🎶', 5); marcar(); if (rasgueos >= 4) terminar(); }
+    ultimoY = null;
+  };
+  j.botAfinar = d => { if (fase === 'afinar') cuerdas[actual].des += d; };
+  j.botRasguea = () => { cuerdas.forEach((c, i) => setTimeout(() => sonarCuerda(c, 0.07), i * 25)); L.arriba(); };
+  j.estadoBot = () => ({ fase, des: fase === 'afinar' ? cuerdas[actual].des : 0 });
+  const terminar = () => {
+    if (fin) return;
+    fin = true;
+    const seg = tt - inicio;
+    setTimeout(() => { parar(); j.final(`¡Guitarra afinada en ${Math.round(inicio)} s y canción tocada! 🎸`, Math.max(0.3, Math.min(1, 1.15 - inicio / 60))); }, 900);
+    void seg;
+  };
+  const parar = bucle(j, dt => {
+    tt += dt;
+    pulso -= dt;
+    const c = cuerdas[actual];
+    if (fase === 'afinar') {
+      if (pulso <= 0) { sonarCuerda(c); pulso = 1.3; }
+      if (Math.abs(c.des) < 4) {
+        quieto += dt;
+        if (quieto > 0.7) {
+          c.ok = true;
+          c.des = 0;
+          s.sonido.tono && s.sonido.tono(c.f * 4, 0, 0.15, { tipo: 'sine', volumen: 0.06 });
+          L.flotar(xs(actual), mastil.top + 40, '✔', '#6cc08a');
+          actual++;
+          quieto = 0;
+          pulso = 0.3;
+          if (actual >= 6) { fase = 'rasguear'; inicio = tt; actual = 5; s.sonido.arreglo(); }
+          marcar();
+        }
+      } else quieto = 0;
+    }
+    for (const q of cuerdas) q.vib = Math.max(0, q.vib - dt * 1.2);
+    const fondo = g.createLinearGradient(0, 0, 0, H);
+    fondo.addColorStop(0, '#f3e6d6');
+    fondo.addColorStop(1, '#d8c2a6');
+    g.fillStyle = fondo;
+    g.fillRect(0, 0, W, H);
+    const cuerpoY = mastil.bajo;
+    g.fillStyle = '#b5763a';
+    g.beginPath(); g.ellipse(W / 2, cuerpoY + 60, W * 0.42, 110, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#c98a4a';
+    g.beginPath(); g.ellipse(W / 2, cuerpoY + 60, W * 0.4, 104, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#2a1a10';
+    g.beginPath(); g.arc(W / 2, cuerpoY + 40, 34, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#7a4a2a';
+    g.fillRect(W / 2 - 40, cuerpoY + 100, 80, 10);
+    g.fillStyle = '#5a3a1e';
+    g.fillRect(xs(0) - 12, mastil.top + 50, xs(5) - xs(0) + 24, cuerpoY - mastil.top - 10);
+    g.fillStyle = '#c9ced3';
+    for (let k = 1; k < 8; k++) g.fillRect(xs(0) - 12, mastil.top + 50 + k * 34, xs(5) - xs(0) + 24, 2);
+    g.fillStyle = '#4a2e18';
+    g.beginPath(); g.roundRect(xs(0) - 26, mastil.top - 20, xs(5) - xs(0) + 52, 72, 12); g.fill();
+    cuerdas.forEach((q, i) => {
+      const lado = i < 3 ? -1 : 1;
+      const py = mastil.top - 6 + (i % 3) * 22;
+      const px = lado < 0 ? xs(0) - 40 : xs(5) + 40;
+      g.strokeStyle = '#d9d9d9';
+      g.lineWidth = 1;
+      g.beginPath(); g.moveTo(px, py); g.lineTo(xs(i), mastil.top + 50); g.stroke();
+      g.save();
+      g.translate(px, py);
+      if (i === actual && fase === 'afinar') g.rotate(giro);
+      g.fillStyle = i === actual && fase === 'afinar' ? '#f2c15b' : q.ok ? '#6cc08a' : '#e8e0d0';
+      g.beginPath(); g.ellipse(0, 0, 13, 8, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#8a6a2a';
+      g.lineWidth = 1.5;
+      g.stroke();
+      g.restore();
+      g.fillStyle = '#4b3426';
+      g.font = '800 10px system-ui';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(q.n, px + lado * 22, py);
+    });
+    cuerdas.forEach((q, i) => {
+      const x = xs(i);
+      g.strokeStyle = i === actual && fase === 'afinar' ? '#f2c15b' : '#e8e8e8';
+      g.lineWidth = 1 + (5 - i) * 0.35;
+      g.beginPath();
+      for (let y = mastil.top + 50; y <= cuerpoY + 105; y += 6) g.lineTo(x + Math.sin(y * 0.3 + tt * 60) * q.vib * 2.5, y);
+      g.stroke();
+    });
+    const af = { x: 18, y: H - 112, w: W - 36, h: 96 };
+    g.fillStyle = '#1f2328';
+    g.beginPath(); g.roundRect(af.x, af.y, af.w, af.h, 14); g.fill();
+    if (fase === 'afinar') {
+      const cx = af.x + af.w / 2, cy = af.y + af.h - 14;
+      g.strokeStyle = '#3a3f46';
+      g.lineWidth = 10;
+      g.beginPath(); g.arc(cx, cy, 64, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+      g.strokeStyle = '#6cc08a';
+      g.beginPath(); g.arc(cx, cy, 64, Math.PI * 1.5 - 0.06, Math.PI * 1.5 + 0.06); g.stroke();
+      const a = Math.PI * 1.5 + Math.max(-1, Math.min(1, c.des / 50)) * Math.PI * 0.35;
+      const okv = Math.abs(c.des) < 4;
+      g.strokeStyle = okv ? '#6cc08a' : '#e0533f';
+      g.lineWidth = 3;
+      g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * 70, cy + Math.sin(a) * 70); g.stroke();
+      g.fillStyle = '#fff';
+      g.font = '900 22px system-ui';
+      g.fillText(c.n, af.x + 34, af.y + 30);
+      g.font = '700 11px system-ui';
+      g.fillStyle = okv ? '#6cc08a' : '#aab';
+      g.fillText(okv ? '¡Afinada!' : c.des > 0 ? 'Muy aguda ↓' : 'Muy grave ↑', af.x + af.w - 50, af.y + 30);
+      g.fillStyle = '#aab';
+      g.fillText(`${c.des > 0 ? '+' : ''}${Math.round(c.des)}`, cx, af.y + 18);
+    } else {
+      g.fillStyle = '#6cc08a';
+      g.font = '900 18px system-ui';
+      g.fillText('¡Todas afinadas! 🎶', af.x + af.w / 2, af.y + 34);
+      g.fillStyle = '#fff';
+      g.font = '700 13px system-ui';
+      g.fillText('Desliza de lado sobre las cuerdas para rasguear', af.x + af.w / 2, af.y + 62);
+      g.fillText('●'.repeat(rasgueos) + '○'.repeat(Math.max(0, 4 - rasgueos)), af.x + af.w / 2, af.y + 82);
+    }
+    L.efectos(dt);
+  });
+  cronometro(j, 70, () => { if (!fin) { fin = true; parar(); const n = cuerdas.filter(c => c.ok).length; j.final(`${n} de 6 cuerdas afinadas`, Math.max(0, Math.min(1, n / 8))); } });
 }

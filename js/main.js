@@ -1,4 +1,4 @@
-import { jugarDiana, jugarConsola, jugarPinball } from './muebles4.js';
+import { jugarDiana, jugarConsola, jugarPinball, jugarBillar, jugarFutbolin, jugarAjedrez, jugarBateria, jugarGuitarra } from './muebles4.js';
 import { HUECO, PRUEBAS, borrarHueco } from './partida.js';
 import { modoAmistad } from './amistad.js';
 import * as THREE from 'three';
@@ -3916,7 +3916,7 @@ mas = new Mas({
 });
 
 const juegos = new Juegos({ sonido, miniaturas });
-const JUEGOS_MUEBLE = { diana: ['🎯', 'Diana de dardos', jugarDiana], consola: ['🎮', 'Gato Saltarín', jugarConsola], pinball: ['🎱', 'Pinball', jugarPinball] };
+const JUEGOS_MUEBLE = { diana: ['🎯', 'Diana de dardos', jugarDiana], consola: ['🎮', 'Gato Saltarín', jugarConsola], pinball: ['🎱', 'Pinball', jugarPinball], billar: ['🎱', 'Billar', jugarBillar], futbolin: ['⚽', 'Futbolín', jugarFutbolin], ajedrez: ['♞', 'Mate en uno', jugarAjedrez], bateria: ['🥁', 'Batería', jugarBateria], guitarra: ['🎸', 'Afina la guitarra', jugarGuitarra] };
 async function jugarMueble(id) {
   const d = JUEGOS_MUEBLE[id];
   if (!d) return;

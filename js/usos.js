@@ -494,6 +494,9 @@ export class Usos {
       this.ctx.guardar && this.ctx.guardar();
     } });
     if (def.id === 'consola' && this.ctx.jugarMueble) ops.push({ icono: '🎮', texto: 'Jugar', accion: () => this.ctx.jugarMueble('consola') });
+    const SALON = { 'mesa-billar': ['🎱', 'Jugar al billar', 'billar'], futbolin: ['⚽', 'Echar un futbolín', 'futbolin'], 'mesa-ajedrez': ['♞', 'Resolver un mate', 'ajedrez'], bateria: ['🥁', 'Tocar la batería', 'bateria'], guitarra: ['🎸', 'Afinar y tocar', 'guitarra'], 'guitarra-electrica': ['🎸', 'Afinar y tocar', 'guitarra'] };
+    const sj = SALON[def.id] || SALON[def.como];
+    if (sj && this.ctx.jugarMueble) ops.push({ icono: sj[0], texto: sj[1], accion: () => this.ctx.jugarMueble(sj[2]) });
     if (def.id === 'reloj-pie') ops.push({ icono: '🕰️', texto: 'La hora', accion: () => { const d = new Date(); const h = d.getHours() % 12 || 12; for (let i = 0; i < Math.min(h, 6); i++) sonido.tono(392, i * 0.55, 0.5, { tipo: 'sine', volumen: 0.06 }); ui.aviso(`🕰️ ¡Dong! Son las ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`); } });
     if ((def.como || def.id) === 'butaca') ops.push({ icono: '📖', texto: 'Leer', accion: () => { this.ctx.particulaEn(m, '📖', 2); sonido.mascota(); ui.aviso(['📖 Un capítulo más y ya…', '📚 Qué bien se lee aquí con una mantita', '☕ Lectura y cafecito: plan perfecto'][Math.floor(Math.random() * 3)]); this.ctx.registrar('relax'); } });
     if (def.id === 'bici') ops.push({ icono: '🚲', texto: 'Dar una vuelta', accion: () => { sonido.tono(880, 0, 0.08, { tipo: 'square', volumen: 0.04 }); sonido.tono(880, 0.14, 0.08, { tipo: 'square', volumen: 0.04 }); this.ctx.particulaEn(m, '💨', 3); ui.aviso(['🚲 Vuelta por el parque: ¡qué bien sienta el aire!', '🚲 Habéis pasado por la panadería y olía de maravilla', '🚲 Ramón os ha saludado desde el banco'][Math.floor(Math.random() * 3)]); this.ctx.registrar('relax'); } });

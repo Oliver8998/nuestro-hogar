@@ -133,12 +133,12 @@ function cielo(g, W, H) {
 const TONOS_CASA = ['#f2b8a0', '#f5d68a', '#a9d4c4', '#b9c9ea', '#e8b4cc', '#d9c3a5', '#c7dfa0', '#f0c9a0'];
 
 export function jugarPizza(j, s) {
+  j.info('Mira el número del pedido y toca ese portal. ¡Rápido, que se enfría!');
   const L = lienzo(j);
   const { g, W, H } = L;
   let bien = 0, mal = 0, propinas = 0;
   let casas = [], pedido = [], calor = 1;
   const moto = { x: W * 0.12, y: H * 0.2, ox: W * 0.12, oy: H * 0.2, tx: null, ty: null, t: 1 };
-  j.info('Mira el número del pedido y toca ese portal. ¡Rápido, que se enfría!');
   const cols = 4, filas = 3;
   const zona = { x: 8, y: H * 0.27, w: W - 16, h: H * 0.7 };
   const cw = zona.w / cols, ch = zona.h / filas;
@@ -317,11 +317,11 @@ const CARTA = [
 const CLIENTES = ['👩', '👨', '👵', '🧑‍🦱', '👩‍🦰', '🧔', '👱‍♀️', '🧑‍💼', '👴', '🧑‍🎨'];
 
 export function jugarBarista(j, s) {
+  j.info('Lee la carta y echa los ingredientes en orden. Si te equivocas, tira el vaso 🗑️');
   const L = lienzo(j);
   const { g, W, H } = L;
   let bien = 0, fallos = 0;
   let pedido, vaso = [], cliente, paciencia = 1, enfado = 0, llegada = 0;
-  j.info('Lee la carta y echa los ingredientes en orden. Si te equivocas, tira el vaso 🗑️');
   const claves = Object.keys(ING);
   const bw = (W - 32) / 3, bh = 54;
   const botones = claves.map((k, i) => ({ k, x: 10 + (i % 3) * (bw + 6), y: H - 196 + Math.floor(i / 3) * (bh + 8), w: bw, h: bh }));
@@ -505,11 +505,11 @@ const FLORES = [
 ];
 
 export function jugarFlorista(j, s) {
+  j.info('Pon justo las flores que pide el encargo (ni una más) y entrégalo');
   const L = lienzo(j);
   const { g, W, H } = L;
   let bien = 0, fallos = 0;
   let pedido = {}, ramo = [], cliente, paciencia = 1, enfado = 0;
-  j.info('Pon justo las flores que pide el encargo (ni una más) y entrégalo');
   const cubos = FLORES.map((f, i) => ({ i, x: 8 + (i % 3) * ((W - 16) / 3), y: H - 200 + Math.floor(i / 3) * 70, w: (W - 16) / 3 - 6, h: 64 }));
   const quitar = { x: 10, y: H - 62, w: W * 0.36, h: 50, texto: '↩️ Quitar' };
   const entregar = { x: W * 0.36 + 18, y: H - 62, w: W - W * 0.36 - 28, h: 50, texto: 'Entregar 💐', color: '#6cc08a', texto2: '#fff' };
@@ -676,10 +676,10 @@ export function jugarFlorista(j, s) {
 const DESTINOS = [{ c: '#e0533f', n: 'Madrid' }, { c: '#3c7fd0', n: 'Barcelona' }, { c: '#4fae5a', n: 'Sevilla' }];
 
 export function jugarAlmacen(j, s) {
+  j.info('Mete cada paquete en su camión antes de que se caiga de la cinta');
   const L = lienzo(j);
   const { g, W, H } = L;
   let bien = 0, mal = 0;
-  j.info('Mete cada paquete en su camión antes de que se caiga de la cinta');
   const cintaY = H * 0.3;
   const camionW = (W - 24) / 3;
   const camiones = DESTINOS.map((d, i) => ({ i, x: 8 + i * (camionW + 4), y: H * 0.56, w: camionW, h: H * 0.3, carga: 0, sale: 0 }));
@@ -848,11 +848,11 @@ export function jugarAlmacen(j, s) {
 }
 
 export function jugarFachada(j, s) {
+  j.info('Arrastra el dedo para pintar. ¡Las ventanas no se pintan!');
   const L = lienzo(j);
   const { g, W, H } = L;
   const colores = ['#f4b3be', '#9cc8b8', '#f2d06b', '#9cb8d9', '#c9a7d9', '#f2b48a'];
   const color = colores[azar(colores.length)];
-  j.info('Arrastra el dedo para pintar. ¡Las ventanas no se pintan!');
   const fx = 14, fy = H * 0.12, fw = W - 28, fh = H * 0.8;
   const plantas = 3;
   const filaH = fh / plantas;
@@ -1075,12 +1075,12 @@ function dinero(g, v, x, y, k = 1) {
 }
 
 export function jugarCajero(j, s) {
+  j.info('Toca monedas y billetes hasta dar el cambio exacto');
   const L = lienzo(j);
   const { g, W, H } = L;
   const VALORES = [5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5];
   let bien = 0, fallos = 0;
   let precio, paga, cambio, dado = [], productos = [], escaneo = 0, cliente, paciencia = 1, aviso = 0, avisoTxt = '';
-  j.info('Toca monedas y billetes hasta dar el cambio exacto');
   const cw = (W - 20) / 5;
   const cajon = VALORES.map((v, i) => ({ v, x: 10 + (i % 5) * cw, y: H - 196 + Math.floor(i / 5) * 66, w: cw - 4, h: 60 }));
   const quitar = { x: 10, y: H - 62, w: W * 0.36, h: 50, texto: '↩️ Quitar' };
@@ -1324,13 +1324,13 @@ function capaBurger(g, tipo, x, y, an) {
 }
 
 export function jugarBurger(j, s) {
+  j.info('El ingrediente se mueve: toca para soltarlo encima. ¡Que no se caiga!');
   const L = lienzo(j);
   const { g, W, H } = L;
   let hechas = 0, caidas = 0;
   let receta, capa = 0, x = 0, dir = 1, pila = [], cayendo = null, celebrando = 0, resbala = null;
   const AN = Math.min(150, W * 0.42);
   const platoY = H * 0.82;
-  j.info('El ingrediente se mueve: toca para soltarlo encima. ¡Que no se caiga!');
   const nueva = () => {
     const extras = barajar(['queso', 'lechuga', 'tomate', 'cebolla']).slice(0, 2 + azar(2));
     receta = ['pan-abajo', 'carne', ...(Math.random() < 0.3 ? ['queso', 'carne'] : []), ...extras, 'pan-arriba'];
@@ -1461,9 +1461,9 @@ export function jugarBurger(j, s) {
 }
 
 export function jugarDJ(j, s) {
+  j.info('Toca cada carril cuando la nota llegue a la línea');
   const L = lienzo(j);
   const { g, W, H } = L;
-  j.info('Toca cada carril cuando la nota llegue a la línea');
   const COLS = ['#ff5a6e', '#ffd34a', '#4ab0ff'];
   const tonos = [[523.3, 659.3, 784], [587.3, 740, 880], [659.3, 830.6, 987.8]];
   const notas = [];
@@ -1709,10 +1709,10 @@ function tulipan(g, x, y, k, color) {
 }
 
 export function jugarJardinero(j, s) {
+  j.info('Toca las malas hierbas 🌿 y los caracoles 🐌. ¡Las flores 🌷 no!');
   const L = lienzo(j);
   const { g, W, H } = L;
   let puntos = 0, t = 0, sig = 0;
-  j.info('Toca las malas hierbas 🌿 y los caracoles 🐌. ¡Las flores 🌷 no!');
   const hoyos = [];
   for (let f = 0; f < 4; f++) for (let c = 0; c < 3; c++) hoyos.push({ x: W * (0.2 + c * 0.3) + (f % 2 ? 14 : -14), y: H * (0.3 + f * 0.17), cosa: null, sale: 0, quita: null });
   const mariposas = Array.from({ length: 2 }, () => ({ x: Math.random() * W, y: H * 0.2, fase: Math.random() * 6 }));
@@ -1860,9 +1860,9 @@ function coche(g, x, y, color, tipo) {
 }
 
 export function jugarTaxi(j, s) {
+  j.info('Cambia de carril tocando a los lados o deslizando. Recoge a la gente 🙋 y esquiva el tráfico');
   const L = lienzo(j);
   const { g, W, H } = L;
-  j.info('Cambia de carril tocando a los lados o deslizando. Recoge a la gente 🙋 y esquiva el tráfico');
   let carril = 1, xTaxi = 1, t = 0, sig = 0.5, recogidos = 0, choques = 0, golpe = 0, recorrido = 0, muros = 0, atraviesa = 0;
   const cosas = [];
   const via = { x: W * 0.14, w: W * 0.72 };
@@ -2076,10 +2076,10 @@ function pino(g, x, y, k, tono) {
 }
 
 export function jugarFotografo(j, s) {
+  j.info('Cuando el animal pase por el centro del visor, ¡dispara! Tienes 10 fotos');
   const L = lienzo(j);
   const { g, W, H } = L;
   let fotos = 0, calidad = 0, animal, flash = 0, carrete = [];
-  j.info('Cuando el animal pase por el centro del visor, ¡dispara! Tienes 10 fotos');
   const esc = { x: 0, y: 30, w: W, h: H * 0.62 };
   const visor = { x: W / 2, y: esc.y + esc.h * 0.56, r: Math.min(W, esc.h) * 0.2 };
   const boton = { x: W / 2 - 90, y: H - 70, w: 180, h: 58, texto: '📸 Disparar', color: '#6cc08a', texto2: '#fff', fuente: 20 };
@@ -2209,12 +2209,12 @@ const TOPS = [
 ];
 
 export function jugarPastelero(j, s) {
+  j.info('Mira el orden en que se encienden y repítelo. Cada tarta lleva un adorno más');
   const L = lienzo(j);
   const { g, W, H } = L;
   const sec = [];
   let paso = 0, mostrando = true, nivel = 0, fin = false, encendido = [-1, 0], estado = 'Mira…', sacudida = 0;
   const puestos = [];
-  j.info('Mira el orden en que se encienden y repítelo. Cada tarta lleva un adorno más');
   const bw = (W - 36) / 2, bh = Math.min(96, H * 0.15);
   const cuencos = TOPS.map((t, i) => ({ i, x: 12 + (i % 2) * (bw + 12), y: H - 2 * bh - 26 + Math.floor(i / 2) * (bh + 10), w: bw, h: bh }));
   const tarta = { x: W / 2, y: H * 0.42, r: Math.min(W * 0.36, 130) };
@@ -2375,10 +2375,10 @@ function libro(g, b, x, y, alzado = false) {
 }
 
 export function jugarBiblioteca(j, s) {
+  j.info('Arrastra los libros del carrito a la estantería en orden, de menor a mayor. ¡Si te equivocas pierdes puntos!');
   const L = lienzo(j);
   const { g, W, H } = L;
   let colocados = 0, fallos = 0, estanterias = 0, pendientes = [], modoLetras = false, carro = [], puestos = [], cogido = null, completa = 0, aviso = 0, avisoTxt = '';
-  j.info('Arrastra los libros del carrito a la estantería en orden, de menor a mayor. ¡Si te equivocas pierdes puntos!');
   const valor = c => (modoLetras ? c.charCodeAt(0) * 1000 + Number(c.slice(1)) : Number(c));
   const carroY = H * 0.43, estY = H * 0.8;
   const marcar = () => marcador(j, `📚 ${estanterias} estanterías · ✅ ${colocados} · ❌ ${fallos}`);
@@ -2507,6 +2507,7 @@ export function jugarBiblioteca(j, s) {
 }
 
 export function jugarFontanero(j, s) {
+  j.info('Gira las piezas para unir la entrada 💧 con el grifo 🚰. ¡El agua empieza a salir sola!');
   const L = lienzo(j);
   const { g, W, H } = L;
   const C = 6, F = 8;
@@ -2514,7 +2515,6 @@ export function jugarFontanero(j, s) {
   const opuesto = b => ({ 1: 4, 2: 8, 4: 1, 8: 2 }[b]);
   const rot = m => ((m << 1) | (m >> 3)) & 15;
   let hechos = 0, fugas = 0, celdas, giro, llenas, entrada, salida, flujo, espera, ritmo, acabado = false, estadoFin = null, tFin = 0;
-  j.info('Gira las piezas para unir la entrada 💧 con el grifo 🚰. ¡El agua empieza a salir sola!');
   const T = Math.floor(Math.min((W - 70) / C, (H - 130) / F));
   const ox = Math.round((W - T * C) / 2), oy = 34;
   const abrir = { x: W / 2 - 110, y: oy + T * F + 14, w: 220, h: 46, texto: '💨 ¡Abrir el agua ya!', color: '#dbeefc', texto2: '#2f6fa8' };
@@ -2704,6 +2704,7 @@ export function jugarFontanero(j, s) {
 }
 
 export function jugarPescador(j, s) {
+  j.info('Cuando pique, mantén pulsado para subir la red y suelta para bajarla. ¡Que el pez no se salga!');
   const L = lienzo(j);
   const { g, W, H } = L;
   const PECES = [
@@ -2712,7 +2713,6 @@ export function jugarPescador(j, s) {
     { e: '🐡', n: 'Pez globo', vel: 3.0, salto: 0.7, prob: 0.18 },
     { e: '🦈', n: '¡Un tiburón!', vel: 4.0, salto: 0.9, prob: 0.07 }
   ];
-  j.info('Cuando pique, mantén pulsado para subir la red y suelta para bajarla. ¡Que el pez no se salga!');
   const ALTO_RED = 0.26;
   let fase = 'espera', espera = 1 + Math.random() * 1.5, z = 0.2, v = 0, f = 0.5, objetivo = 0.5, cambio = 0, p = 0.3, pez = null, pescados = [], escapados = 0, puntos = 0, dentro = false, salto = 0, tt = 0;
   const pista = { x: W - 78, y: 50, w: 40, h: H * 0.62 };
@@ -3023,9 +3023,9 @@ function buzon(g, b, abre, resalta) {
 }
 
 export function jugarCartero(j, s) {
+  j.info('Arrastra cada carta al buzón de su piso. La publicidad, a la papelera azul. ¡Las urgentes, rápido!');
   const L = lienzo(j);
   const { g, W, H } = L;
-  j.info('Arrastra cada carta al buzón de su piso. La publicidad, a la papelera azul. ¡Las urgentes, rápido!');
   let n = 6, orden = PISOS_C.slice(0, 6), bien = 0, mal = 0, urgentes = 0, entregadas = 0, tt = 0, carta = null, coge = null, vuela = null, aviso = null, sacudir = 0, espera = 0;
   const abre = {};
   const origen = { x: W * 0.6, y: H - 78 };
@@ -3254,9 +3254,9 @@ function nadador(g, n, tt) {
 }
 
 export function jugarSocorrista(j, s) {
+  j.info('Toca a quien se esté hundiendo para lanzarle el flotador. ¡Al que saluda o nada tranquilo, déjalo en paz!');
   const L = lienzo(j);
   const { g, W, H } = L;
-  j.info('Toca a quien se esté hundiendo para lanzarle el flotador. ¡Al que saluda o nada tranquilo, déjalo en paz!');
   const P = { x: 16, y: 56, w: W - 32, h: H - 56 - 96 };
   let salvados = 0, fallos = 0, perdidos = 0, tt = 0;
   const vuelos = [];
@@ -3413,9 +3413,9 @@ const CERRADURAS = [
 ];
 
 export function jugarCerrajero(j, s) {
+  j.info('Toca cuando la aguja esté en la zona verde para subir cada pistón. Si fallas, se cae uno.');
   const L = lienzo(j);
   const { g, W, H } = L;
-  j.info('Toca cuando la aguja esté en la zona verde para subir cada pistón. Si fallas, se cae uno.');
   let abiertas = 0, fijados = 0, fallos = 0, tt = 0, ph = Math.random() * 6, pos = 0.5, zc = 0.5, bloqueo = 0, abriendo = 0, temblor = 0, salto = [];
   let pins = 3, vel = 0.85, cerr = CERRADURAS[0];
   const ancho = () => Math.max(0.09, 0.22 - abiertas * 0.025 - fijados * 0.01);
@@ -3567,9 +3567,9 @@ const COLOR_PLATO = { '🍣': '#e0533f', '🍙': '#3c7fd0', '🍤': '#f2c15b', '
 const CLIENTES_S = ['👩', '👨‍🦰', '👵', '🧑', '👱‍♀️', '🧔', '👧', '🧑‍🦳', '👨‍💼', '👩‍🎤'];
 
 export function jugarSushi(j, s) {
+  j.info('Arrastra cada plato de la cinta hasta el cliente que lo ha pedido. ¡Que no se cansen de esperar!');
   const L = lienzo(j);
   const { g, W, H } = L;
-  j.info('Arrastra cada plato de la cinta hasta el cliente que lo ha pedido. ¡Que no se cansen de esperar!');
   let servidos = 0, fallos = 0, enfadados = 0, tt = 0, saleEn = 0.3, desplaz = 0, coge = null;
   const cintaY = H * 0.6, cintaH = 74;
   const platos = [];
@@ -3810,9 +3810,9 @@ function cucurucho(g, x, y, k = 1) {
 }
 
 export function jugarHeladeria(j, s) {
+  j.info('Mueve el cucurucho. Coge las bolas en el orden del pedido, de abajo a arriba. ¡Una equivocada estropea el helado!');
   const L = lienzo(j);
   const { g, W, H } = L;
-  j.info('Mueve el cucurucho. Coge las bolas en el orden del pedido, de abajo a arriba. ¡Una equivocada estropea el helado!');
   let x = W / 2, meta = W / 2, pedido = [], llevo = 0, helados = 0, estropeados = 0, guindas = 0, tt = 0, prox = 0.5, cambiando = 0, cliente = '🧒', plof = [], sale = null;
   const caen = [];
   const R = 22, conoY = H - 92;
@@ -3966,10 +3966,10 @@ const PANES_P = [
 ];
 
 export function jugarPanadero(j, s) {
+  j.info('Toca cada pan cuando la barra llegue a la zona dorada. ¡Si te pasas, se quema!');
   const L = lienzo(j);
   const { g, W, H } = L;
   const DORADO = [0.7, 0.92], PERFECTO = [0.77, 0.85], QUEMA = 1.18;
-  j.info('Toca cada pan cuando la barra llegue a la zona dorada. ¡Si te pasas, se quema!');
   let buenos = 0, perfectos = 0, quemados = 0, crudos = 0, racha = 0, tt = 0;
   const cesta = [];
   const humo = [];
@@ -4103,10 +4103,10 @@ export function jugarPanadero(j, s) {
 }
 
 export function jugarLavacoches(j, s) {
+  j.info('Frota el barro con la 🧽 hasta hacer espuma y luego cambia a la 🚿 para aclararla');
   const L = lienzo(j);
   const { g, W, H } = L;
   const COCHES = ['🚗', '🚙', '🚕', '🚐', '🏎️', '🚓'];
-  j.info('Frota el barro con la 🧽 hasta hacer espuma y luego cambia a la 🚿 para aclararla');
   let herr = 'esponja', coche = null, lavados = 0, n = 4, salida = 0, anterior = null, gotas = [], avisado = 0, tt = 0;
   const tam = Math.min(W * 0.62, 210), cy = Math.min(H * 0.46, 250);
   const bE = { x: 16, y: H - 74, w: W / 2 - 24, h: 56, texto: '🧽 Esponja', fuente: 17 };
@@ -4241,13 +4241,13 @@ export function jugarLavacoches(j, s) {
 }
 
 export function jugarMusico(j, s) {
+  j.info('Toca el carril cuando la nota pase por la línea');
   const L = lienzo(j);
   const { g, W, H } = L;
   const ACORDES = [[262, 330, 392], [294, 349, 440], [330, 392, 494]];
   const COLORES = ['#e0533f', '#f2c15b', '#3c7fd0'];
   const INSTR = ['🎸', '🥁', '🎺'];
   const GENTE = ['🧑', '👩', '👨‍🦳', '👧', '🧔', '👵', '🧑‍🦱', '👨‍👧', '👩‍🦰', '🕺'];
-  j.info('Toca el carril cuando la nota pase por la línea');
   const VIAJE = 1.7, LINEA = 0.84;
   const pista = { x: W * 0.06, y: 48, w: W * 0.88, h: H - 48 - 120 };
   let notas = [], puntos = 0, racha = 0, mejor = 0, monedas = 0, aciertos = 0, fallos = 0, tt = 0, prox = 1, acorde = 0, golpe = [0, 0, 0], caen = [];
@@ -4385,9 +4385,9 @@ const VEHICULOS_M = [
 ];
 
 export function jugarMecanico(j, s) {
+  j.info('Mantén pulsado para inflar y suelta dentro de la zona verde. Si te quedas corto, sigue inflando');
   const L = lienzo(j);
   const { g, W, H } = L;
-  j.info('Mantén pulsado para inflar y suelta dentro de la zona verde. Si te quedas corto, sigue inflando');
   let v = null, rueda = 0, p = 0, sujeto = 0, quieto = 0, zona = [0.6, 0.74], ok = 0, perfectas = 0, reventadas = 0, idx = 0, espera = 0, tt = 0, entra = 0, pum = 0, inflando = false;
   const marcar = () => marcador(j, `🛞 ${ok} ruedas · 💥 ${reventadas} reventadas`);
   const nuevaRueda = () => {
@@ -4550,9 +4550,9 @@ function llave(g, x, y, color, k = 1) {
 }
 
 export function jugarRecepcion(j, s) {
+  j.info('Toca la llave que pide el primer huésped. Si viene a devolverla, toca su gancho vacío');
   const L = lienzo(j);
   const { g, W, H } = L;
-  j.info('Toca la llave que pide el primer huésped. Si viene a devolverla, toca su gancho vacío');
   const tablero = { x: 14, y: 52, w: W - 28, h: Math.min(H * 0.44, 236) };
   const cw = (tablero.w - 20) / 4, ch = (tablero.h - 20) / 3;
   const ganchos = HAB_R.map((n, i) => ({ n, x: tablero.x + 10 + (i % 4) * cw, y: tablero.y + 10 + Math.floor(i / 4) * ch, w: cw, h: ch, tiembla: 0, brillo: 0 }));

@@ -1,4 +1,24 @@
 export const INTROS = {
+ "mue:billar": {
+  "que": "Billar americano: 10 bolas y 12 tiros para dejar la mesa limpia",
+  "como": "Arrastra hacia atrás desde cualquier sitio: la línea te enseña hacia dónde irá la blanca y la barra la fuerza. Suelta para tirar. Si metes la blanca, pierdes un tiro"
+ },
+ "mue:futbolin": {
+  "que": "Futbolín contra la máquina: el primero que meta 5 goles gana",
+  "como": "Arrastra a izquierda y derecha para mover tus jugadores azules. Toca la pantalla para chutar justo cuando la bola llegue a uno de ellos"
+ },
+ "mue:ajedrez": {
+  "que": "8 problemas de ajedrez: en todos hay jaque mate en una sola jugada",
+  "como": "Juegas con blancas. Toca la pieza que quieres mover y luego la casilla. Si fallas te doy una pista, y al segundo fallo te enseño la solución"
+ },
+ "mue:bateria": {
+  "que": "Toca la batería siguiendo el ritmo",
+  "como": "Los aros de luz se van cerrando sobre cada tambor y platillo. Tócalo justo cuando el aro llegue al borde. Si vas a tiempo, la racha sube"
+ },
+ "mue:guitarra": {
+  "que": "La guitarra está desafinada: afínala cuerda a cuerda y toca",
+  "como": "Desliza el dedo arriba o abajo para girar la clavija hasta que la aguja quede en el centro verde. Cuando estén las 6 afinadas, desliza de lado sobre las cuerdas para rasguear"
+ },
  "mue:consola": {
   "que": "Un juego de plataformas en la tele: el gato salta solo y tú lo guías hacia arriba",
   "como": "Mantén pulsado a la izquierda o a la derecha para moverlo. Las plataformas azules se mueven, las marrones se rompen y los muelles rojos te lanzan muy alto. Coge los peces 🐟 y no te caigas"

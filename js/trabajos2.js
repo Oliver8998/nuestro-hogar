@@ -53,7 +53,7 @@ function bucle(j, fn) {
 }
 
 const marcador = (j, texto) => {
-  const el = j.cuerpo.querySelector('.t2-marcador');
+  const el = j.cuerpo.querySelector('.t2-marcador, .tb-marcador');
   if (el) el.innerHTML = texto;
 };
 

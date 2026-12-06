@@ -1603,3 +1603,14 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
   - Videoconsola con juego propio «Gato Saltarín»: plataformas en pixel art, gato que salta solo, plataformas que se mueven, que se rompen y muelles, peces que suman, cielo que pasa de día a atardecer y a noche estrellada según subes.
   - Máquina de pinball con juego propio: palas con física (se pueden usar las dos a la vez), 3 bumpers, tirachinas, 3 dianas abatibles con bonus, 3 luces arriba que suben el multiplicador, bola salvada al empezar y 3 bolas.
   - La recreativa sigue con NEON RUN. Intros mue:consola y mue:pinball con vídeo.
+
+## v241
+- Muebles de salón con juego propio (js/muebles4.js), con su intro y vídeo:
+  - Billar (mesa-billar): 10 bolas, 12 tiros, apuntar arrastrando con línea de guía y barra de fuerza, falta si se mete la blanca.
+  - Futbolín: 4 barras, tú con los azules contra la máquina, a 5 goles; las bolas atascadas se desatascan solas.
+  - Mesa de ajedrez: «Mate en uno», 8 problemas con pista y solución.
+  - Batería: aros de luz que se cierran sobre 5 tambores y platillos, ritmo que se acelera.
+  - Guitarra (y guitarra eléctrica): afinador con clavijas y aguja, 6 cuerdas, y rasgueo final.
+- Arreglado: el marcador de todos los trabajos en canvas no se veía (buscaba .t2-marcador).
+- Arreglado: el lienzo se medía antes de poner la explicación de arriba y salía estirado; ahora la explicación va antes.
+- Vídeos de cómo se juega regrabados para los 25 trabajos y los 8 juegos de muebles, ya sin estirar y con marcador.
