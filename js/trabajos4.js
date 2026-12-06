@@ -2893,3 +2893,1066 @@ export function jugarPescador(j, s) {
   });
   cronometro(j, 60, () => { parar(); j.final(pescados.length ? `¡${pescados.length} peces! ${pescados.join('')}` : 'Hoy no picaba nada…', Math.max(0, Math.min(1, (puntos - escapados * 0.3) / 6))); });
 }
+
+const PISOS_C = ['1ºA', '1ºB', '2ºA', '2ºB', '3ºA', '3ºB', '4ºA', '4ºB'];
+const VECINOS_C = ['Sra. Gómez', 'Familia Ruiz', 'D. Pedro Sanz', 'Lucía Martín', 'Hnos. Vega', 'Sr. Ortega', 'Ana y Luis', 'Dña. Carmen'];
+const PUBLIS = [['¡OFERTA!', '🍕', '-50%'], ['SUPER', '🛒', '2x1'], ['GIMNASIO', '💪', 'GRATIS'], ['PIZZERÍA', '🍕', '3x2'], ['MUEBLES', '🛋️', 'REBAJAS']];
+
+function sobre(g, c, x, y, k = 1) {
+  g.save();
+  g.translate(x, y);
+  g.scale(k, k);
+  g.rotate(c.rot || 0);
+  const w = 150, h = 94;
+  g.fillStyle = 'rgba(0,0,0,.2)';
+  g.beginPath();
+  g.roundRect(-w / 2 + 3, -h / 2 + 5, w, h, 6);
+  g.fill();
+  if (c.tipo === 'publi') {
+    const pb = PUBLIS[c.pub];
+    g.fillStyle = '#ffe066';
+    g.beginPath();
+    g.roundRect(-w / 2, -h / 2, w, h, 6);
+    g.fill();
+    g.save();
+    g.clip();
+    g.fillStyle = '#ffcf33';
+    for (let i = -6; i < 8; i++) { g.beginPath(); g.moveTo(i * 24, -h); g.lineTo(i * 24 + 12, -h); g.lineTo(i * 24 - 40, h); g.lineTo(i * 24 - 52, h); g.fill(); }
+    g.restore();
+    g.fillStyle = '#d93a2f';
+    g.font = '900 20px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(pb[0], -12, -22);
+    emoji(g, pb[1], -40, 18, 30);
+    g.fillStyle = '#d93a2f';
+    g.beginPath();
+    g.arc(36, 14, 24, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#fff';
+    g.font = '900 15px system-ui, sans-serif';
+    g.fillText(pb[2], 36, 15);
+  } else {
+    g.fillStyle = c.color;
+    g.beginPath();
+    g.roundRect(-w / 2, -h / 2, w, h, 6);
+    g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.1)';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(-w / 2, -h / 2);
+    g.lineTo(0, 2);
+    g.lineTo(w / 2, -h / 2);
+    g.stroke();
+    if (c.tipo === 'urgente') {
+      g.fillStyle = '#e0533f';
+      g.fillRect(-w / 2, h / 2 - 12, w, 12);
+      g.fillStyle = '#fff';
+      g.font = '900 9px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('URGENTE · URGENTE · URGENTE', 0, h / 2 - 6);
+    }
+    g.fillStyle = c.tipo === 'urgente' ? '#e0533f' : '#3c7fd0';
+    g.fillRect(w / 2 - 34, -h / 2 + 8, 26, 30);
+    g.fillStyle = '#fff';
+    for (let i = 0; i < 4; i++) {
+      g.beginPath(); g.arc(w / 2 - 34 + 3 + i * 6.7, -h / 2 + 8, 1.6, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(w / 2 - 34 + 3 + i * 6.7, -h / 2 + 38, 1.6, 0, Math.PI * 2); g.fill();
+    }
+    emoji(g, c.tipo === 'urgente' ? '⚡' : '✉️', w / 2 - 21, -h / 2 + 23, 15);
+    g.fillStyle = '#4b3426';
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.font = '700 12px system-ui, sans-serif';
+    g.fillText(c.nombre, -w / 2 + 12, -4);
+    g.font = '11px system-ui, sans-serif';
+    g.fillStyle = '#7a6a5a';
+    g.fillText('C/ Mayor, 12', -w / 2 + 12, 12);
+    g.font = '900 22px system-ui, sans-serif';
+    g.fillStyle = '#2f5f9e';
+    g.fillText(c.p, -w / 2 + 12, 32);
+  }
+  g.restore();
+}
+
+function buzon(g, b, abre, resalta) {
+  g.fillStyle = 'rgba(0,0,0,.2)';
+  g.beginPath();
+  g.roundRect(b.x + 2, b.y + 4, b.w, b.h, 6);
+  g.fill();
+  const gr = g.createLinearGradient(b.x, b.y, b.x + b.w, b.y + b.h);
+  gr.addColorStop(0, resalta ? '#ffe9a0' : '#e2c27a');
+  gr.addColorStop(1, resalta ? '#f5cf60' : '#b8913f');
+  g.fillStyle = gr;
+  g.beginPath();
+  g.roundRect(b.x, b.y, b.w, b.h, 6);
+  g.fill();
+  g.strokeStyle = '#8a6a2a';
+  g.lineWidth = 2;
+  g.stroke();
+  const sw = b.w * 0.66, sx = b.x + (b.w - sw) / 2, sy = b.y + b.h * 0.2;
+  g.fillStyle = '#3a2a14';
+  g.beginPath();
+  g.roundRect(sx, sy, sw, 9, 3);
+  g.fill();
+  g.save();
+  g.translate(sx, sy);
+  g.scale(1, 1 - abre * 1.6);
+  g.fillStyle = '#d4b060';
+  g.beginPath();
+  g.roundRect(0, -6, sw, 8, 3);
+  g.fill();
+  g.restore();
+  g.fillStyle = '#fffdf6';
+  g.beginPath();
+  g.roundRect(b.x + b.w * 0.18, b.y + b.h * 0.48, b.w * 0.64, 24, 4);
+  g.fill();
+  g.strokeStyle = '#8a6a2a';
+  g.lineWidth = 1;
+  g.stroke();
+  g.fillStyle = '#4b3426';
+  g.font = '900 16px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(b.p, b.x + b.w / 2, b.y + b.h * 0.48 + 12);
+  g.fillStyle = '#6a4a1a';
+  g.beginPath();
+  g.arc(b.x + b.w - 12, b.y + b.h - 12, 3.5, 0, Math.PI * 2);
+  g.fill();
+}
+
+export function jugarCartero(j, s) {
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  j.info('Arrastra cada carta al buzón de su piso. La publicidad, a la papelera azul. ¡Las urgentes, rápido!');
+  let n = 6, orden = PISOS_C.slice(0, 6), bien = 0, mal = 0, urgentes = 0, entregadas = 0, tt = 0, carta = null, coge = null, vuela = null, aviso = null, sacudir = 0, espera = 0;
+  const abre = {};
+  const origen = { x: W * 0.6, y: H - 78 };
+  const papelera = { x: 12, y: H - 128, w: 74, h: 110 };
+  const huecos = () => {
+    const cols = n === 6 ? 3 : 4;
+    const y0 = 54, alto = Math.min(H * 0.46, 260), bh = alto / 2, bw = (W - 24) / cols;
+    return orden.map((p, i) => ({ p, x: 12 + (i % cols) * bw + 5, y: y0 + Math.floor(i / cols) * bh + 5, w: bw - 10, h: bh - 10 }));
+  };
+  const nueva = () => {
+    const r = Math.random();
+    const tipo = r < 0.18 ? 'publi' : r < 0.4 ? 'urgente' : 'normal';
+    const p = orden[azar(n)];
+    carta = { tipo, p, nombre: VECINOS_C[PISOS_C.indexOf(p)], pub: azar(PUBLIS.length), x: W + 100, y: origen.y, t: 0, rot: (Math.random() - 0.5) * 0.08, color: ['#fff8e8', '#e8f1ff', '#fdeaf0', '#eef8e6'][azar(4)] };
+  };
+  const marcar = () => marcador(j, `📬 ${bien} bien · ⚡ ${urgentes} urgentes · ❌ ${mal}`);
+  marcar();
+  nueva();
+  const enCaja = (p, b) => p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h;
+  L.abajo = p => {
+    if (!carta || vuela || Math.abs(p.x - carta.x) > 80 || Math.abs(p.y - carta.y) > 52) return;
+    coge = { dx: p.x - carta.x, dy: p.y - carta.y };
+    s.sonido.tic && s.sonido.tic();
+  };
+  L.mover = p => { if (coge && carta) { carta.x = p.x - coge.dx; carta.y = p.y - coge.dy; } };
+  L.arriba = p => {
+    if (!coge || !carta) return;
+    coge = null;
+    const b = huecos().find(q => enCaja(p, q));
+    const papel = enCaja(p, papelera);
+    if (!b && !papel) return;
+    let ok;
+    if (papel) ok = carta.tipo === 'publi';
+    else ok = carta.tipo !== 'publi' && b.p === carta.p;
+    if (ok) {
+      bien++;
+      entregadas++;
+      if (carta.tipo === 'urgente' && carta.t < 4) { urgentes++; L.flotar(p.x, p.y - 20, '⚡ ¡A tiempo!', '#e0533f'); }
+      else L.flotar(p.x, p.y - 20, papel ? '🗑️ Al reciclaje' : '✔ Entregada', '#3a8f5a');
+      s.sonido.tono ? s.sonido.tono(880, 0, 0.08, { tipo: 'triangle', volumen: 0.06 }) : 0;
+      vuela = { c: carta, x0: carta.x, y0: carta.y, x1: papel ? papelera.x + papelera.w / 2 : b.x + b.w / 2, y1: papel ? papelera.y + 10 : b.y + b.h * 0.22, t: 0, p: papel ? null : b.p };
+      if (!papel) abre[b.p] = 1;
+      carta = null;
+      if (entregadas === 8 && n === 6) { n = 8; orden = PISOS_C.slice(); aviso = { t: 0, txt: '¡Han llegado vecinos nuevos al 4º!' }; }
+      else if (entregadas === 14) { barajar(orden); aviso = { t: 0, txt: '¡El portero ha cambiado los buzones de sitio!' }; }
+    } else {
+      mal++;
+      sacudir = 0.4;
+      s.sonido.error();
+      L.flotar(p.x, p.y - 20, papel ? '¡Eso no es publicidad!' : carta.tipo === 'publi' ? 'La publi, a la papelera' : `No, es del ${carta.p}`, '#d9534f');
+    }
+    marcar();
+  };
+  j.estadoBot = () => {
+    if (!carta || vuela || coge || carta.x > W) return { nada: 1 };
+    const b = huecos().find(q => q.p === carta.p);
+    const hasta = carta.tipo === 'publi' ? [papelera.x + papelera.w / 2, papelera.y + 40] : [b.x + b.w / 2, b.y + b.h / 2];
+    return { desde: [carta.x, carta.y], hasta };
+  };
+  const parar = bucle(j, dt => {
+    tt += dt;
+    sacudir = Math.max(0, sacudir - dt);
+    for (const k in abre) abre[k] = Math.max(0, abre[k] - dt * 2.5);
+    paredBonita(g, W, H, 1);
+    g.fillStyle = '#8a6a4a';
+    g.fillRect(0, H - 150, W, 150);
+    g.fillStyle = '#9f7d5a';
+    for (let x = 0; x < W; x += 60) g.fillRect(x + 1, H - 150, 58, 150);
+    g.fillStyle = 'rgba(0,0,0,.18)';
+    g.fillRect(0, H - 150, W, 6);
+    const hs = huecos();
+    const fondoB = { x: 6, y: 48, w: W - 12, h: hs[hs.length - 1].y + hs[hs.length - 1].h + 8 - 48 };
+    g.fillStyle = '#6b4a2a';
+    g.beginPath();
+    g.roundRect(fondoB.x, fondoB.y, fondoB.w, fondoB.h, 8);
+    g.fill();
+    for (const b of hs) buzon(g, b, abre[b.p] || 0, coge && carta && L.puntero && enCaja(L.puntero, b));
+    const pa = papelera;
+    const sobreP = coge && L.puntero && enCaja(L.puntero, pa);
+    g.fillStyle = sobreP ? '#5aa8f0' : '#2f7fd0';
+    g.beginPath();
+    g.moveTo(pa.x, pa.y + 14);
+    g.lineTo(pa.x + pa.w, pa.y + 14);
+    g.lineTo(pa.x + pa.w - 8, pa.y + pa.h);
+    g.lineTo(pa.x + 8, pa.y + pa.h);
+    g.fill();
+    g.fillStyle = '#1f5fa8';
+    g.beginPath();
+    g.roundRect(pa.x - 4, pa.y, pa.w + 8, 16, 5);
+    g.fill();
+    g.fillStyle = '#fff';
+    g.font = '900 10px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.fillText('PAPEL', pa.x + pa.w / 2, pa.y + 50);
+    emoji(g, '♻️', pa.x + pa.w / 2, pa.y + 76, 22);
+    g.fillStyle = '#c8a26a';
+    g.beginPath();
+    g.ellipse(W * 0.6, H - 24, 92, 14, 0, 0, Math.PI * 2);
+    g.fill();
+    if (carta) {
+      carta.t += dt;
+      if (!coge && (Math.abs(carta.x - origen.x) > 1 || Math.abs(carta.y - origen.y) > 1)) {
+        carta.x += (origen.x - carta.x) * Math.min(1, dt * 9);
+        carta.y += (origen.y - carta.y) * Math.min(1, dt * 9);
+      }
+      const sx = sacudir > 0 ? Math.sin(tt * 60) * 6 * sacudir : 0;
+      sobre(g, carta, carta.x + sx, carta.y, coge ? 0.8 : 1);
+      if (carta.tipo === 'urgente' && carta.t < 4) {
+        g.strokeStyle = '#e0533f';
+        g.lineWidth = 4;
+        g.beginPath();
+        g.arc(carta.x + 68, carta.y - 50, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - carta.t / 4));
+        g.stroke();
+        emoji(g, '⏱️', carta.x + 68, carta.y - 50, 13);
+      }
+    } else if (!vuela) {
+      espera += dt;
+      if (espera > 0.12) { espera = 0; nueva(); }
+    }
+    if (vuela) {
+      vuela.t += dt * 3.2;
+      const k = Math.min(1, vuela.t);
+      sobre(g, vuela.c, vuela.x0 + (vuela.x1 - vuela.x0) * k, vuela.y0 + (vuela.y1 - vuela.y0) * k - Math.sin(k * Math.PI) * 40, 0.8 - k * 0.6);
+      if (k >= 1) vuela = null;
+    }
+    if (aviso) {
+      aviso.t += dt;
+      if (aviso.t > 2.4) aviso = null;
+      else L.bocadillo(W / 2, H * 0.5 + 10, aviso.txt, W - 30);
+    }
+    L.efectos(dt);
+  });
+  cronometro(j, 50, () => {
+    parar();
+    j.final(`¡${bien} cartas repartidas!${urgentes ? ` ${urgentes} urgentes a tiempo` : ''}${mal ? ` (${mal} fallos)` : ''}`, Math.max(0, Math.min(1, (bien + urgentes * 0.5 - mal * 1.5) / 20)));
+  });
+}
+
+const GORROS_S = ['#e0533f', '#3c7fd0', '#f2c15b', '#6cc08a', '#a070d8', '#f08c2a', '#e58f9e'];
+const PIEL_S = ['#f5d0b0', '#e8b48a', '#c68c5e', '#8d5a3b', '#f2c9a5', '#dba37a', '#f0c6a0'];
+
+function nadador(g, n, tt) {
+  const { x, y } = n;
+  const piel = n.piel, gorro = n.gorro;
+  const dir = n.vx > 0 ? 1 : -1;
+  g.save();
+  g.translate(x, y);
+  if (n.estado === 'hunde') {
+    const b = Math.sin(tt * 9 + n.fase) * 3 + 3;
+    g.fillStyle = 'rgba(255,255,255,.45)';
+    for (let i = 0; i < 4; i++) { const r = ((tt * 20 + i * 7) % 24) + 10; g.globalAlpha = 1 - r / 34; g.beginPath(); g.ellipse(0, 4, r, r * 0.4, 0, 0, Math.PI * 2); g.fill(); }
+    g.globalAlpha = 1;
+    g.strokeStyle = piel;
+    g.lineWidth = 5;
+    g.lineCap = 'round';
+    for (const sgn of [-1, 1]) {
+      const a = Math.sin(tt * 14 + sgn) * 0.5;
+      g.beginPath();
+      g.moveTo(sgn * 8, b);
+      g.lineTo(sgn * (14 + Math.sin(a) * 6), b - 18 - Math.cos(tt * 14 + sgn) * 5);
+      g.stroke();
+    }
+    g.fillStyle = piel;
+    g.beginPath(); g.arc(0, b, 11, 0, Math.PI * 2); g.fill();
+    g.fillStyle = gorro;
+    g.beginPath(); g.arc(0, b - 2, 11.5, Math.PI, 0); g.fill();
+    g.fillStyle = '#2a1a10';
+    g.beginPath(); g.arc(-4, b + 1, 1.8, 0, Math.PI * 2); g.arc(4, b + 1, 1.8, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(0, b + 6, 2.5, 3.2, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(70,140,200,.55)';
+    g.fillRect(-16, b + 6, 32, 10);
+    for (let i = 0; i < 3; i++) { const by = -((tt * 40 + i * 13) % 40); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.5; g.beginPath(); g.arc(-6 + i * 6, by - 8, 2.5, 0, Math.PI * 2); g.stroke(); }
+    const k = Math.max(0, n.timer / n.lim);
+    g.strokeStyle = k > 0.4 ? '#f2c15b' : '#e0533f';
+    g.lineWidth = 4;
+    g.beginPath(); g.arc(0, b, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); g.stroke();
+  } else {
+    if (n.estado === 'nada') {
+      g.fillStyle = 'rgba(255,255,255,.5)';
+      for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(-dir * (22 + i * 6), Math.sin(tt * 10 + i) * 3, 3 - i * 0.5, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = piel;
+      g.globalAlpha = 0.6;
+      g.beginPath(); g.ellipse(-dir * 14, 0, 16, 7, 0, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 1;
+      g.strokeStyle = piel;
+      g.lineWidth = 4.5;
+      g.lineCap = 'round';
+      const a = tt * 7 + n.fase;
+      g.beginPath(); g.moveTo(-dir * 4, -6); g.lineTo(-dir * 4 + dir * Math.cos(a) * 16, -6 - Math.abs(Math.sin(a)) * 8 - 4); g.stroke();
+      g.beginPath(); g.moveTo(-dir * 4, 6); g.lineTo(-dir * 4 + dir * Math.cos(a + Math.PI) * 16, 6 + Math.abs(Math.sin(a + Math.PI)) * 8 + 4); g.stroke();
+    } else {
+      g.fillStyle = 'rgba(255,255,255,.35)';
+      g.beginPath(); g.ellipse(0, 6, 18, 6, 0, 0, Math.PI * 2); g.fill();
+      if (n.estado === 'saluda') {
+        g.strokeStyle = piel;
+        g.lineWidth = 5;
+        g.lineCap = 'round';
+        const a = Math.sin(tt * 12) * 0.4;
+        g.beginPath(); g.moveTo(9, 0); g.lineTo(14 + Math.sin(a) * 8, -20); g.stroke();
+        g.fillStyle = piel;
+        g.beginPath(); g.arc(14 + Math.sin(a) * 8, -22, 4, 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.fillStyle = piel;
+    g.beginPath(); g.arc(0, 0, 10, 0, Math.PI * 2); g.fill();
+    g.fillStyle = gorro;
+    g.beginPath(); g.arc(0, -1, 10.5, Math.PI, 0); g.fill();
+    if (n.estado === 'nada') {
+      g.fillStyle = '#2a1a10';
+      g.fillRect(dir * 2 - 5, -1, 10, 3);
+    } else {
+      g.fillStyle = '#2a1a10';
+      g.beginPath(); g.arc(-3.5, 1, 1.6, 0, Math.PI * 2); g.arc(3.5, 1, 1.6, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#2a1a10';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      if (n.estado === 'molesto') { g.moveTo(-3, 7); g.lineTo(3, 6); } else g.arc(0, 4, 3.5, 0.2, Math.PI - 0.2);
+      g.stroke();
+    }
+    if (n.estado === 'salvado') {
+      g.lineWidth = 7;
+      for (let i = 0; i < 8; i++) { g.strokeStyle = i % 2 ? '#fff' : '#e0533f'; g.beginPath(); g.arc(0, 4, 15, i * Math.PI / 4, (i + 1) * Math.PI / 4); g.stroke(); }
+    }
+  }
+  g.restore();
+}
+
+export function jugarSocorrista(j, s) {
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  j.info('Toca a quien se esté hundiendo para lanzarle el flotador. ¡Al que saluda o nada tranquilo, déjalo en paz!');
+  const P = { x: 16, y: 56, w: W - 32, h: H - 56 - 96 };
+  let salvados = 0, fallos = 0, perdidos = 0, tt = 0;
+  const vuelos = [];
+  const silla = { x: W - 50, y: H - 34 };
+  const filas = 7;
+  const nad = Array.from({ length: filas }, (_, i) => ({
+    x: P.x + 30 + Math.random() * (P.w - 60), y: P.y + 26 + i * (P.h - 52) / (filas - 1),
+    vx: (Math.random() < 0.5 ? -1 : 1) * (28 + Math.random() * 26), estado: 'nada', ev: 1 + Math.random() * 4, timer: 0, lim: 1, fase: Math.random() * 6,
+    piel: PIEL_S[i], gorro: GORROS_S[(i * 3) % 7]
+  }));
+  const patos = [{ x: P.x + P.w * 0.3, y: P.y + 40, vx: 8 }, { x: P.x + P.w * 0.7, y: P.y + P.h - 40, vx: -6 }];
+  const marcar = () => marcador(j, `🛟 ${salvados} salvados · ❌ ${fallos} · 😵 ${perdidos}`);
+  marcar();
+  L.abajo = p => {
+    let mejor = null, d = 34;
+    for (const n of nad) { const dd = Math.hypot(n.x - p.x, n.y - p.y); if (dd < d) { d = dd; mejor = n; } }
+    if (!mejor) return;
+    if (mejor.estado === 'hunde') {
+      salvados++;
+      mejor.estado = 'salvado';
+      mejor.timer = 1.6;
+      vuelos.push({ x0: silla.x, y0: silla.y - 40, x1: mejor.x, y1: mejor.y, t: 0 });
+      s.sonido.arreglo();
+      L.flotar(mejor.x, mejor.y - 24, '¡Salvado!', '#3a8f5a');
+    } else if (mejor.estado === 'nada' || mejor.estado === 'saluda') {
+      fallos++;
+      s.sonido.error();
+      L.flotar(mejor.x, mejor.y - 24, mejor.estado === 'saluda' ? '¡Solo saludaba!' : '¡Que estoy bien!', '#d9534f');
+      mejor.estado = 'molesto';
+      mejor.timer = 0.9;
+    }
+    marcar();
+  };
+  j.estadoBot = () => ({ hunde: nad.filter(n => n.estado === 'hunde' && n.timer < n.lim - 0.35).map(n => [n.x, n.y]) });
+  const parar = bucle(j, dt => {
+    tt += dt;
+    for (const n of nad) {
+      if (n.estado === 'nada' || n.estado === 'salvado') {
+        n.x += n.vx * dt * (n.estado === 'salvado' ? 0.4 : 1);
+        if (n.x < P.x + 24) { n.x = P.x + 24; n.vx = Math.abs(n.vx); }
+        if (n.x > P.x + P.w - 24) { n.x = P.x + P.w - 24; n.vx = -Math.abs(n.vx); }
+      }
+      if (n.estado === 'nada') {
+        n.ev -= dt;
+        if (n.ev <= 0) {
+          n.ev = 2.5 + Math.random() * Math.max(2, 6 - tt * 0.06);
+          if (Math.random() < 0.62) { n.estado = 'hunde'; n.lim = n.timer = Math.max(1.9, 3.2 - tt * 0.025); }
+          else { n.estado = 'saluda'; n.lim = n.timer = 1.6; }
+        }
+      } else {
+        n.timer -= dt;
+        if (n.timer <= 0) {
+          if (n.estado === 'hunde') {
+            perdidos++;
+            s.sonido.error();
+            L.flotar(n.x, n.y - 24, 'Lo ha sacado otro…', '#d9534f');
+            marcar();
+          }
+          n.estado = 'nada';
+        }
+      }
+    }
+    g.fillStyle = '#efe2c8';
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(160,130,90,.3)';
+    g.lineWidth = 1;
+    for (let x = 0; x < W; x += 28) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 0; y < H; y += 28) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    g.fillStyle = '#fff';
+    g.beginPath();
+    g.roundRect(P.x - 8, P.y - 8, P.w + 16, P.h + 16, 14);
+    g.fill();
+    const ga = g.createLinearGradient(0, P.y, 0, P.y + P.h);
+    ga.addColorStop(0, '#5fd0e8');
+    ga.addColorStop(1, '#2a9ec4');
+    g.fillStyle = ga;
+    g.beginPath();
+    g.roundRect(P.x, P.y, P.w, P.h, 8);
+    g.fill();
+    g.save();
+    g.beginPath();
+    g.roundRect(P.x, P.y, P.w, P.h, 8);
+    g.clip();
+    g.strokeStyle = 'rgba(255,255,255,.22)';
+    g.lineWidth = 2;
+    for (let k = 0; k < 14; k++) {
+      g.beginPath();
+      for (let x = P.x; x <= P.x + P.w; x += 12) g.lineTo(x, P.y + k * 24 + Math.sin(x * 0.05 + tt * 1.6 + k) * 5);
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(20,70,120,.25)';
+    for (let k = 1; k < 4; k++) g.fillRect(P.x, P.y + P.h * k / 4 - 2, P.w, 4);
+    for (let k = 1; k < 4; k++) {
+      const y = P.y + P.h * k / 4 - (P.h / 8);
+      for (let x = P.x + 6; x < P.x + P.w; x += 12) { g.fillStyle = (Math.floor(x / 12) % 2) ? '#e0533f' : '#fff'; g.beginPath(); g.arc(x, y + P.h / 8, 3.5, 0, Math.PI * 2); g.fill(); }
+    }
+    for (const pt of patos) {
+      pt.x += pt.vx * dt;
+      if (pt.x < P.x + 20 || pt.x > P.x + P.w - 20) pt.vx *= -1;
+      emoji(g, '🦆', pt.x, pt.y + Math.sin(tt * 2 + pt.x) * 2, 22);
+    }
+    g.restore();
+    g.strokeStyle = '#b9c2c9';
+    g.lineWidth = 4;
+    for (const dx of [0, 16]) { g.beginPath(); g.moveTo(P.x + 20 + dx, P.y - 10); g.lineTo(P.x + 20 + dx, P.y + 30); g.stroke(); }
+    for (const n of nad) nadador(g, n, tt);
+    for (const n of nad) if (n.estado === 'saluda') L.bocadillo(n.x, n.y - 44, '👋 ¡Hola!', 90);
+    g.fillStyle = '#f2c15b';
+    g.beginPath();
+    g.moveTo(16, H - 20);
+    g.lineTo(150, H - 20);
+    g.lineTo(150, H - 74);
+    g.lineTo(16, H - 74);
+    g.fill();
+    g.fillStyle = '#e0533f';
+    for (let x = 16; x < 150; x += 24) g.fillRect(x, H - 74, 12, 54);
+    emoji(g, '🧴', 172, H - 40, 24);
+    emoji(g, '⛱️', 210, H - 58, 40);
+    g.fillStyle = '#fff';
+    g.fillRect(silla.x - 22, silla.y - 30, 6, 58);
+    g.fillRect(silla.x + 16, silla.y - 30, 6, 58);
+    g.fillRect(silla.x - 22, silla.y - 6, 44, 6);
+    g.fillStyle = '#e0533f';
+    g.fillRect(silla.x - 22, silla.y - 34, 44, 8);
+    emoji(g, '🧑‍🚒', silla.x, silla.y - 46, 28);
+    for (const v of [...vuelos]) {
+      v.t += dt * 2.6;
+      const k = Math.min(1, v.t);
+      const x = v.x0 + (v.x1 - v.x0) * k, y = v.y0 + (v.y1 - v.y0) * k - Math.sin(k * Math.PI) * 60;
+      g.save();
+      g.translate(x, y);
+      g.rotate(k * 8);
+      g.lineWidth = 6;
+      for (let i = 0; i < 8; i++) { g.strokeStyle = i % 2 ? '#fff' : '#e0533f'; g.beginPath(); g.arc(0, 0, 12, i * Math.PI / 4, (i + 1) * Math.PI / 4); g.stroke(); }
+      g.restore();
+      if (k >= 1) vuelos.splice(vuelos.indexOf(v), 1);
+    }
+    L.efectos(dt);
+  });
+  cronometro(j, 45, () => {
+    parar();
+    const total = salvados + perdidos;
+    j.final(`¡${salvados} bañistas salvados!${perdidos ? ` (${perdidos} se te escaparon)` : ''}`, Math.max(0, Math.min(1, (salvados - fallos * 0.5 - perdidos * 0.6) / Math.max(10, total))));
+  });
+}
+
+const CERRADURAS = [
+  { e: '🚪', n: 'La puerta del 2ºB', c: '¡Me he dejado las llaves dentro!', q: '👩' },
+  { e: '🏠', n: 'El chalet de los Ruiz', c: 'Volvemos de vacaciones y no entramos…', q: '👨‍👩‍👧' },
+  { e: '🚗', n: 'Un coche', c: '¡Las llaves están puestas dentro!', q: '🧔' },
+  { e: '🧳', n: 'Una maleta', c: 'No recuerdo la combinación…', q: '👵' },
+  { e: '🗄️', n: 'Un archivador', c: 'Ahí están los contratos, ¡urgente!', q: '🧑‍💼' },
+  { e: '🏦', n: '¡La caja fuerte!', c: 'Solo usted puede abrirla', q: '🕵️' }
+];
+
+export function jugarCerrajero(j, s) {
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  j.info('Toca cuando la aguja esté en la zona verde para subir cada pistón. Si fallas, se cae uno.');
+  let abiertas = 0, fijados = 0, fallos = 0, tt = 0, ph = Math.random() * 6, pos = 0.5, zc = 0.5, bloqueo = 0, abriendo = 0, temblor = 0, salto = [];
+  let pins = 3, vel = 0.85, cerr = CERRADURAS[0];
+  const ancho = () => Math.max(0.09, 0.22 - abiertas * 0.025 - fijados * 0.01);
+  const nuevaZona = () => { const w = ancho(); zc = w / 2 + 0.05 + Math.random() * (0.9 - w); };
+  const nuevaCerradura = () => {
+    pins = Math.min(6, 3 + abiertas);
+    vel = 0.85 + abiertas * 0.18;
+    fijados = 0;
+    cerr = CERRADURAS[Math.min(CERRADURAS.length - 1, abiertas)];
+    salto = Array.from({ length: pins }, () => Math.random() * 6);
+    nuevaZona();
+  };
+  nuevaCerradura();
+  const marcar = () => marcador(j, `🔓 ${abiertas} abiertas · 📌 ${fijados}/${pins} · ❌ ${fallos}`);
+  marcar();
+  const medidor = { x: 26, y: H - 96, w: W - 52, h: 30 };
+  L.abajo = () => {
+    if (bloqueo > 0 || abriendo > 0) return;
+    const w = ancho();
+    if (Math.abs(pos - zc) <= w / 2) {
+      fijados++;
+      s.sonido.tono ? s.sonido.tono(500 + fijados * 90, 0, 0.07, { tipo: 'square', volumen: 0.05 }) : s.sonido.tic && s.sonido.tic();
+      L.flotar(W / 2, H * 0.42, '¡Clic!', '#3a8f5a');
+      if (fijados >= pins) {
+        abiertas++;
+        abriendo = 1.3;
+        s.sonido.arreglo();
+        L.chispa(W / 2, H * 0.4, '✨', 10);
+      } else nuevaZona();
+    } else {
+      fallos++;
+      bloqueo = 0.35;
+      temblor = 0.35;
+      s.sonido.error();
+      if (fijados > 0) { fijados--; L.flotar(W / 2, H * 0.42, '¡Se ha caído un pistón!', '#d9534f'); }
+      nuevaZona();
+    }
+    marcar();
+  };
+  j.botPulsar = () => L.abajo();
+  j.estadoBot = () => ({ pos, a: zc - ancho() / 2, b: zc + ancho() / 2, listo: bloqueo <= 0 && abriendo <= 0, toca: [W / 2, H * 0.5], dpos: Math.cos(ph) * vel * 2.6 * 0.5 });
+  const parar = bucle(j, dt => {
+    tt += dt;
+    bloqueo -= dt;
+    temblor = Math.max(0, temblor - dt);
+    if (abriendo > 0) {
+      abriendo -= dt;
+      if (abriendo <= 0) { nuevaCerradura(); marcar(); }
+    } else {
+      ph += dt * vel * 2.6;
+      pos = 0.5 + 0.5 * Math.sin(ph);
+    }
+    paredBonita(g, W, H, 0);
+    const cx = W / 2, cy = H * 0.42;
+    g.globalAlpha = 0.16;
+    emoji(g, cerr.e, cx, cy, Math.min(W, H) * 0.6);
+    g.globalAlpha = 1;
+    emoji(g, cerr.q, 34, 76, 32);
+    L.bocadillo(W / 2 + 18, 70, cerr.c, W - 90);
+    g.fillStyle = '#4b3426';
+    g.font = '900 14px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.fillText(cerr.n, W / 2, 114);
+    const ox = (temblor ? Math.sin(tt * 70) * 5 * temblor / 0.35 : 0);
+    const lw = Math.min(W - 40, 300), lh = 170, lx = cx - lw / 2 + ox, ly = cy - lh / 2 + 10;
+    g.fillStyle = 'rgba(0,0,0,.25)';
+    g.beginPath(); g.roundRect(lx + 4, ly + 6, lw, lh, 18); g.fill();
+    const gb = g.createLinearGradient(lx, ly, lx, ly + lh);
+    gb.addColorStop(0, '#f3d27a');
+    gb.addColorStop(1, '#c9973a');
+    g.fillStyle = gb;
+    g.beginPath(); g.roundRect(lx, ly, lw, lh, 18); g.fill();
+    const tapon = { x: lx + 18, y: ly + 96, w: lw - 36, h: 52 };
+    g.save();
+    g.translate(tapon.x + tapon.w / 2, tapon.y + tapon.h / 2);
+    if (abriendo > 0) g.rotate(Math.min(1, (1.3 - abriendo) * 2) * 0.2);
+    g.fillStyle = '#e7c063';
+    g.beginPath(); g.roundRect(-tapon.w / 2, -tapon.h / 2, tapon.w, tapon.h, 10); g.fill();
+    g.strokeStyle = '#9a7228'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#3a2a14';
+    g.beginPath(); g.roundRect(-tapon.w / 2 + 6, -4, tapon.w - 30, 10, 4); g.fill();
+    g.restore();
+    const linea = tapon.y;
+    g.strokeStyle = 'rgba(80,50,10,.5)';
+    g.setLineDash([5, 4]);
+    g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(lx + 10, linea); g.lineTo(lx + lw - 10, linea); g.stroke();
+    g.setLineDash([]);
+    const paso = (lw - 60) / pins;
+    for (let i = 0; i < pins; i++) {
+      const px = lx + 40 + paso * (i + 0.5);
+      const puesto = i < fijados || abriendo > 0;
+      const actual = i === fijados && abriendo <= 0;
+      const sube = puesto ? 0 : 10 + (actual ? Math.sin(tt * 18 + salto[i]) * 2 : 0);
+      g.fillStyle = '#6e4f1a';
+      g.beginPath(); g.roundRect(px - 10, ly + 12, 20, linea - ly - 12 + 2, 6); g.fill();
+      g.strokeStyle = '#7d8a95';
+      g.lineWidth = 2;
+      g.beginPath();
+      const top = ly + 16, muelle = linea - 40 + sube - top;
+      for (let k = 0; k <= 8; k++) g.lineTo(px + (k % 2 ? 6 : -6), top + muelle * k / 8);
+      g.stroke();
+      g.fillStyle = puesto ? '#6cc08a' : '#b9c2c9';
+      g.beginPath(); g.roundRect(px - 7, linea - 40 + sube, 14, 38, 4); g.fill();
+      g.fillStyle = puesto ? '#4e9d6b' : actual ? '#ffd84a' : '#f0c040';
+      g.strokeStyle = '#7a5a20';
+      g.lineWidth = 1.5;
+      g.beginPath(); g.roundRect(px - 7, linea + sube + 1, 14, 24, { upperLeft: 2, upperRight: 2, lowerLeft: 7, lowerRight: 7 }); g.fill(); g.stroke();
+      if (actual) {
+        g.strokeStyle = '#4b5560';
+        g.lineWidth = 4;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(lx - 30, linea + 40);
+        g.lineTo(px - 10, linea + 40);
+        g.lineTo(px, linea + 28 + sube);
+        g.stroke();
+      }
+    }
+    const m = medidor;
+    g.fillStyle = 'rgba(255,255,255,.92)';
+    g.beginPath(); g.roundRect(m.x - 10, m.y - 30, m.w + 20, m.h + 58, 16); g.fill();
+    g.fillStyle = '#4b3426';
+    g.font = '800 12px system-ui, sans-serif';
+    g.fillText(abriendo > 0 ? '¡Abierta! 🔓' : bloqueo > 0 ? '¡Uy! Espera…' : 'Toca en la zona verde', W / 2, m.y - 14);
+    g.fillStyle = '#e8d8c0';
+    g.beginPath(); g.roundRect(m.x, m.y, m.w, m.h, 10); g.fill();
+    const w = ancho();
+    g.fillStyle = bloqueo > 0 ? '#e5a0a0' : '#6cc08a';
+    g.beginPath(); g.roundRect(m.x + m.w * (zc - w / 2), m.y + 2, m.w * w, m.h - 4, 8); g.fill();
+    const nx = m.x + m.w * pos;
+    g.fillStyle = '#d93a2f';
+    g.beginPath(); g.moveTo(nx, m.y - 4); g.lineTo(nx - 7, m.y - 14); g.lineTo(nx + 7, m.y - 14); g.fill();
+    g.fillRect(nx - 2, m.y - 4, 4, m.h + 8);
+    for (let i = 0; i < pins; i++) {
+      g.fillStyle = i < fijados ? '#6cc08a' : '#d8c8b0';
+      g.beginPath(); g.arc(W / 2 + (i - (pins - 1) / 2) * 18, m.y + m.h + 16, 6, 0, Math.PI * 2); g.fill();
+    }
+    L.efectos(dt);
+  });
+  cronometro(j, 50, () => {
+    parar();
+    j.final(`¡${abiertas} cerraduras abiertas!${fallos ? ` (${fallos} fallos)` : ''}`, Math.max(0, Math.min(1, (abiertas + fijados / pins - fallos * 0.12) / 5)));
+  });
+}
+
+const PLATOS_S = ['🍣', '🍙', '🍤', '🥟', '🍜', '🍡'];
+const COLOR_PLATO = { '🍣': '#e0533f', '🍙': '#3c7fd0', '🍤': '#f2c15b', '🥟': '#6cc08a', '🍜': '#a070d8', '🍡': '#e58f9e' };
+const CLIENTES_S = ['👩', '👨‍🦰', '👵', '🧑', '👱‍♀️', '🧔', '👧', '🧑‍🦳', '👨‍💼', '👩‍🎤'];
+
+export function jugarSushi(j, s) {
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  j.info('Arrastra cada plato de la cinta hasta el cliente que lo ha pedido. ¡Que no se cansen de esperar!');
+  let servidos = 0, fallos = 0, enfadados = 0, tt = 0, saleEn = 0.3, desplaz = 0, coge = null;
+  const cintaY = H * 0.6, cintaH = 74;
+  const platos = [];
+  const anchoA = (W - 24) / 3;
+  const asientos = [0, 1, 2].map(i => ({ i, x: 12 + i * anchoA, y: 58, w: anchoA, h: cintaY - cintaH / 2 - 70, pide: [], paciencia: 0, max: 1, cliente: null, vacio: 0.4 + i * 0.6, cara: null, caraT: 0 }));
+  const marcar = () => marcador(j, `🍱 ${servidos} servidos · ❌ ${fallos} · 😤 ${enfadados}`);
+  marcar();
+  const sentar = a => {
+    a.cliente = CLIENTES_S[azar(CLIENTES_S.length)];
+    const n = 1 + (Math.random() < Math.min(0.7, 0.2 + tt * 0.012) ? 1 : 0);
+    a.pide = Array.from({ length: n }, () => PLATOS_S[azar(PLATOS_S.length)]);
+    a.max = a.paciencia = 13 + n * 5 - Math.min(5, tt * 0.08);
+    a.cara = null;
+  };
+  const vaciar = (a, feliz) => {
+    a.cara = feliz ? '😋' : '😤';
+    a.caraT = 0.8;
+    a.cliente = null;
+    a.pide = [];
+    a.vacio = 1.2 + Math.random();
+  };
+  const sacar = () => {
+    const vivos = asientos.flatMap(a => a.pide);
+    const tipo = vivos.length && Math.random() < 0.6 ? vivos[azar(vivos.length)] : PLATOS_S[azar(PLATOS_S.length)];
+    platos.push({ tipo, x: W + 40, y: cintaY, fuera: false });
+  };
+  const enA = (p, a) => p.x > a.x && p.x < a.x + a.w && p.y > a.y - 20 && p.y < a.y + a.h + 40;
+  L.abajo = p => {
+    const pl = platos.find(q => !q.fuera && Math.hypot(q.x - p.x, q.y - p.y) < 34);
+    if (pl) { coge = pl; pl.cogido = true; s.sonido.tic && s.sonido.tic(); }
+  };
+  L.mover = p => { if (coge) { coge.x = p.x; coge.y = p.y; } };
+  L.arriba = p => {
+    if (!coge) return;
+    const pl = coge;
+    coge = null;
+    pl.cogido = false;
+    const a = asientos.find(q => enA(p, q));
+    if (!a) return;
+    const k = a.cliente ? a.pide.indexOf(pl.tipo) : -1;
+    if (k >= 0) {
+      a.pide.splice(k, 1);
+      pl.fuera = true;
+      s.sonido.tono ? s.sonido.tono(880, 0, 0.08, { tipo: 'triangle', volumen: 0.06 }) : 0;
+      L.flotar(a.x + a.w / 2, a.y + 40, '¡Ñam!', '#3a8f5a');
+      if (!a.pide.length) {
+        servidos++;
+        s.sonido.arreglo();
+        L.chispa(a.x + a.w / 2, a.y + 50, '⭐', 5);
+        vaciar(a, true);
+      }
+    } else {
+      fallos++;
+      s.sonido.error();
+      L.flotar(a.x + a.w / 2, a.y + 40, a.cliente ? `No ha pedido ${pl.tipo}` : 'Ese sitio está vacío', '#d9534f');
+    }
+    marcar();
+  };
+  j.estadoBot = () => {
+    if (coge) return { nada: 1 };
+    for (const pl of platos) {
+      if (pl.fuera || pl.x > W - 30 || pl.x < 40) continue;
+      const a = asientos.find(q => q.cliente && q.pide.includes(pl.tipo));
+      if (a) return { desde: [pl.x, pl.y], hasta: [a.x + a.w / 2, a.y + a.h * 0.6] };
+    }
+    return { nada: 1 };
+  };
+  const parar = bucle(j, dt => {
+    tt += dt;
+    const vel = (0.11 + Math.min(0.06, tt * 0.0015)) * W;
+    desplaz = (desplaz + vel * dt) % 36;
+    saleEn -= dt;
+    if (saleEn <= 0) { saleEn = 1.25 + Math.random() * 0.6; sacar(); }
+    for (const pl of [...platos]) {
+      if (pl.fuera) { platos.splice(platos.indexOf(pl), 1); continue; }
+      if (!pl.cogido) {
+        pl.x -= vel * dt;
+        pl.y += (cintaY - pl.y) * Math.min(1, dt * 10);
+      }
+      if (pl.x < -50) platos.splice(platos.indexOf(pl), 1);
+    }
+    for (const a of asientos) {
+      if (a.caraT > 0) a.caraT -= dt;
+      if (!a.cliente) { a.vacio -= dt; if (a.vacio <= 0) sentar(a); continue; }
+      a.paciencia -= dt;
+      if (a.paciencia <= 0) { enfadados++; s.sonido.error(); vaciar(a, false); marcar(); }
+    }
+    const gp = g.createLinearGradient(0, 0, 0, H);
+    gp.addColorStop(0, '#f3e6cc');
+    gp.addColorStop(1, '#e6d2ac');
+    g.fillStyle = gp;
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(120,80,40,.25)';
+    g.lineWidth = 2;
+    for (let x = 0; x < W; x += 46) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, cintaY - 80); g.stroke(); }
+    if (H > 560) for (const fx of [W * 0.2, W * 0.8]) {
+      g.fillStyle = '#6b4a2a';
+      g.fillRect(fx - 34, 62, 68, 52);
+      g.fillStyle = '#e8f2f8';
+      g.fillRect(fx - 29, 67, 58, 42);
+      emoji(g, fx < W / 2 ? '🗻' : '🌸', fx, 88, 30);
+    }
+    if (H > 560) {
+      g.fillStyle = '#2f3e6e';
+      g.beginPath(); g.roundRect(W / 2 - 44, 58, 88, 60, 6); g.fill();
+      g.fillStyle = '#fff';
+      g.font = '900 15px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('SUSHI', W / 2, 78);
+      g.fillText('BAR', W / 2, 98);
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = 30 + i * (W - 60) / 3;
+      g.fillStyle = '#d24a3a';
+      g.beginPath(); g.ellipse(x, 18, 13, 16, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#2a1a10'; g.fillRect(x - 13, 4, 26, 3); g.fillRect(x - 13, 29, 26, 3);
+    }
+    for (const a of asientos) {
+      const cx = a.x + a.w / 2, base = cintaY - cintaH / 2 - 26;
+      g.fillStyle = '#8a5e3a';
+      g.fillRect(cx - 4, base - 20, 8, 22);
+      g.fillStyle = '#b5764a';
+      g.beginPath(); g.ellipse(cx, base - 22, 26, 7, 0, 0, Math.PI * 2); g.fill();
+      if (a.cliente) {
+        emoji(g, a.cliente, cx, base - 52, 44);
+        if (coge && L.puntero && enA(L.puntero, a)) { g.strokeStyle = '#f2c15b'; g.lineWidth = 4; g.beginPath(); g.roundRect(a.x + 4, a.y, a.w - 8, a.h + 30, 14); g.stroke(); }
+        const bw = Math.max(54, a.pide.length * 32 + 16);
+        const by = base - 132;
+        g.fillStyle = '#fff';
+        g.beginPath(); g.roundRect(cx - bw / 2, by, bw, 40, 12); g.fill();
+        g.beginPath(); g.moveTo(cx - 6, by + 38); g.lineTo(cx, by + 48); g.lineTo(cx + 6, by + 38); g.fill();
+        a.pide.forEach((p, i) => emoji(g, p, cx + (i - (a.pide.length - 1) / 2) * 32, by + 20, 24));
+        const k = Math.max(0, a.paciencia / a.max);
+        g.fillStyle = 'rgba(0,0,0,.15)';
+        g.beginPath(); g.roundRect(cx - 34, base - 12, 68, 7, 4); g.fill();
+        g.fillStyle = k > 0.5 ? '#6cc08a' : k > 0.25 ? '#f2c15b' : '#e57373';
+        g.beginPath(); g.roundRect(cx - 34, base - 12, 68 * k, 7, 4); g.fill();
+      } else if (a.caraT > 0) {
+        g.globalAlpha = Math.min(1, a.caraT * 2);
+        emoji(g, a.cara, cx, base - 52 - (0.8 - a.caraT) * 30, 44);
+        g.globalAlpha = 1;
+      }
+    }
+    g.fillStyle = '#c99a62';
+    g.fillRect(0, cintaY - cintaH / 2 - 22, W, 22);
+    g.fillStyle = '#a87a48';
+    g.fillRect(0, cintaY - cintaH / 2 - 4, W, 4);
+    g.fillStyle = '#5a6168';
+    g.fillRect(0, cintaY - cintaH / 2, W, cintaH);
+    g.fillStyle = '#6f777f';
+    for (let x = -desplaz; x < W + 36; x += 36) { g.beginPath(); g.roundRect(x + 2, cintaY - cintaH / 2 + 6, 32, cintaH - 12, 6); g.fill(); }
+    g.fillStyle = '#c8ccd0';
+    g.fillRect(0, cintaY - cintaH / 2, W, 4);
+    g.fillRect(0, cintaY + cintaH / 2 - 4, W, 4);
+    const pinta = pl => {
+      g.fillStyle = 'rgba(0,0,0,.25)';
+      g.beginPath(); g.ellipse(pl.x + 2, pl.y + 5, 28, 12, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff';
+      g.beginPath(); g.ellipse(pl.x, pl.y, 28, 13, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = COLOR_PLATO[pl.tipo];
+      g.lineWidth = 4;
+      g.stroke();
+      emoji(g, pl.tipo, pl.x, pl.y - 8, 30);
+    };
+    platos.filter(p => !p.cogido).forEach(pinta);
+    g.fillStyle = '#e9dcc4';
+    g.fillRect(0, cintaY + cintaH / 2, W, H - cintaY - cintaH / 2);
+    g.strokeStyle = 'rgba(120,90,50,.18)';
+    g.lineWidth = 1;
+    for (let y = cintaY + cintaH / 2 + 30; y < H; y += 30) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    g.fillStyle = '#b5864e';
+    g.fillRect(0, H - 70, W, 70);
+    g.fillStyle = '#9a6e3c';
+    g.fillRect(0, H - 70, W, 6);
+    g.fillStyle = '#f2ece0';
+    g.beginPath(); g.roundRect(W * 0.5, H - 92, W * 0.42, 26, 6); g.fill();
+    g.fillStyle = '#e8e0d0';
+    g.fillRect(W - 70, cintaY - cintaH / 2 - 2, 70, cintaH + 4);
+    g.fillStyle = '#d24a3a';
+    g.fillRect(W - 70, cintaY - cintaH / 2 - 2, 70, 12);
+    emoji(g, '👨‍🍳', W * 0.24, H - 104, 64);
+    emoji(g, '🔪', W * 0.56, H - 82, 22);
+    emoji(g, '🐟', W * 0.7, H - 84, 30);
+    emoji(g, '🍚', W * 0.84, H - 86, 30);
+    emoji(g, '🍵', W * 0.12, H - 36, 26);
+    emoji(g, '🥢', W * 0.5, H - 36, 26);
+    emoji(g, '🍶', W * 0.86, H - 36, 26);
+    if (coge) pinta(coge);
+    L.efectos(dt);
+  });
+  cronometro(j, 60, () => {
+    parar();
+    j.final(`¡${servidos} clientes servidos!${enfadados ? ` (${enfadados} se fueron enfadados)` : ''}`, Math.max(0, Math.min(1, (servidos - fallos * 0.5 - enfadados * 0.7) / 11)));
+  });
+}
+
+const SABORES_H = { fresa: ['#f4a6b8', 'fresa', '#e07c94'], choco: ['#8a5a3c', 'chocolate', '#6a3f26'], vainilla: ['#fff1c9', 'vainilla', '#e8d39a'], menta: ['#a8e6cf', 'menta', '#78c8aa'], limon: ['#fff176', 'limón', '#e6d040'], mora: ['#9b7ede', 'mora', '#7a5cc0'] };
+const CLAVES_H = Object.keys(SABORES_H);
+
+function bola(g, k, x, y, r, t = 0) {
+  const [c, , o] = SABORES_H[k];
+  g.fillStyle = o;
+  g.beginPath();
+  for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; g.lineTo(x - Math.cos(a) * r * 1.05, y + r * 0.35 + Math.sin(a) * 4 * (i % 2)); }
+  g.lineTo(x - r, y);
+  g.fill();
+  g.fillStyle = c;
+  g.beginPath(); g.arc(x, y, r, Math.PI * 0.95, Math.PI * 2.05); g.fill();
+  g.beginPath(); g.ellipse(x, y + r * 0.1, r, r * 0.4, 0, 0, Math.PI); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.45)';
+  g.beginPath(); g.ellipse(x - r * 0.35, y - r * 0.4, r * 0.28, r * 0.16, -0.6, 0, Math.PI * 2); g.fill();
+  if (k === 'choco' || k === 'vainilla') {
+    const cs = ['#e0533f', '#6cc08a', '#3c7fd0', '#f2c15b'];
+    for (let i = 0; i < 5; i++) { g.fillStyle = cs[i % 4]; g.save(); g.translate(x + Math.cos(i * 2.1 + t) * r * 0.5, y - r * 0.3 + Math.sin(i * 1.7) * r * 0.3); g.rotate(i); g.fillRect(-3, -1, 6, 2); g.restore(); }
+  }
+  if (k === 'menta' || k === 'mora') {
+    g.fillStyle = k === 'menta' ? '#4a2e1e' : '#5a3a9a';
+    for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(x + Math.cos(i * 2.4) * r * 0.5, y - r * 0.2 + Math.sin(i * 1.3) * r * 0.35, 2, 0, Math.PI * 2); g.fill(); }
+  }
+}
+
+function cucurucho(g, x, y, k = 1) {
+  g.save();
+  g.translate(x, y);
+  g.scale(k, k);
+  g.fillStyle = '#e0a85a';
+  g.beginPath(); g.moveTo(-22, 0); g.lineTo(22, 0); g.lineTo(0, 62); g.fill();
+  g.strokeStyle = '#b87a34';
+  g.lineWidth = 1.5;
+  g.save();
+  g.clip();
+  for (let i = -6; i < 7; i++) { g.beginPath(); g.moveTo(i * 9, 0); g.lineTo(i * 9 + 40, 62); g.stroke(); g.beginPath(); g.moveTo(i * 9, 0); g.lineTo(i * 9 - 40, 62); g.stroke(); }
+  g.restore();
+  g.fillStyle = '#c98a40';
+  g.beginPath(); g.roundRect(-24, -4, 48, 9, 4); g.fill();
+  g.restore();
+}
+
+export function jugarHeladeria(j, s) {
+  const L = lienzo(j);
+  const { g, W, H } = L;
+  j.info('Mueve el cucurucho. Coge las bolas en el orden del pedido, de abajo a arriba. ¡Una equivocada estropea el helado!');
+  let x = W / 2, meta = W / 2, pedido = [], llevo = 0, helados = 0, estropeados = 0, guindas = 0, tt = 0, prox = 0.5, cambiando = 0, cliente = '🧒', plof = [], sale = null;
+  const caen = [];
+  const R = 22, conoY = H - 92;
+  const marcar = () => marcador(j, `🍦 ${helados} helados · 🍒 ${guindas} · 💔 ${estropeados}`);
+  const nuevoPedido = () => {
+    const n = Math.min(5, 2 + Math.floor(helados / 2));
+    pedido = Array.from({ length: n }, () => CLAVES_H[azar(CLAVES_H.length)]);
+    llevo = 0;
+    cliente = ['🧒', '👧', '👦', '👩', '👴', '🧑', '👵', '👨'][azar(8)];
+  };
+  nuevoPedido();
+  marcar();
+  L.abajo = p => { meta = p.x; };
+  L.mover = p => { meta = p.x; };
+  const pilaY = () => conoY - 4 - llevo * R * 0.95;
+  j.estadoBot = () => {
+    const quiero = pedido[llevo];
+    const buenas = caen.filter(b => b.k === quiero && b.y < pilaY() && b.y > 40).sort((a, b) => b.y - a.y);
+    const malas = caen.filter(b => b.k !== quiero && b.y < pilaY() && b.y > pilaY() - 120);
+    let objetivo = buenas.length ? buenas[0].x : x;
+    if (!buenas.length) for (const m of malas) if (Math.abs(m.x - objetivo) < 50) objetivo = m.x < W / 2 ? m.x + 90 : m.x - 90;
+    return { x, meta: Math.max(30, Math.min(W - 30, objetivo)), y: conoY };
+  };
+  const parar = bucle(j, dt => {
+    tt += dt;
+    meta = Math.max(30, Math.min(W - 30, meta));
+    x += (meta - x) * Math.min(1, dt * 14);
+    cambiando = Math.max(0, cambiando - dt);
+    prox -= dt;
+    if (prox <= 0) {
+      prox = Math.max(0.42, 0.9 - tt * 0.008);
+      if (Math.random() < 0.07) caen.push({ k: 'guinda', x: 30 + Math.random() * (W - 60), y: 70, v: H * 0.32 });
+      else {
+        const toca = pedido[llevo] || CLAVES_H[azar(CLAVES_H.length)];
+        const k = Math.random() < 0.42 ? toca : CLAVES_H[azar(CLAVES_H.length)];
+        caen.push({ k, x: 30 + Math.random() * (W - 60), y: 70, v: H * (0.28 + Math.random() * 0.12 + Math.min(0.2, tt * 0.004)) });
+      }
+    }
+    const py = pilaY();
+    for (const b of [...caen]) {
+      b.y += b.v * dt;
+      if (b.y > py - R && b.y < py + 6 && Math.abs(b.x - x) < W * 0.085 + 6) {
+        caen.splice(caen.indexOf(b), 1);
+        if (b.k === 'guinda') {
+          guindas++;
+          s.sonido.pop && s.sonido.pop();
+          L.flotar(x, py - 40, '🍒 ¡Guinda!', '#d93a2f');
+          marcar();
+          continue;
+        }
+        if (cambiando > 0 || llevo >= pedido.length) continue;
+        if (b.k === pedido[llevo]) {
+          llevo++;
+          s.sonido.pop && s.sonido.pop();
+          if (llevo >= pedido.length) {
+            helados++;
+            s.sonido.arreglo();
+            L.chispa(x, py - 30, '💖', 6);
+            L.flotar(x, py - 50, '¡Helado listo!', '#3a8f5a');
+            sale = { pedido: pedido.slice(), x, t: 0 };
+            cambiando = 0.3;
+            nuevoPedido();
+            marcar();
+          }
+        } else {
+          estropeados++;
+          s.sonido.error();
+          L.flotar(x, py - 40, `¡Era de ${SABORES_H[b.k][1]}!`, '#d9534f');
+          plof.push({ bolas: pedido.slice(0, llevo).concat(b.k), x, t: 0 });
+          cambiando = 0.3;
+          nuevoPedido();
+          marcar();
+        }
+        continue;
+      }
+      if (b.y > H + 30) caen.splice(caen.indexOf(b), 1);
+    }
+    const gc = g.createLinearGradient(0, 0, 0, H);
+    gc.addColorStop(0, '#9fdcf5');
+    gc.addColorStop(1, '#fff3e0');
+    g.fillStyle = gc;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(255,255,255,.8)';
+    for (const [cx, cy] of [[W * 0.2, 120], [W * 0.75, 170]]) { g.beginPath(); g.arc(cx + Math.sin(tt * 0.2) * 10, cy, 18, 0, Math.PI * 2); g.arc(cx + 20 + Math.sin(tt * 0.2) * 10, cy - 8, 22, 0, Math.PI * 2); g.arc(cx + 42 + Math.sin(tt * 0.2) * 10, cy, 16, 0, Math.PI * 2); g.fill(); }
+    const tw = W / 9;
+    for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#fff' : '#f07c9a'; g.fillRect(i * tw, 0, tw, 46); g.beginPath(); g.arc(i * tw + tw / 2, 46, tw / 2, 0, Math.PI); g.fill(); }
+    g.fillStyle = '#e8d6bc';
+    g.fillRect(0, H - 40, W, 40);
+    g.fillStyle = '#f07c9a';
+    g.fillRect(0, H - 40, W, 6);
+    for (const b of caen) {
+      if (b.k === 'guinda') emoji(g, '🍒', b.x, b.y, 28);
+      else bola(g, b.k, b.x, b.y, R * 0.9, b.x);
+    }
+    for (const p of [...plof]) {
+      p.t += dt;
+      g.globalAlpha = Math.max(0, 1 - p.t);
+      p.bolas.forEach((k, i) => bola(g, k, p.x + (i - p.bolas.length / 2) * 14 * p.t * 3, H - 46 + Math.min(0, -60 + p.t * 200) * 0, R * 0.8));
+      g.globalAlpha = 1;
+      if (p.t > 1) plof.splice(plof.indexOf(p), 1);
+    }
+    if (sale) {
+      sale.t += dt * 1.6;
+      const sx = sale.x + (40 - sale.x) * Math.min(1, sale.t), sy = conoY - Math.min(1, sale.t) * (conoY - 140);
+      g.globalAlpha = Math.max(0, 1 - Math.max(0, sale.t - 0.7) * 3);
+      cucurucho(g, sx, sy, 0.6);
+      sale.pedido.forEach((k, i) => bola(g, k, sx, sy - 4 - i * R * 0.57, R * 0.55));
+      g.globalAlpha = 1;
+      if (sale.t > 1.1) sale = null;
+    }
+    cucurucho(g, x, conoY);
+    for (let i = 0; i < llevo; i++) bola(g, pedido[i], x, conoY - 4 - i * R * 0.95, R);
+    if (llevo < pedido.length) {
+      g.strokeStyle = SABORES_H[pedido[llevo]][2];
+      g.setLineDash([4, 4]);
+      g.lineWidth = 2;
+      g.beginPath(); g.arc(x, py, R, Math.PI, 0); g.stroke();
+      g.setLineDash([]);
+    }
+    const tk = { x: 10, y: 58, w: 142, h: 40 + pedido.length * 26 };
+    g.fillStyle = 'rgba(255,255,255,.94)';
+    g.beginPath(); g.roundRect(tk.x, tk.y, tk.w, tk.h, 12); g.fill();
+    emoji(g, cliente, tk.x + 26, tk.y + 22, 28);
+    g.fillStyle = '#4b3426';
+    g.font = '900 11px system-ui, sans-serif';
+    g.textAlign = 'left';
+    g.fillText('Pide:', tk.x + 46, tk.y + 22);
+    for (let i = 0; i < pedido.length; i++) {
+      const yy = tk.y + tk.h - 18 - i * 26;
+      bola(g, pedido[i], tk.x + 40, yy, 11);
+      g.fillStyle = i < llevo ? '#3a8f5a' : i === llevo ? '#d93a2f' : '#9a8a7a';
+      g.font = `${i === llevo ? 900 : 700} 11px system-ui, sans-serif`;
+      g.textAlign = 'left';
+      g.fillText(i < llevo ? '✔' : i === llevo ? '◀' : '', tk.x + 60, yy + 2);
+      g.fillText(SABORES_H[pedido[i]][1], tk.x + 72, yy + 2);
+    }
+    L.efectos(dt);
+  });
+  cronometro(j, 55, () => {
+    parar();
+    j.final(`¡${helados} helados servidos!${estropeados ? ` (${estropeados} al suelo)` : ''}`, Math.max(0, Math.min(1, (helados + guindas * 0.2 - estropeados * 0.4) / 7)));
+  });
+}

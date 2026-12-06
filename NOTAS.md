@@ -1583,3 +1583,7 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## v236
 - Pantalla de intro de los juegos: quitado el apartado ¿De qué va?; solo queda Cómo se juega (si un juego no tuviera texto de cómo, se usa el de qué va en su lugar).
+
+## v237
+- Trabajos tanda 4 rehechos en canvas (trabajos4.js): cartero (buzones de latón que se abren, sobres con sello, publicidad a la papelera azul, vecinos nuevos y buzones barajados), socorrista (piscina con corcheras, bañistas que nadan/saludan/se hunden, flotador lanzado desde la silla), cerrajero (cilindro con muelles y pistones, ganzúa, distintos clientes y cerraduras), sushi (barra con clientes y bocadillos, cinta transportadora, cocina) y heladería (toldo, bolas con toppings, ticket del pedido, guindas extra).
+- Vídeos de cómo se juega regrabados para los 5. Texto del cerrajero actualizado.

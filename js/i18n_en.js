@@ -2584,7 +2584,7 @@ export default {
 "¡Uy! Ese ha tragado agua… ¡más atentos!":"Oops! That one swallowed water… stay sharp!",
 "Cerrajero":"Locksmith",
 "Subid cada pin justo cuando la ganzúa pasa por la zona verde":"Set each pin right as the pick passes the green zone",
-"Toca la cerradura (o el botón) cuando la ganzúa esté en la franja verde. Si fallas, se cae un pin":"Tap the lock (or the button) when the pick is in the green strip. Miss and a pin drops",
+"Toca la pantalla cuando la aguja esté en la zona verde para subir cada pistón. Si fallas, se cae uno":"Tap the screen when the needle is in the green zone to lift each pin. Miss and one drops",
 "🔓 {0} cerraduras · ❌ {1}":"🔓 {0} locks · ❌ {1}",
 "Cerradura {0} · {1} pines":"Lock {0} · {1} pins",
 "🔧 ¡Ahora!":"🔧 Now!",
@@ -3493,4 +3493,9 @@ export default {
 "¡Enderezado!":"Straightened!",
 "FRÁGIL ↑":"FRAGILE ↑",
 "¡Agujero tapado!":"Hole filled!",
+"Arrastra cada carta al buzón de su piso. La publicidad, a la papelera azul. ¡Las urgentes, rápido!":"Drag each letter to its flat's mailbox. Junk mail goes in the blue bin. Urgent ones, quick!",
+"Toca a quien se esté hundiendo para lanzarle el flotador. ¡Al que saluda o nada tranquilo, déjalo en paz!":"Tap whoever is sinking to throw them the life ring. Leave the ones waving or swimming calmly alone!",
+"Toca cuando la aguja esté en la zona verde para subir cada pistón. Si fallas, se cae uno.":"Tap when the needle is in the green zone to lift each pin. Miss and one drops.",
+"Arrastra cada plato de la cinta hasta el cliente que lo ha pedido. ¡Que no se cansen de esperar!":"Drag each plate from the belt to the customer who ordered it. Don't keep them waiting!",
+"Mueve el cucurucho. Coge las bolas en el orden del pedido, de abajo a arriba. ¡Una equivocada estropea el helado!":"Move the cone. Catch the scoops in the order's sequence, bottom to top. A wrong one ruins the ice cream!",
 };

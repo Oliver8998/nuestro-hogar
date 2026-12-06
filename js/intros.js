@@ -122,7 +122,7 @@ export const INTROS = {
  },
  "trab:cerrajero": {
   "que": "Subid cada pin justo cuando la ganzúa pasa por la zona verde",
-  "como": "Toca la cerradura (o el botón) cuando la ganzúa esté en la franja verde. Si fallas, se cae un pin"
+  "como": "Toca la pantalla cuando la aguja esté en la zona verde para subir cada pistón. Si fallas, se cae uno"
  },
  "trab:sushi": {
   "que": "Coged los platos de la cinta y arrastradlos al cliente que los ha pedido",
@@ -220,7 +220,7 @@ export const INTROS = {
  },
  "fav:cerrajero": {
   "que": "Subid cada pin justo cuando la ganzúa pasa por la zona verde",
-  "como": "Toca la cerradura (o el botón) cuando la ganzúa esté en la franja verde. Si fallas, se cae un pin",
+  "como": "Toca la pantalla cuando la aguja esté en la zona verde para subir cada pistón. Si fallas, se cae uno",
   "video": "trab-cerrajero"
  },
  "fav:sushi": {
