@@ -753,8 +753,7 @@ export class Zarpazo {
   }
 
   confirmarPago() {
-    const e = this.ev.alEstadoRuleta();
-    if (e.gratis || this.confirmado) return true;
+    if (this.confirmado) return true;
     this.mostrarPago();
     return false;
   }
@@ -765,8 +764,24 @@ export class Zarpazo {
     const e = this.ev.alEstadoRuleta();
     this.refrescarCoste();
     if (e.gratis) {
-      this.confirmado = true;
-      capa.classList.add('oculto');
+      capa.innerHTML = `
+      <div class="zp-pago-caja">
+        <b class="zp-pago-tit">🐾 El zarpazo de ${this.nombreGato}</b>
+        <p>Lanza el ovillo: arrastra hacia abajo para cargar y a los lados para apuntar.</p>
+        <button class="zp-pagar-gratis primario">🎁 Usar la tirada gratis de hoy</button>
+        <p class="zp-pago-nota">Tenéis 🎟️ ${e.tickets || 0} · 🪙 ${e.monedas ?? 0}. Las siguientes tiradas cuestan 1 ticket o ${e.coste} monedas.</p>
+        <button class="zp-pago-salir">Salir</button>
+      </div>`;
+      capa.classList.remove('oculto');
+      this.preguntando = true;
+      capa.querySelector('.zp-pagar-gratis').addEventListener('click', () => {
+        this.confirmado = true;
+        this.pagoTicket = undefined;
+        this.preguntando = false;
+        capa.classList.add('oculto');
+        if (this.ev.alSonido) this.ev.alSonido('pop');
+      });
+      capa.querySelector('.zp-pago-salir').addEventListener('click', () => { this.preguntando = false; this.cerrar(); });
       return;
     }
     const ticket = (e.tickets || 0) > 0;

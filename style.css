@@ -1,3 +1,4 @@
+@font-face { font-family: 'Moneda'; src: url('assets/fuentes/moneda.ttf') format('truetype'); unicode-range: U+1FA99; font-display: block; }
 :root {
   --fondo: #f4e9dc;
   --crema: #fffaf4;
@@ -30,7 +31,7 @@ html, body {
   overflow: hidden;
   overscroll-behavior: none;
   background: radial-gradient(circle at 50% 40%, #fbf3ea 0%, var(--fondo) 70%);
-  font-family: 'Nunito', ui-rounded, system-ui, -apple-system, sans-serif;
+  font-family: 'Moneda', 'Nunito', ui-rounded, system-ui, -apple-system, sans-serif;
   color: var(--texto);
 }
 
@@ -4733,3 +4734,19 @@ body.con-centrar #aviso { top: calc(env(safe-area-inset-top) + 112px); }
 .tb-lienzo { position: relative; width: 100%; flex: 1; align-self: stretch; min-height: 360px; }
 .tb-lienzo canvas { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; touch-action: none; }
 .tb-lienzo .tb-marcador { position: absolute; left: 0; right: 0; top: 2px; z-index: 3; pointer-events: none; text-shadow: 0 1px 0 #fff, 0 0 6px #fff; }
+
+.tr-ruleta { background: linear-gradient(160deg, #fff, #fff4e0); border-radius: 22px; padding: 14px 12px; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 12px; align-items: stretch; margin-bottom: 6px; }
+.tr-ventana { position: relative; height: 104px; overflow: hidden; border-radius: 16px; background: #3a2a20; box-shadow: inset 0 3px 10px rgba(0,0,0,.45); cursor: pointer; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+.tr-tira { position: absolute; left: 0; top: 0; height: 100%; display: flex; will-change: transform; }
+.tr-item { flex: 0 0 86px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #f3e6d6; border-right: 1px solid rgba(255,255,255,.08); transition: transform .2s; }
+.tr-item span { font-size: 40px; line-height: 1; }
+.tr-item small { font-size: 10px; font-weight: 800; text-align: center; padding: 0 4px; line-height: 1.1; opacity: .85; }
+.tr-item.ganador { background: rgba(242,193,91,.28); transform: scale(1.08); }
+.tr-item.ganador small { opacity: 1; color: #ffe9a0; }
+.tr-marca { position: absolute; left: 50%; top: 0; bottom: 0; width: 88px; transform: translateX(-50%); border: 3px solid #f2c15b; border-radius: 14px; pointer-events: none; box-shadow: 0 0 14px rgba(242,193,91,.6); }
+.tr-resultado { text-align: center; display: flex; flex-direction: column; gap: 4px; }
+.tr-resultado b { font-size: 19px; }
+.tr-resultado small { font-size: 13px; opacity: .8; }
+.tr-resultado em { font-style: normal; font-size: 12px; font-weight: 800; color: #3a8f5a; }
+.tr-girar.girando { background: #8d959c; }
+.zp-pago-nota { font-size: 12px; opacity: .75; margin: 2px 0 4px; }

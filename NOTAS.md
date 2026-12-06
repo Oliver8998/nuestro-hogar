@@ -1621,3 +1621,11 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Bandeja: la física ya no depende de los FPS del móvil.
 - Intro de fav:almacen corregida (explicaba el trabajo del almacén en vez del sokoban).
 - Vídeos de cómo se juega nuevos para los 25 favores; los favores que reutilizan trabajos usan el vídeo del trabajo.
+
+## v243
+- Zarpazo: al abrirlo (también desde las noticias) siempre sale el cuadro de pago; si hay tirada gratis, sale un botón «Usar la tirada gratis de hoy» en vez de tirar directamente.
+- Paloma: ya no desaparece al girar la cámara. Cuando la pared de la ventana se oculta, se dibuja en la capa normal y se posa en un saliente de piedra propio.
+- Monedas 🪙: fuente propia (assets/fuentes/moneda.ttf, COLR) solo para ese carácter, puesta la primera en el CSS y en todos los canvas (parche de ctx.font en index.html). Se ven doradas igual en iPhone y Android.
+- Encargos: si caducan sin hacerlos ya no se pierde confianza con el vecino.
+- Pantalla de cómo se juega: sin la casilla de «No volver a mostrar» (se muestra siempre) y los trabajos ya no enseñan las monedas que dan.
+- Trabajar: ya no se elige; ruleta con todos los trabajos (1,3 s, se puede saltar tocando) que da uno al azar, priorizando los no hechos hoy. El trabajo de dos sigue igual.

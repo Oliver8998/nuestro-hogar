@@ -15,7 +15,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fuentes/moneda.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script>
+(function () {
+  try {
+    var d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
+    if (d && d.set) Object.defineProperty(CanvasRenderingContext2D.prototype, 'font', {
+      configurable: true,
+      get: function () { return d.get.call(this); },
+      set: function (v) { d.set.call(this, typeof v === 'string' && v.indexOf('Moneda') < 0 ? v.replace(/(\d+(?:\.\d+)?px(?:\/\S+)?\s+)/, '$1Moneda, ') : v); }
+    });
+    if (document.fonts && document.fonts.load) document.fonts.load('16px Moneda', '\uD83E\uDE99');
+  } catch (e) {}
+})();
+</script>
 <title>Our Place</title>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }

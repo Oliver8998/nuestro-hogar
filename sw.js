@@ -1,8 +1,9 @@
-const CACHE = 'hogar-v242';
+const CACHE = 'hogar-v243';
 const ARCHIVOS = [
   './',
   './index.html',
   './style.css',
+  './assets/fuentes/moneda.ttf',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',

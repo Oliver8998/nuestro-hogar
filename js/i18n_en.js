@@ -3545,4 +3545,11 @@ export default {
 "Ordenad el almacén empujando las cajas hasta su sitio":"Tidy the warehouse by pushing the boxes into place",
 "Mueve al mozo con las flechas o deslizando. Empuja cada caja 📦 hasta una marca verde: solo se pueden empujar, no tirar de ellas. Si te atascas, deshaz o reinicia":"Move the worker with the arrows or by swiping. Push each box 📦 onto a green mark: you can only push them, not pull. If you get stuck, undo or restart",
 "Empuja las cajas 📦 hasta las marcas verdes. Si te atascas, deshaz o reinicia":"Push the boxes 📦 onto the green marks. If you get stuck, undo or restart",
+"🎰 Girar la ruleta":"🎰 Spin the wheel",
+"⏩ Saltar":"⏩ Skip",
+"▶ ¡A trabajar!":"▶ Let's work!",
+"Girad la ruleta: os toca un trabajo al azar":"Spin the wheel: you get a random job",
+"¡Buen día de trabajo! Podéis seguir girando":"Good day's work! You can keep spinning",
+"Trabajo de dos":"Two-player job",
+"🎁 Usar la tirada gratis de hoy":"🎁 Use today's free throw",
 };

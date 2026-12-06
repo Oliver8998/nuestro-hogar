@@ -146,6 +146,9 @@ export class Paloma {
     this.p.visible = false;
     this.p.traverse(o => o.layers.set(CAPA));
     escena.add(this.p);
+    this.saliente = crearRepisa(0.62);
+    this.saliente.visible = false;
+    escena.add(this.saliente);
     this.aviso = crearExclamacion(0.3);
     this.aviso.visible = false;
     escena.add(this.aviso);
@@ -198,6 +201,7 @@ export class Paloma {
     this.estado = 'fuera';
     this.aviso.visible = false;
     this.p.visible = false;
+    this.saliente.visible = false;
   }
 
   tocar(rayo) {
@@ -221,14 +225,27 @@ export class Paloma {
     for (const p of d.patas) p.rotation.x = fuerza * 0.9;
   }
 
-  actualizar(dt, visible) {
+  actualizar(dt, visible, paredOculta = false) {
     this.aviso.visible = false;
+    this.saliente.visible = false;
     if (!this.activa()) return;
     this.t += dt;
     const p = this.p;
     const s = this.sitio();
     p.visible = visible && !!s;
     if (!s) return;
+    const capa = paredOculta ? 0 : CAPA;
+    if (this.capaAct !== capa) {
+      this.capaAct = capa;
+      p.traverse(o => o.layers.set(capa));
+      this.saliente.traverse(o => o.layers.set(0));
+    }
+    if (p.visible && paredOculta && this.estado !== 'yendo') {
+      const v = this.ventana;
+      this.saliente.visible = true;
+      this.saliente.position.copy(v.localToWorld(new THREE.Vector3(-0.02, -0.64, -0.156)));
+      v.getWorldQuaternion(this.saliente.quaternion);
+    }
     if (this.estado === 'posada' && p.visible) {
       this.aviso.visible = true;
       this.aviso.position.copy(s.pos).add(new THREE.Vector3(0, 0.5 + Math.abs(Math.sin(this.t * 3)) * 0.06, 0));

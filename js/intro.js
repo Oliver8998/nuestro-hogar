@@ -10,8 +10,8 @@ function leer() {
   }
 }
 
-export function introSaltada(clave) {
-  return leer().includes(clave);
+export function introSaltada() {
+  return false;
 }
 
 function marcar(clave, saltar) {
@@ -50,7 +50,6 @@ export function mostrarIntro({ clave, icono, nombre, que = '', como = '', extra 
           ${como || que ? `<h4>Cómo se juega</h4><p>${como || que}</p>` : ''}
           ${extra ? `<p class="in-extra">${extra}</p>` : ''}
         </div>
-        <label class="in-saltar"><input type="checkbox"> No volver a mostrar esta explicación</label>
       </div>`;
     document.body.appendChild(capa);
     const video = capa.querySelector('video');
@@ -73,7 +72,6 @@ export function mostrarIntro({ clave, icono, nombre, que = '', como = '', extra 
       cerrar(false);
     });
     capa.querySelector('.in-jugar').addEventListener('click', () => {
-      marcar(clave, capa.querySelector('.in-saltar input').checked);
       if (sonido && sonido.pop) sonido.pop();
       cerrar(true);
     });

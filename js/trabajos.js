@@ -233,8 +233,7 @@ export class Trabajos {
   async trabajar(t) {
     const { ui, juegos, sonido } = this.ctx;
     ui.cerrarHojas();
-    juegos.ponerPremio(`hasta 🪙 ${paga(Math.round(t.pago / (this.hechoHoy(t.id) ? 2 : 1)))} · ⭐ ${window.xpDe ? window.xpDe('trabajar') : 20}`);
-    const puntos = await juegos.custom(t.icono, t.nombre, j => t.jugar(j, { sonido }), { clave: `trab:${t.id}`, que: t.texto, extra: this.hechoHoy(t.id) ? `🔁 Ya lo habéis hecho hoy: hasta ${paga(Math.round(t.pago / 2))} monedas (la mitad)` : `🪙 Hasta ${paga(t.pago)} monedas según lo bien que lo hagáis` });
+    const puntos = await juegos.custom(t.icono, t.nombre, j => t.jugar(j, { sonido }), { clave: `trab:${t.id}`, que: t.texto });
     if (puntos === null || puntos === undefined) return;
     const d = this.datos();
     const repetido = d.hoy.includes(t.id);

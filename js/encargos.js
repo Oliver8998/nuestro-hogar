@@ -149,7 +149,6 @@ export class Encargos {
     for (const e of [...d.activos]) {
       if (ahora < e.fin) continue;
       d.activos = d.activos.filter(x => x !== e);
-      d.conf[e.quien] = Math.max(0, d.conf[e.quien] - 8);
       d.plantados = [...(d.plantados || []), { id: e.id, quien: e.quien, tipo: e.tipo, receta: e.receta || null, frase: azar(PLANTADO[e.quien] || ['Vale, pues nada. Ya no me interesa.']) }].slice(-4);
       this.ctx.guardar();
     }
