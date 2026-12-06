@@ -2,6 +2,7 @@ import { paga } from './balance.js';
 import { INGREDIENTES } from './casa2.js';
 import { CATALOGO } from './catalogo.js';
 import { JUEGOS_FAVOR3 } from './trabajos2.js';
+import { FAVORES5 } from './favores5.js';
 
 const ICONOS = { planta: '🪴', cactus: '🌵', jarron: '💐' };
 const elegir = l => l[Math.floor(Math.random() * l.length)];
@@ -68,7 +69,8 @@ function darObjeto(ctx, d) {
 
 async function jugarFavor(vida, v, favor, titulo) {
   const { ctx } = vida;
-  const f = JUEGOS_FAVOR3[favor];
+  const f0 = JUEGOS_FAVOR3[favor];
+  const f = FAVORES5[favor] ? { ...f0, jugar: FAVORES5[favor] } : f0;
   ctx.juegos.ponerPremio(`hasta 🪙 ${paga(100)} · ❤️ amistad`);
   const p = await ctx.juegos.custom(f.icono, titulo, j => f.jugar(j, { sonido: ctx.sonido }), { clave: `fav:${favor}` });
   if (p === null || p === undefined) return null;

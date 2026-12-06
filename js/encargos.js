@@ -4,8 +4,10 @@ import { JUEGOS_FAVOR as JF1 } from './favores.js';
 import { JUEGOS_FAVOR2 } from './favores2.js';
 import { JUEGOS_FAVOR3 } from './trabajos2.js';
 import { JUEGOS_FAVOR4 } from './juegos3.js';
+import { FAVORES5 } from './favores5.js';
 
 const JUEGOS_FAVOR = { ...JF1, ...JUEGOS_FAVOR2, ...JUEGOS_FAVOR3, ...JUEGOS_FAVOR4 };
+for (const [k, fn] of Object.entries(FAVORES5)) if (JUEGOS_FAVOR[k]) JUEGOS_FAVOR[k] = { ...JUEGOS_FAVOR[k], jugar: fn };
 
 const HORA = 3600000;
 const MAX_ACTIVOS = 3;

@@ -3542,4 +3542,7 @@ export default {
 "Desliza el dedo arriba o abajo para girar la clavija hasta que la aguja quede en el centro verde. Cuando estén las 6 afinadas, desliza de lado sobre las cuerdas para rasguear":"Swipe up or down to turn the peg until the needle sits in the green centre. When all 6 are tuned, swipe sideways across the strings to strum",
 "Juegan blancas · mate en 1":"White to play · mate in 1",
 "¡JAQUE MATE!":"CHECKMATE!",
+"Ordenad el almacén empujando las cajas hasta su sitio":"Tidy the warehouse by pushing the boxes into place",
+"Mueve al mozo con las flechas o deslizando. Empuja cada caja 📦 hasta una marca verde: solo se pueden empujar, no tirar de ellas. Si te atascas, deshaz o reinicia":"Move the worker with the arrows or by swiping. Push each box 📦 onto a green mark: you can only push them, not pull. If you get stuck, undo or restart",
+"Empuja las cajas 📦 hasta las marcas verdes. Si te atascas, deshaz o reinicia":"Push the boxes 📦 onto the green marks. If you get stuck, undo or restart",
 };

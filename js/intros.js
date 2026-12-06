@@ -213,9 +213,8 @@ export const INTROS = {
   "como": "Pasea a Toby: desliza o usa las flechas para que coja los huesos. ¡Sin enredarse ni chocar!"
  },
  "fav:almacen": {
-  "que": "Clasificad los paquetes de la cinta según su destino",
-  "como": "Mete cada paquete en su camión antes de que se caiga de la cinta",
-  "video": "trab-almacen"
+  "que": "Ordenad el almacén empujando las cajas hasta su sitio",
+  "como": "Mueve al mozo con las flechas o deslizando. Empuja cada caja 📦 hasta una marca verde: solo se pueden empujar, no tirar de ellas. Si te atascas, deshaz o reinicia"
  },
  "fav:cometa": {
   "como": "Toca para que la cometa suba. Pásala por los huecos entre los árboles y los cables"

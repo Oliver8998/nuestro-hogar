@@ -1614,3 +1614,10 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Arreglado: el marcador de todos los trabajos en canvas no se veía (buscaba .t2-marcador).
 - Arreglado: el lienzo se medía antes de poner la explicación de arriba y salía estirado; ahora la explicación va antes.
 - Vídeos de cómo se juega regrabados para los 25 trabajos y los 8 juegos de muebles, ya sin estirar y con marcador.
+
+## v242
+- Favores rehechos en canvas (js/favores5.js), los 25 propios: tartaletas, césped, goteras, buscar en el trastero, escalera, regar, cuadros, parrilla, globos, hoguera, cola de la tienda, bici, bandeja, conducir, cruzar, pasear a Toby, almacén (sokoban), cometa, diferencias, cartas, karaoke, calcetines, buscar a Toby, lista de la compra y topos. Mismas reglas y puntuación, con escenas dibujadas, animaciones y algo de variedad (cremas, gotones, clientes con dos cosas, topo de oro, obstáculos distintos…).
+- encargos.js y vecinos.js usan las versiones nuevas; las viejas siguen en su sitio sin usarse.
+- Bandeja: la física ya no depende de los FPS del móvil.
+- Intro de fav:almacen corregida (explicaba el trabajo del almacén en vez del sokoban).
+- Vídeos de cómo se juega nuevos para los 25 favores; los favores que reutilizan trabajos usan el vídeo del trabajo.
