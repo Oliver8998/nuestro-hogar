@@ -1702,3 +1702,12 @@ Repaso completo hasta el final (nivel 30, todo el edificio, jardín, inmobiliari
 - Reformas: "las luces de la 3ª planta". El menú de la mascota/mueble se esconde con una hoja abierta. La escena final esconde flechas y chips, y el premio sale cuando acaba.
 - Más textos traducidos al inglés.
 - App 1.0.7.
+
+## v252
+Prueba real con dos "móviles" (dos pestañas en orígenes distintos contra el Supabase de verdad, casa de prueba borrada al acabar):
+- Funcionaba: unirse con el código, ver lo que pone el otro, dinero sumado bien al gastar los dos a la vez, chat en los dos sentidos con aviso de no leídos y presencia, Juntos (tareas por turnos, reto de NEON RUN enviado/aceptado/resultado), y los tres juegos a dúo (dibujo con trazos en directo, cocina chef/pinche, sofá) incluido avisar cuando el otro se sale.
+- Arreglado: si los dos colocabais o quitabais muebles a la vez, se perdían los cambios de uno (ahora se fusionan mueble a mueble por uid, igual la suciedad y las paredes).
+- Arreglado: el nombre de uno se borraba si el otro entraba justo a la vez.
+- Retos: al enviar, la máquina ya no pone "récord a batir: Tu pareja 0"; avisos de reto enviado / ganado / perdido, y quien acepta ve el resultado en Juntos. "Tú (tú)" corregido.
+- Juegos a dúo: "Cocina a dúo · a dúo" duplicado, nombres de platos que cuadran con los ingredientes, "1 plato servido". La cabecera de los minijuegos ya no aplasta el título en móvil. El aviso sin pareja apunta a Ajustes → Casa compartida.
+- App 1.0.8.
