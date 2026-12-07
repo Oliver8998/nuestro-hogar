@@ -18,23 +18,12 @@ Crea en Gmail la cuenta **ourplace.soporte@gmail.com**. Es la que sale en la pol
       - Contraseña: la de aplicación
       - Remitente «Our Place»
    4. Cuando esté, puedes volver a activar «Confirm email».
-5. **Google:**
-   1. En https://console.cloud.google.com usa el mismo proyecto que el de Firebase (paso 9).
-   2. Configura la pantalla de consentimiento OAuth:
-      - tipo externo;
-      - nombre «Our Place»;
-      - correo de soporte;
-      - política de privacidad: `https://oliver8998.github.io/nuestro-hogar/privacidad.html`.
-   3. En Credenciales, crea un **ID de cliente OAuth de tipo «Aplicación web»**:
-      - Orígenes de JavaScript: `https://oliver8998.github.io`
-      - URI de redirección: `https://lekqmspkizhxsceyswzu.supabase.co/auth/v1/callback`
-   4. Crea también un **ID de cliente de tipo «Android»**:
-      - paquete `com.ourplacegame.app`;
-      - SHA-1 de tu llave de subida: `9B:03:24:ED:6C:C7:74:4C:EE:98:C4:AC:C7:04:03:4A:93:72:D9:BA`.
+5. **Google:** ✅ hecho por Claude:
+   - proyecto «Our Place» en Google Cloud, con la pantalla de consentimiento en producción;
+   - cliente web y cliente Android con la llave de subida;
+   - Google activado en Supabase.
 
-      Cuando subas la app a Play, crea otro cliente Android con el SHA-1 de «Firma de apps de Play». Está en Play Console → Configuración → Integridad de la app.
-   5. En Supabase → Authentication → Providers → Google, actívalo y pega el Client ID y el Client Secret del cliente **web**.
-   6. **Pásame el Client ID web**: lo pongo en el juego y aparece el botón «Continuar con Google». Solo funciona en el APK firmado, el que sale después del paso 4.
+   Solo queda una cosa: cuando subas la app a Play, crear otro cliente Android en Google Cloud (Google Auth Platform → Clientes) con el SHA-1 de «Firma de apps de Play», que está en Play Console → Configuración → Integridad de la app. Después añade su ID en Supabase → Google → Client IDs, separado por coma.
 
 Las cuentas antiguas (usuario y contraseña) siguen funcionando. En la pantalla de partidas les sale un botón para añadir su correo o Google y juntar la cuenta.
 

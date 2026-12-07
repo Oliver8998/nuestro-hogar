@@ -1652,3 +1652,8 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Música del menú: estilo `menu` en lofi.js (vals en Fa con caja de música, melodía fija de 8 compases). Suena en la pantalla de inicio (antes estaba callada).
 - Sonido de botones: `sonido.tocar()` nuevo (pop con brillo, sin repetirse en 90 ms) y listener global de clic en botones (fuera de minijuegos y del piano). Botones con efecto de pulsado.
 - Supabase configurado (7-dic): Site URL `https://oliver8998.github.io/nuestro-hogar/`, redirect `https://oliver8998.github.io/nuestro-hogar/**`, «Confirm email» desactivado hasta tener SMTP propio. Probado de punta a punta con una cuenta de prueba (alta → crear_cuenta_auth → listar → borrar_cuenta, que también borra el usuario de Auth). Faltan: SMTP (Gmail con contraseña de aplicación) y el proveedor Google (cliente OAuth web + Android).
+
+## v247 — Google activado
+- Proyecto de Google Cloud **our-place-517009** («Our Place») creado desde el navegador de Oliver: pantalla de consentimiento (externa, EN PRODUCCIÓN, enlaces a privacidad/términos), cliente web `1024934400186-ka5hic3bh8qdru2n07pc45lt7e1ogage` (origen https://oliver8998.github.io, redirección al callback de Supabase) y cliente Android `1024934400186-9d94l0uttp1cq79kvvci0bn1nu7nbat1` (com.ourplacegame.app + SHA-1 de la llave de subida). Falta otro cliente Android con el SHA-1 de «Firma de apps de Play» cuando la app esté en Play.
+- Supabase → Google activado con los dos Client IDs y sin secreto (solo usamos ID tokens; el secreto solo haría falta para el flujo OAuth con redirección).
+- `GOOGLE_WEB` puesto en `js/cuenta.js`.

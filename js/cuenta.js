@@ -2,7 +2,7 @@ import { esApp, nativo } from './nativo.js';
 
 const URL_SB = 'https://lekqmspkizhxsceyswzu.supabase.co';
 const CLAVE = 'sb_publishable_voSDxyUttxgPjrF0l0MG7w_7XCPV2Dr';
-export const GOOGLE_WEB = '';
+export const GOOGLE_WEB = '1024934400186-ka5hic3bh8qdru2n07pc45lt7e1ogage.apps.googleusercontent.com';
 export const WEB = 'https://oliver8998.github.io/nuestro-hogar/';
 
 let cliente = null;
