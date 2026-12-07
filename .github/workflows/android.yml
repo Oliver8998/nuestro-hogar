@@ -8,8 +8,13 @@ on:
         required: false
         default: ""
   push:
-    tags:
-      - "app-v*"
+    branches:
+      - main
+    paths:
+      - "package.json"
+      - "app/**"
+      - "android/**"
+      - ".github/workflows/android.yml"
 
 permissions:
   contents: write
@@ -35,7 +40,6 @@ jobs:
       - name: Versión
         run: |
           V="${{ github.event.inputs.version }}"
-          if [ -z "$V" ] && [[ "$GITHUB_REF_NAME" == app-v* ]]; then V="${GITHUB_REF_NAME#app-v}"; fi
           if [ -z "$V" ]; then V="$(node -p "require('./package.json').version")"; fi
           echo "VERSION_NAME=$V" >> $GITHUB_ENV
           echo "VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> $GITHUB_ENV
