@@ -1629,3 +1629,6 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Encargos: si caducan sin hacerlos ya no se pierde confianza con el vecino.
 - Pantalla de cómo se juega: sin la casilla de «No volver a mostrar» (se muestra siempre) y los trabajos ya no enseñan las monedas que dan.
 - Trabajar: ya no se elige; ruleta con todos los trabajos (1,3 s, se puede saltar tocando) que da uno al azar, priorizando los no hechos hoy. El trabajo de dos sigue igual.
+
+## v244
+- Ruleta de trabajos: el trabajo que toca se guarda (estado.trabajos.toca) y se queda fijo hasta completarlo; al volver a abrir Trabajar se ve ese mismo trabajo sin poder girar. Si se sale a mitad del minijuego, sigue tocando el mismo.

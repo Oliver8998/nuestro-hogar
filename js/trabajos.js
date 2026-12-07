@@ -236,6 +236,7 @@ export class Trabajos {
     const puntos = await juegos.custom(t.icono, t.nombre, j => t.jugar(j, { sonido }), { clave: `trab:${t.id}`, que: t.texto });
     if (puntos === null || puntos === undefined) return;
     const d = this.datos();
+    if (d.toca === t.id) d.toca = null;
     const repetido = d.hoy.includes(t.id);
     const factor = repetido ? 0.5 : 1;
     if (!repetido) d.hoy.push(t.id);

@@ -3552,4 +3552,5 @@ export default {
 "¡Buen día de trabajo! Podéis seguir girando":"Good day's work! You can keep spinning",
 "Trabajo de dos":"Two-player job",
 "🎁 Usar la tirada gratis de hoy":"🎁 Use today's free throw",
+"Este es el trabajo que os ha tocado":"This is the job you got",
 };

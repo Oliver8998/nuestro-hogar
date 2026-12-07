@@ -4458,7 +4458,7 @@ function abrirTrabajar() {
   const centrar = i => (ventana.clientWidth / 2) - (i + 0.5) * ANCHO;
   const ponerX = x => { tira.style.transform = `translateX(${x}px)`; };
   ponerX(centrar(Math.floor(orden.length / 2)));
-  const mostrar = t => {
+  const mostrar = (t, callado = false) => {
     elegido = t;
     tira.querySelectorAll('.tr-item').forEach((el, i) => el.classList.toggle('ganador', i === girando.meta));
     const m = mejor[t.id];
@@ -4468,7 +4468,7 @@ function abrirTrabajar() {
     boton.textContent = '▶ ¡A trabajar!';
     boton.classList.remove('girando');
     girando = { ...girando, fin: true };
-    sonido.premio && sonido.premio();
+    if (!callado) sonido.premio && sonido.premio();
   };
   const saltar = () => {
     if (!girando || girando.fin) return;
@@ -4479,6 +4479,8 @@ function abrirTrabajar() {
     if (!cand.length) cand = orden.map((t, k) => k).filter(k => orden[k] !== ultimoTrabajo);
     const i = cand[Math.floor(Math.random() * cand.length)];
     ultimoTrabajo = orden[i];
+    trabajos.datos().toca = orden[i].id;
+    guardar();
     const meta = orden.length * (VUELTAS - 1) + i;
     const x0 = centrar(Math.floor(orden.length / 2)), x1 = centrar(meta) + (Math.random() - 0.5) * ANCHO * 0.5;
     const dur = 1300;
@@ -4502,12 +4504,21 @@ function abrirTrabajar() {
     };
     requestAnimationFrame(paso);
   };
+  const fijo = TRABAJOS.find(x => x.id === trabajos.datos().toca);
+  if (fijo) {
+    const meta = orden.length * (VUELTAS - 1) + orden.indexOf(fijo);
+    girando = { meta, fin: true };
+    ponerX(centrar(meta));
+    mostrar(fijo, true);
+    cuerpo.querySelector('.tr-turnos em').textContent = 'Este es el trabajo que os ha tocado';
+  }
   boton.addEventListener('click', () => {
     if (girando && !girando.fin) return saltar();
     if (elegido) return trabajos.trabajar(elegido);
     girar();
   });
   ventana.addEventListener('click', saltar);
+  void ultimoTrabajo;
   const bDuo = cuerpo.querySelector('.tr-duo');
   if (bDuo) bDuo.addEventListener('click', () => { window.__trabajoDuo = duoOferta.id; duo.invitar(duoOferta.duo); });
   cuerpo.querySelector('[data-a="encargos"]').addEventListener('click', () => abrirEncargos());
