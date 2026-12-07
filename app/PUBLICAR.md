@@ -6,16 +6,8 @@ La parte técnica ya está hecha: la app compila sola en GitHub (Actions → «A
 Crea en Gmail la cuenta **ourplace.soporte@gmail.com**. Es la que sale en la política de privacidad y en la ficha. Si ese nombre está cogido, dímelo y cambio el correo en los textos.
 
 ## 2. Supabase: base de datos y cuentas con correo y Google (15 min)
-1. **SQL Editor:** pega todo `supabase/app.sql` y dale a Run. Hace estas cosas:
-   - activa las cuentas con correo y Google, unidas a la tabla de cuentas de siempre;
-   - activa las 3 partidas por cuenta;
-   - crea la función de borrar cuenta.
+✅ Ya hecho por Claude el 7 de diciembre: `app.sql` ejecutado, «Confirm email» desactivado y URLs configuradas. Queda esto:
 
-   Se puede ejecutar más de una vez sin problema.
-2. **Authentication → Sign In / Providers → Email:** déjalo activado. De momento **desactiva «Confirm email»** hasta tener el correo de envío del punto 4. Si no, nadie recibirá el correo de confirmación.
-3. **Authentication → URL Configuration:**
-   - Site URL: `https://oliver8998.github.io/nuestro-hogar/`
-   - En Redirect URLs, añade `https://oliver8998.github.io/nuestro-hogar/nueva-clave.html`
 4. **Correo de envío** (para «¿Has olvidado la contraseña?»): el correo de serie de Supabase solo envía a los miembros del proyecto, así que hace falta uno propio.
    1. En la cuenta ourplace.soporte@gmail.com, activa la verificación en dos pasos.
    2. Crea una «contraseña de aplicación» en https://myaccount.google.com/apppasswords.
