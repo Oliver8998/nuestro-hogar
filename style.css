@@ -4801,3 +4801,9 @@ body.con-centrar #aviso { top: calc(env(safe-area-inset-top) + 112px); }
 .jt-copas { font-size: 12px; font-weight: 800; color: var(--suave); }
 .jt-premio { background: #fff8e1; border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; text-align: center; box-shadow: 0 3px 0 #f1d98c; }
 .jt-premio p { margin: 4px 0 8px; }
+
+/* Cielo 3D del menú: un lienzo a pantalla completa detrás de todo */
+.esc-fondo { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.esc-fondo canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
+#inicio.cielo-3d > .inicio-fondo { display: none; }
+#inicio > .inicio-titulo, #inicio > .inicio-panel { position: relative; z-index: 2; }

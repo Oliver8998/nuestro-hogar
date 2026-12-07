@@ -1,7 +1,8 @@
 import { separar } from './choques.js';
 import * as THREE from 'three';
 import { GestorMuebles } from './muebles.js';
-import { GestorMascotas, activa } from './mascotas.js';
+import { GestorMascotas, activa, RAZAS } from './mascotas.js';
+import { PisosVecinos } from './pisosVecinos.js';
 import { SUELOS, PAPELES } from './casa2.js';
 import { periodoSolar } from './sol.js';
 import { crearPersonaje, animarPersonaje, actualizarPersonajes } from './personajes.js';
@@ -295,18 +296,247 @@ function crearTorre(per, W, D, k, texturas) {
   return grupo;
 }
 
+const PISOS_ABAJO = 5;
+
+function liberarCielo(g) {
+  g.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    for (const m of mats) {
+      if (m.map && m.map !== null && m.map.userData !== undefined) m.map.dispose();
+      m.dispose();
+    }
+  });
+}
+
+const MARCOS = [0x6b4a32, 0x2d2a28, 0xf7f3ec, 0xc9a24a, 0x9c6b45, 0xe9d7c0];
+
+function lienzoCuadro(tipo, r) {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 160;
+  const g = c.getContext('2d');
+  const pal = [['#f7d6c4', '#e98f84', '#7aa7c7', '#f2c94c'], ['#dfe9e2', '#6f9f86', '#e0a96d', '#2f4858'], ['#f4e3d7', '#c86b85', '#6c5b7b', '#f8b195'], ['#e8f1f8', '#4f86c6', '#f5b971', '#e86a5c']][Math.floor(r() * 4)];
+  g.fillStyle = pal[0];
+  g.fillRect(0, 0, 128, 160);
+  if (tipo === 0) {
+    const cielo = g.createLinearGradient(0, 0, 0, 100);
+    cielo.addColorStop(0, pal[2]);
+    cielo.addColorStop(1, pal[0]);
+    g.fillStyle = cielo;
+    g.fillRect(0, 0, 128, 110);
+    g.fillStyle = pal[3];
+    g.beginPath(); g.arc(90, 40, 16, 0, 7); g.fill();
+    g.fillStyle = pal[1];
+    g.beginPath(); g.moveTo(0, 120); g.quadraticCurveTo(40, 60, 80, 110); g.quadraticCurveTo(110, 80, 128, 100); g.lineTo(128, 160); g.lineTo(0, 160); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.18)';
+    g.beginPath(); g.moveTo(0, 140); g.quadraticCurveTo(64, 110, 128, 135); g.lineTo(128, 160); g.lineTo(0, 160); g.fill();
+  } else if (tipo === 1) {
+    for (let k = 0; k < 6; k++) {
+      g.fillStyle = pal[1 + (k % 3)];
+      g.globalAlpha = 0.85;
+      const x = r() * 128, y = r() * 160, t = 20 + r() * 40;
+      if (k % 2) { g.beginPath(); g.arc(x, y, t / 2, 0, 7); g.fill(); } else g.fillRect(x - t / 2, y - t / 2, t, t * (0.5 + r()));
+    }
+    g.globalAlpha = 1;
+  } else if (tipo === 2) {
+    g.fillStyle = pal[1];
+    g.beginPath(); g.moveTo(64, 120); g.bezierCurveTo(10, 80, 30, 30, 64, 58); g.bezierCurveTo(98, 30, 118, 80, 64, 120); g.fill();
+  } else if (tipo === 3) {
+    g.fillStyle = pal[3];
+    g.beginPath(); g.arc(64, 130, 60, Math.PI, 0); g.fill();
+    g.fillStyle = '#2b2627';
+    g.beginPath(); g.ellipse(64, 108, 24, 30, 0, 0, 7); g.fill();
+    g.beginPath(); g.arc(64, 70, 18, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(48, 62); g.lineTo(50, 42); g.lineTo(60, 56); g.fill();
+    g.beginPath(); g.moveTo(80, 62); g.lineTo(78, 42); g.lineTo(68, 56); g.fill();
+    g.strokeStyle = '#2b2627'; g.lineWidth = 6; g.beginPath(); g.moveTo(86, 130); g.quadraticCurveTo(112, 110, 100, 84); g.stroke();
+  } else if (tipo === 4) {
+    g.fillStyle = pal[2];
+    g.fillRect(48, 100, 32, 44);
+    for (let k = 0; k < 5; k++) {
+      g.fillStyle = pal[1 + (k % 3)];
+      g.beginPath(); g.arc(40 + k * 12 + r() * 6, 60 + r() * 30, 12, 0, 7); g.fill();
+    }
+    g.strokeStyle = '#5c7a4a'; g.lineWidth = 3;
+    for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(64, 100); g.lineTo(44 + k * 14, 72); g.stroke(); }
+  } else {
+    for (let y = 0; y < 160; y += 16) {
+      g.strokeStyle = pal[1 + ((y / 16) % 3)];
+      g.lineWidth = 5;
+      g.beginPath();
+      for (let x = 0; x <= 128; x += 8) g.lineTo(x, y + 8 + Math.sin(x / 14 + y) * 5);
+      g.stroke();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function colgarCuadros(g, gestor, info, texturas, semillaN) {
+  let a = (semillaN % 2147483646) + 1;
+  const r = () => ((a = (a * 16807) % 2147483647) / 2147483647);
+  const altos = gestor.muebles.map(m => {
+    const d = m.userData;
+    const w = (d.rot % 2 ? d.def.fondo : d.def.ancho) * 0.5;
+    const f = (d.rot % 2 ? d.def.ancho : d.def.fondo) * 0.5;
+    return { x: m.position.x, z: m.position.z, w, f, top: (d.base || 0) + (d.alto || 1) };
+  });
+  const paredes = [
+    { lado: 'f', largo: info.W, pos: x => new THREE.Vector3(x, 0, -info.D / 2 + 0.02), ry: 0 },
+    { lado: 'i', largo: info.D, pos: z => new THREE.Vector3(-info.W / 2 + 0.02, 0, z), ry: Math.PI / 2 }
+  ];
+  for (const p of paredes) {
+    const huecos = [];
+    for (let c = -p.largo / 2 + 0.55; c <= p.largo / 2 - 0.55; c += 0.25) huecos.push(c);
+    const ocupado = [];
+    for (const [lado, pos, ancho] of info.ventanas) if (lado === p.lado) ocupado.push([pos - ancho / 2 - 0.45, pos + ancho / 2 + 0.45]);
+    const cuantos = 2 + Math.floor(r() * 2);
+    let puestos = 0;
+    for (let intento = 0; intento < 30 && puestos < cuantos; intento++) {
+      const c = huecos[Math.floor(r() * huecos.length)];
+      const tam = 0.55 + r() * 0.4;
+      const alto = tam * (r() < 0.5 ? 1.25 : 0.8);
+      const y = 1.75 + r() * 0.3;
+      if (ocupado.some(([a0, a1]) => c + tam / 2 > a0 && c - tam / 2 < a1)) continue;
+      const choca = altos.some(m => {
+        const cerca = p.lado === 'f' ? m.z - m.f < -info.D / 2 + 0.9 && Math.abs(m.x - c) < m.w + tam / 2 : m.x - m.w < -info.W / 2 + 0.9 && Math.abs(m.z - c) < m.f + tam / 2;
+        return cerca && m.top > y - alto / 2 - 0.05;
+      });
+      if (choca) continue;
+      ocupado.push([c - tam / 2 - 0.15, c + tam / 2 + 0.15]);
+      const cuadro = new THREE.Group();
+      const marco = new THREE.Mesh(new THREE.BoxGeometry(tam + 0.08, alto + 0.08, 0.05), new THREE.MeshStandardMaterial({ color: MARCOS[Math.floor(r() * MARCOS.length)], roughness: 0.6 }));
+      marco.castShadow = true;
+      const tex = lienzoCuadro(Math.floor(r() * 6), r);
+      texturas.push(tex);
+      const lamina = new THREE.Mesh(new THREE.PlaneGeometry(tam, alto), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
+      lamina.position.z = 0.027;
+      cuadro.add(marco, lamina);
+      cuadro.position.copy(p.pos(c));
+      cuadro.position.y = y;
+      cuadro.position.addScaledVector(new THREE.Vector3(Math.sin(p.ry), 0, Math.cos(p.ry)), 0.03);
+      cuadro.rotation.y = p.ry;
+      cuadro.rotation.z = (r() - 0.5) * 0.04;
+      g.add(cuadro);
+      puestos++;
+    }
+  }
+}
+
+const SOBRE = ['velas', 'frutero', 'bonsai', 'cactus', 'peluche', 'libros', 'jarron', 'tocadiscos', 'cafetera'];
+const BASES = ['mesita', 'comoda', 'escritorio', 'mesa', 'estanteria', 'libreria', 'mesa-centro', 'recibidor'];
+
+function decorarSuperficies(gestor, s) {
+  const usadas = new Set(s.muebles.map(([id, x, z]) => `${x},${z},${BASES.includes(id) ? 'b' : 'o'}`));
+  let n = 0;
+  for (const [id, x, z] of s.muebles) {
+    if (!BASES.includes(id) || usadas.has(`${x},${z},o`) || n >= 3) continue;
+    const extra = SOBRE[Math.floor(Math.random() * SOBRE.length)];
+    if (gestor.anadir(extra, x, z, 0, {})) {
+      usadas.add(`${x},${z},o`);
+      n++;
+    }
+  }
+}
+
+function texturaCielo(per) {
+  const c = document.createElement('canvas');
+  c.width = 16;
+  c.height = 512;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 512);
+  const paradas = {
+    dia: [[0, '#5fb4ef'], [0.45, '#9fd6f6'], [0.8, '#d6eefb'], [1, '#f6e9dc']],
+    tarde: [[0, '#4a4a8f'], [0.35, '#c46a9a'], [0.65, '#f39a74'], [1, '#ffd6a0']],
+    noche: [[0, '#0b1030'], [0.5, '#1c2458'], [0.85, '#3a3f7a'], [1, '#5a4d7e']]
+  }[per] || [];
+  for (const [o, col] of paradas) grad.addColorStop(o, col);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 16, 512);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function brillo(color, interno = 0.12) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, color);
+  grad.addColorStop(interno, color);
+  grad.addColorStop(0.35, color.replace(/[\d.]+\)$/, '0.35)'));
+  grad.addColorStop(1, color.replace(/[\d.]+\)$/, '0)'));
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function crearNube(r, mat) {
+  const g = new THREE.Group();
+  const n = 5 + Math.floor(r() * 4);
+  for (let k = 0; k < n; k++) {
+    const rad = 0.7 + r() * 0.9;
+    const b = new THREE.Mesh(new THREE.SphereGeometry(rad, 14, 10), mat);
+    b.position.set((k - n / 2) * 0.85 + (r() - 0.5) * 0.4, (r() - 0.3) * 0.5 + (k > 0 && k < n - 1 ? 0.35 : 0), (r() - 0.5) * 0.9);
+    b.scale.y = 0.78;
+    g.add(b);
+  }
+  return g;
+}
+
+function crearGlobo(r) {
+  const g = new THREE.Group();
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 32;
+  const x = c.getContext('2d');
+  const cols = [['#e8505b', '#f9d56e'], ['#5aa9e6', '#fdfcdc'], ['#7fc8a9', '#f6a5c0']][Math.floor(r() * 3)];
+  for (let k = 0; k < 8; k++) { x.fillStyle = cols[k % 2]; x.fillRect(k * 32, 0, 32, 32); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const tela = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 }));
+  tela.scale.set(1, 1.18, 1);
+  const cesta = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.42), new THREE.MeshStandardMaterial({ color: 0x9a6b3f, roughness: 1 }));
+  cesta.position.y = -1.75;
+  const cuerdas = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.42, 0.62, 8, 1, true), new THREE.MeshStandardMaterial({ color: 0x6b5a48, wireframe: true }));
+  cuerdas.position.y = -1.28;
+  g.add(tela, cesta, cuerdas);
+  g.userData.tex = t;
+  return g;
+}
+
+function crearPajaro(mat) {
+  const g = new THREE.Group();
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.32, 0, 0.12, 0, 0, 0.22], 3));
+  geo.computeVertexNormals();
+  const izq = new THREE.Mesh(geo, mat);
+  const der = new THREE.Mesh(geo, mat);
+  der.scale.x = -1;
+  g.add(izq, der);
+  g.userData.alas = [izq, der];
+  return g;
+}
+
 export class Escaparate {
-  constructor(contenedor) {
+  constructor(contenedor, ancla = null) {
     this.contenedor = contenedor;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.ancla = ancla;
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, ancla ? 1.6 : 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     contenedor.appendChild(this.renderer.domElement);
     this.escena = new THREE.Scene();
-    this.camara = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+    this.camara = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 160);
+    this.camara.layers.enable(2);
     this.hemi = new THREE.HemisphereLight(0xfff4e6, 0x8a7560, 1.5);
     this.escena.add(this.hemi);
     this.sol = new THREE.DirectionalLight(0xfff0dd, 1.7);
@@ -344,12 +574,18 @@ export class Escaparate {
     this.basura = [];
     this.prox = null;
     this.periodo = periodo();
+    this.crearCielo();
     this.actual = this.construirYa(SALAS[this.indice]);
     this.activar(this.actual);
     this.zoom = this.actual.zoom;
     this.medir();
     this.alRedimensionar = () => this.medir();
     window.addEventListener('resize', this.alRedimensionar);
+    if (ancla && window.ResizeObserver) {
+      this.observador = new ResizeObserver(() => this.medir());
+      this.observador.observe(ancla);
+      this.observador.observe(contenedor);
+    }
     this.renderer.setAnimationLoop(() => this.paso());
   }
 
@@ -358,16 +594,136 @@ export class Escaparate {
     const h = this.contenedor.clientHeight || 300;
     this.renderer.setSize(w, h, false);
     this.aspecto = w / h;
+    this.px = { w, h, cy: h / 2, alto: h };
+    if (this.ancla) {
+      const a = this.ancla.getBoundingClientRect();
+      const c = this.contenedor.getBoundingClientRect();
+      if (a.height > 20) this.px = { w, h, cy: a.top - c.top + a.height / 2, alto: a.height };
+    }
     this.encuadre();
   }
 
   encuadre() {
-    const alto = 8.2 * this.zoom;
-    const ancho = alto * this.aspecto;
-    const a = Math.max(ancho, 10.4 * this.zoom);
-    const b = a / this.aspecto;
-    Object.assign(this.camara, { left: -a / 2, right: a / 2, top: b / 2, bottom: -b / 2 });
+    const p = this.px || { w: 300, h: 300, cy: 150, alto: 300 };
+    const upp = Math.max(8.2 * this.zoom / p.alto, 10.4 * this.zoom / p.w);
+    Object.assign(this.camara, { left: -p.w / 2 * upp, right: p.w / 2 * upp, top: p.cy * upp, bottom: -(p.h - p.cy) * upp });
     this.camara.updateProjectionMatrix();
+  }
+
+  crearCielo() {
+    const per = this.periodo;
+    let a = 4242;
+    const r = () => ((a = (a * 16807) % 2147483647) / 2147483647);
+    this.texCielo = texturaCielo(per);
+    this.escena.background = this.texCielo;
+    this.cielo = new THREE.Group();
+    this.escena.add(this.cielo);
+    this.fijos = [];
+    const atras = new THREE.Vector3(-1, 0, -1).normalize();
+    const lado = new THREE.Vector3(1, 0, -1).normalize();
+    this.atras = atras;
+    this.lado = lado;
+    const sitio = (dist, off, sy) => atras.clone().multiplyScalar(dist).addScaledVector(lado, off).setY((sy - dist * 0.525) / 0.851);
+    this.ySitio = (dist, sy) => (sy - dist * 0.525) / 0.851;
+    const noche = per === 'noche';
+    const tarde = per === 'tarde';
+    const astroCol = noche ? 'rgba(235,238,255,1)' : tarde ? 'rgba(255,190,120,1)' : 'rgba(255,244,200,1)';
+    this.texAstro = brillo(astroCol, noche ? 0.16 : 0.2);
+    const astro = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.texAstro, depthWrite: false, fog: false }));
+    astro.scale.setScalar(noche ? 4.5 : 7);
+    astro.position.copy(sitio(60, noche ? -4.5 : 4.5, tarde ? 5.5 : 7.5));
+    astro.renderOrder = -10;
+    this.cielo.add(astro);
+    if (noche) {
+      this.texEstrella = brillo('rgba(255,255,255,1)', 0.08);
+      const mat = new THREE.SpriteMaterial({ map: this.texEstrella, depthWrite: false, transparent: true });
+      this.estrellas = [];
+      for (let k = 0; k < 70; k++) {
+        const e = new THREE.Sprite(mat);
+        e.scale.setScalar(0.25 + r() * 0.55);
+        e.position.copy(sitio(70 + r() * 10, (r() - 0.5) * 34, -6 + r() * 16));
+        e.userData.f = r() * 6;
+        this.cielo.add(e);
+        this.estrellas.push(e);
+      }
+    }
+    const matNube = new THREE.MeshStandardMaterial({ color: noche ? 0x8b8fb8 : tarde ? 0xffd7c2 : 0xffffff, emissive: noche ? 0x22264a : tarde ? 0x7a3d4a : 0xbcd9ec, emissiveIntensity: noche ? 0.6 : 0.35, roughness: 1 });
+    this.matNube = matNube;
+    this.nubes = [];
+    for (let k = 0; k < 14; k++) {
+      const n = crearNube(r, matNube);
+      const lejos = k < 9;
+      const dist = lejos ? 30 + r() * 20 : 10 + r() * 10;
+      const off = (r() - 0.5) * (lejos ? 26 : 30);
+      const y = this.ySitio(dist, lejos ? 2.5 + r() * 7 : -9 + r() * 8);
+      n.position.copy(sitio(dist, off, y));
+      n.scale.setScalar(lejos ? 0.28 + r() * 0.3 : 0.45 + r() * 0.35);
+      n.rotation.y = Math.PI / 4;
+      n.userData = { off, dist, y, v: (0.15 + r() * 0.35) * (lejos ? 1 : 1.4), ancho: lejos ? 24 : 18 };
+      this.cielo.add(n);
+      this.nubes.push(n);
+    }
+    this.vecinas = [];
+    for (let k = 0; k < 6; k++) {
+      const izq = k % 2 === 0;
+      const off = (izq ? -1 : 1) * (9 + r() * 9);
+      const dist = 2 + r() * 16;
+      const ancho = 3.5 + r() * 3;
+      const t = crearTorre(per, ancho, ancho * (0.8 + r() * 0.4), k + 2, (this.texTorres = this.texTorres || []));
+      t.position.copy(sitio(dist, off, -2.5 - r() * 7));
+      t.rotation.y = Math.PI / 4 * 0;
+      const tejado = t.position.y - 0.45;
+      const deposito = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.9, 12), new THREE.MeshStandardMaterial({ color: 0x9aa3ab, roughness: 0.6, metalness: 0.3 }));
+      deposito.position.set(t.position.x + (r() - 0.5) * ancho * 0.4, tejado + 0.45, t.position.z + (r() - 0.5) * ancho * 0.4);
+      const antena = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 6), new THREE.MeshStandardMaterial({ color: 0x55585e }));
+      antena.position.set(t.position.x - ancho * 0.25, tejado + 0.8, t.position.z + ancho * 0.2);
+      this.cielo.add(t, deposito, antena);
+      this.vecinas.push(t);
+    }
+    const matPajaro = new THREE.MeshBasicMaterial({ color: noche ? 0xc9cde8 : 0x3b3f4a, side: THREE.DoubleSide });
+    this.pajaros = [];
+    if (!noche) {
+      for (let k = 0; k < 5; k++) {
+        const p = crearPajaro(matPajaro);
+        p.userData.f = r() * 6;
+        p.userData.base = new THREE.Vector3(0, this.ySitio(14, 5 + r() * 2.5), 0);
+        p.userData.desf = new THREE.Vector3((r() - 0.5) * 2, (r() - 0.5) * 1, (r() - 0.5) * 2);
+        p.scale.setScalar(0.9 + r() * 0.5);
+        this.cielo.add(p);
+        this.pajaros.push(p);
+      }
+    }
+    this.globo = crearGlobo(r);
+    this.globo.scale.setScalar(0.75);
+    this.globo.userData.pos = sitio(24, -12, 5.5);
+    this.cielo.add(this.globo);
+  }
+
+  animarCielo(dt) {
+    const t = this.t;
+    for (const n of this.nubes) {
+      const u = n.userData;
+      u.off += u.v * dt;
+      if (u.off > u.ancho) u.off = -u.ancho;
+      n.position.copy(this.atras).multiplyScalar(u.dist).addScaledVector(this.lado, u.off).setY(u.y + Math.sin(t * 0.3 + u.off) * 0.15);
+    }
+    if (this.estrellas) for (const e of this.estrellas) e.material.opacity = 1;
+    if (this.estrellas) for (const e of this.estrellas) e.scale.setScalar(Math.max(0.1, 0.35 + Math.sin(t * 2 + e.userData.f) * 0.18));
+    const gp = this.globo.userData.pos;
+    const ciclo = (t * 0.3) % 30;
+    this.globo.position.set(gp.x, gp.y + Math.sin(t * 0.5) * 0.3, gp.z).addScaledVector(this.lado, ciclo);
+    this.globo.rotation.y = Math.sin(t * 0.2) * 0.3;
+    const centro = this.atras.clone().multiplyScalar(14);
+    const vuelo = ((t * 2.2) % 50) - 25;
+    for (const p of this.pajaros) {
+      const u = p.userData;
+      p.position.copy(centro).addScaledVector(this.lado, vuelo).add(u.base).add(u.desf);
+      p.position.y += Math.sin(t * 1.3 + u.f) * 0.3;
+      p.rotation.y = Math.atan2(this.lado.x, this.lado.z) + Math.PI / 2;
+      const ala = Math.sin(t * 12 + u.f) * 0.7;
+      u.alas[0].rotation.z = ala;
+      u.alas[1].rotation.z = -ala;
+    }
   }
 
   *pasosConstruir(s) {
@@ -386,8 +742,20 @@ export class Escaparate {
       g.add(m);
       return m;
     };
-    g.add(crearTorre(per, W + 0.5, D + 0.5, SALAS.indexOf(s), sala.texturas));
-    caja(W + 0.5, 0.4, D + 0.5, s.exterior ? 0x8a6a4a : 0xb9a48c, 0, -0.25, 0, { sinSombra: true });
+    sala.pisos = [];
+    const nocheK = { dia: 0, tarde: 0.55, noche: 1 }[per] ?? 0;
+    for (let k = 1; k <= PISOS_ABAJO; k++) {
+      const pv = new PisosVecinos(g);
+      pv.construir(W, D, [-3 * k]);
+      pv.ponerNoche(nocheK);
+      sala.pisos.push(pv);
+      yield;
+    }
+    const torre = crearTorre(per, W + 0.5, D + 0.5, 1 + (SALAS.indexOf(s) % 2) * 6, sala.texturas);
+    torre.position.y = -3 * PISOS_ABAJO - 0.05;
+    g.add(torre);
+    caja(W + 0.5, 0.42, D + 0.5, 0xe8e1d6, 0, -0.25, 0, { sinSombra: true });
+    caja(W + 0.64, 0.12, D + 0.64, 0xf4efe6, 0, -0.5, 0, { sinSombra: true });
     const suelo = s.suelo && SUELOS.find(x => x.id === s.suelo);
     const matSuelo = { sinSombra: true };
     if (suelo) {
@@ -453,6 +821,7 @@ export class Escaparate {
           }
         }
       }
+      sala.huecosPared = { W, D, ventanas: s.ventanas || [] };
       if (s.led) {
         for (const [w, d, x, z] of [[W, 0.03, 0, -D / 2 + 0.05], [0.03, D, -W / 2 + 0.05, 0]]) {
           const tira = new THREE.Mesh(new THREE.BoxGeometry(w, 0.035, d), new THREE.MeshStandardMaterial({ color: 0x222222, emissive: s.led, emissiveIntensity: L.led }));
@@ -482,14 +851,22 @@ export class Escaparate {
       }
       if (k % 3 === 0) yield;
     }
+    if (sala.huecosPared) {
+      colgarCuadros(g, gestor, sala.huecosPared, sala.texturas, SALAS.indexOf(s) * 31 + Math.floor(Math.random() * 1000));
+      yield;
+    }
+    decorarSuperficies(gestor, s);
+    yield;
     const mas = new GestorMascotas(g, gestor, { particula: () => {} });
     mas.trastadas = false;
     mas.ensucian = false;
     sala.mas = mas;
     const personalidades = ['juguetona', 'carinosa', 'traviesa', 'juguetona'];
     sala.mascotas = [];
-    for (const [i, [esp, x, z]] of s.mascotas.filter(([esp]) => activa(esp)).entries()) {
-      const m = mas.crear({ id: `esc${i}`, especie: esp, nombre: '', x, z, hambre: 90, felicidad: 95, energia: 90, nacida: Date.now() - 10 * 86400000, personalidad: personalidades[i % 4] });
+    const razas = Object.keys(RAZAS).sort(() => Math.random() - 0.5);
+    const lista = s.mascotas.map(([esp, x, z]) => [activa(esp) ? esp : 'gato', x, z]).filter(([esp]) => activa(esp)).slice(0, 3);
+    for (const [i, [esp, x, z]] of lista.entries()) {
+      const m = mas.crear({ id: `esc${i}`, especie: esp, raza: esp === 'gato' ? razas[i % razas.length] : undefined, nombre: '', x, z, hambre: 90, felicidad: 95, energia: 90, nacida: Date.now() - (6 + Math.random() * 30) * 86400000, personalidad: personalidades[i % 4] });
       m.angulo = Math.atan2(4 - x, 4 - z) + (Math.random() - 0.5) * 0.8;
       m.objetivoAngulo = m.angulo;
       m.tEstado = 0.4 + i * 0.5 + Math.random() * 0.5;
@@ -811,6 +1188,7 @@ export class Escaparate {
       }
     }
     actualizarPersonajes(dt);
+    this.animarCielo(dt);
     this.zoom += (actual.zoom - this.zoom) * Math.min(1, dt * 3);
     this.encuadre();
     const ang = Math.PI / 4 + Math.sin(this.t * 0.25) * 0.35;
@@ -823,6 +1201,11 @@ export class Escaparate {
   destruir() {
     this.renderer.setAnimationLoop(null);
     window.removeEventListener('resize', this.alRedimensionar);
+    if (this.observador) this.observador.disconnect();
+    if (this.cielo) {
+      liberarCielo(this.cielo);
+      for (const t of [this.texCielo, this.texAstro, this.texEstrella, ...(this.texTorres || [])]) if (t) t.dispose();
+    }
     if (this.actual) this.tirar(this.actual);
     if (this.prox && this.prox.sala) this.tirar(this.prox.sala);
     while (this.basura.length) this.vaciarBasura();

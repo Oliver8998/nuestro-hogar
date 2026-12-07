@@ -1666,3 +1666,9 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
   - **Tareas de hoy:** 2 tareas al día elegidas con semilla del día entre limpiar 3, trabajar, favor, regar (si hay plantas), cocinar (si hay cocina), dar de comer (si hay mascotas). Se reparten por la paridad del día, así que se van turnando. Cada una da 🪙30 y +15 pts. Si los dos hacéis la vuestra, 🪙20 de «Casa en orden» para quien termina segundo. Se cuenta desde `registrar()` con `juntos.evento(ev, n)`.
   - **Retos:** NEON RUN en modo duelo (`arcade.abrir({ duelo, record, nombre, alTerminar })`, un solo intento; salir a mitad cuenta lo que lleves). El que reta guarda `reto {id, prenda, p, t}`; el otro guarda `resp {id, p}`. Prendas: honor, fregar, invitar a cenar, elegir la peli, desayuno o una escrita. Ganar suma +20 pts. Avisos push a la pareja. Los retos caducan a los 3 días.
   - **Marcador semanal:** puntos por trabajar 10, favor 12, limpiar 2, regar 3, cocinar 5, comer 3, avería 6, obra 5, etc. Semana ISO. Al cambiar de semana guarda `ant`; el ganador de la anterior recoge la copa (`copas` +1) y 🪙50.
+
+## v249
+- Menú principal: el edificio bajo las habitaciones ahora usa los mismos pisos que en la partida (PisosVecinos: balcones, toldos, jardineras, cortinas), con luz de día/tarde/noche.
+- Cielo 3D a pantalla completa detrás de todo: degradado según la hora, sol o luna con brillo, estrellas que titilan, nubes 3D que se mueven, pájaros, globo aerostático y torres vecinas. El SVG queda solo de reserva si falla WebGL.
+- Habitaciones del menú más ricas: cuadros procedurales enmarcados en las paredes (paisaje, abstracto, corazón, gato, flores, ondas), objetos extra encima de muebles y gatos de razas distintas (hasta 3).
+- App 1.0.5.

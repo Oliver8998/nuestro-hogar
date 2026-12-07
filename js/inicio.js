@@ -329,7 +329,7 @@ export class Inicio {
   mostrar() {
     this.capa.classList.remove('fuera');
     this.capa.style.display = 'flex';
-    this.capa.innerHTML = `<div class="inicio-fondo">${escenaSvg()}</div><div class="inicio-titulo">${'Our Place'.split('').map((l, i) => `<span style="animation-delay:${(0.1 + i * 0.06).toFixed(2)}s">${l === ' ' ? '&nbsp;' : l}</span>`).join('')}</div>
+    this.capa.innerHTML = `<div class="inicio-fondo">${escenaSvg()}</div><div class="esc-fondo"></div><div class="inicio-titulo">${'Our Place'.split('').map((l, i) => `<span style="animation-delay:${(0.1 + i * 0.06).toFixed(2)}s">${l === ' ' ? '&nbsp;' : l}</span>`).join('')}</div>
       <div class="escaparate"><div class="esc-lienzo"></div></div>
       <div class="ini-idioma" data-no-traducir><button data-l="es" class="${idioma() === 'es' ? 'activo' : ''}">ES</button><button data-l="en" class="${idioma() === 'en' ? 'activo' : ''}">EN</button></div><div class="inicio-panel"></div>`;
     this.pintar();
@@ -343,11 +343,18 @@ export class Inicio {
   montarEscaparate() {
     if (this.escaparate) this.escaparate.destruir();
     this.escaparate = null;
-    const cont = this.capa.querySelector('.esc-lienzo');
+    const ancla = this.capa.querySelector('.esc-lienzo');
+    const fondo = this.capa.querySelector('.esc-fondo');
     try {
-      this.escaparate = new Escaparate(cont);
+      this.escaparate = new Escaparate(fondo, ancla);
+      this.capa.classList.add('cielo-3d');
     } catch (e) {
+      this.capa.classList.remove('cielo-3d');
       return;
+    }
+    if (!this.alDesplazar) {
+      this.alDesplazar = () => { if (this.escaparate) this.escaparate.medir(); };
+      this.capa.addEventListener('scroll', this.alDesplazar, { passive: true });
     }
   }
 
