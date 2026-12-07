@@ -163,7 +163,7 @@ const TRUCOS_EXTRA = [
   ['🎄', 'En temporada especial, mirad bien la tienda: hay cosas que no vuelven.'],
   ['🎰', 'Antes de gastar monedas en el zarpazo, mirad si tenéis tickets o el intento gratis del día.'],
   ['🏢', 'Las plantas compradas del edificio se pueden renombrar desde el ascensor.'],
-  ['📐', 'Ampliad el salón eligiendo el lado con las flechas: los muebles se mueven solos.'],
+  ['📐', 'Ampliad la planta eligiendo el lado con las flechas: los muebles se mueven solos.'],
   ['🚪', 'No pongáis muebles delante del ascensor: ¡las visitas y el repartidor necesitan pasar!'],
   ['🧺', 'Si se acumula la ropa sucia, la lavadora os avisará.'],
   ['🎉', 'Para una buena fiesta: comida cocinada, algo de música y luces encendidas.'],

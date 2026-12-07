@@ -121,6 +121,11 @@ export class Pareja {
     if (!this.sync.activo) return;
     const { ui, sonido } = this.ctx;
     const d = this.dia();
+    const k = `entro${this.sync.yo}`;
+    if (!this.estado[k]) {
+      this.estado[k] = true;
+      this.ctx.guardar();
+    }
     if (!d.visto[this.sync.yo]) {
       d.visto[this.sync.yo] = true;
       this.ctx.guardar();

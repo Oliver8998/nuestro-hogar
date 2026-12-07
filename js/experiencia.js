@@ -38,7 +38,7 @@ export function desbloqueos() {
     { nivel: 14, icono: '🔥', texto: 'Chimenea, columpio, piscina hinchable y mesa de picnic' },
     { nivel: 20, icono: '⛲', texto: 'Piscina y fuente para el jardín' }
   ];
-  for (const o of OBRAS) l.push({ nivel: o.nivel, icono: o.icono, texto: `Obra: ${o.nombre} · 🪙 ${o.precio}`, obra: o.id });
+  for (const o of OBRAS.filter(o => o.exterior && o.id !== 'terraza')) l.push({ nivel: o.nivel, icono: o.icono, texto: `Obra: ${o.nombre} · 🪙 ${o.precio}`, obra: o.id });
   return l.sort((a, b) => a.nivel - b.nivel);
 }
 

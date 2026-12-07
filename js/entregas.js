@@ -5,7 +5,7 @@ import { crearPersonaje, animarPersonaje } from './personajes.js';
 
 export { crearDron } from './drones.js';
 
-export const MAX_PEDIDOS = 4;
+export const MAX_PEDIDOS = 6;
 const ESCALA_PAQ = 0.6;
 const ALTO_PAQ = 0.33 * ESCALA_PAQ;
 

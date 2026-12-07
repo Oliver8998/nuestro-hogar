@@ -75,7 +75,7 @@ const REACCION = {
 
 const PLANTADO = {
   mama: ['Vale, pues nada… ya se lo pido a vuestra tía.', 'Bueno, ya veo que estáis muy ocupados. Ya me apaño yo sola.', 'Hijos, que os llamo y ni caso. Ya no hace falta.'],
-  ramon: ['Nada, chavales, ya me las he apañado. Gracias por nada.', 'Ya no me interesa, se lo he pedido al del quinto.', 'Pues nada, a mi edad uno aprende a no esperar.'],
+  ramon: ['Nada, chavales, ya me las he apañado yo.', 'Ya no me interesa, se lo he pedido al del quinto.', 'Pues nada, a mi edad uno aprende a no esperar.'],
   sol: ['Bueno… ya lo he solucionado yo. Otra vez será.', 'Ya no hace falta, chicos. Se lo pedí a otra vecina.', 'Vale, pues nada. Pensé que podía contar con vosotros 😕'],
   amigos: ['Tíos, ya está, lo hemos hecho sin vosotros. ¡Os lo perdisteis!', 'Bueno, ya no hace falta. La próxima os avisamos con más tiempo.', 'Pues nada, ni contestáis. Ya os vale.'],
   pilar: ['Ya está, se lo pedí a mi sobrino. Otra vez será.', 'Bueno, ya no me hace falta, ya me he organizado.', 'Vale, pues nada. Ya me las arreglo yo con la tienda.']
@@ -149,6 +149,7 @@ export class Encargos {
     for (const e of [...d.activos]) {
       if (ahora < e.fin) continue;
       d.activos = d.activos.filter(x => x !== e);
+      if (e.perdida && !e.visto) { this.ctx.guardar(); continue; }
       d.plantados = [...(d.plantados || []), { id: e.id, quien: e.quien, tipo: e.tipo, receta: e.receta || null, frase: azar(PLANTADO[e.quien] || ['Vale, pues nada. Ya no me interesa.']) }].slice(-4);
       this.ctx.guardar();
     }
@@ -202,7 +203,7 @@ export class Encargos {
       imagen: miniaturas.personaje(c.personaje), personaje: true,
       titulo: `📵 ${c.nombre}`,
       texto: `«${p.frase}»`,
-      html: t ? `<p class="gen-intro">No le hicisteis el favor: <b>${t.titulo(p.receta ? RECETAS.find(r => r.id === p.receta) : null)}</b>. Ahora confía un poco menos en vosotros.</p>` : '',
+      html: t ? `<p class="gen-intro">Se acabó el plazo para: <b>${t.titulo(p.receta ? RECETAS.find(r => r.id === p.receta) : null)}</b>. ¡Ya habrá más favores!</p>` : '',
       botones: [{ texto: 'Vaya…', tipo: 'primario' }]
     });
   }

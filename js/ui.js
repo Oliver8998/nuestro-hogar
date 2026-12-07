@@ -386,7 +386,7 @@ export class UI {
       if (info.suelo) chips.push('<span class="chip">Va en el suelo</span>');
     }
     if (info.uso) chips.push(`<span class="chip">💡 ${info.uso}</span>`);
-    if (info.usos > 1) chips.push(`<span class="chip">🔁 ${info.usos} usos</span>`);
+    if (info.usos > 1) chips.push(info.pinta ? `<span class="chip">🖌️ Pinta ${info.usos} paredes</span>` : `<span class="chip">🔁 ${info.usos} usos</span>`);
     this.$('det-info').innerHTML = chips.join('') + (info.tipo === 'material' ? `<div>${info.pista}</div>` : '');
 
     const opciones = this.$('det-opciones');

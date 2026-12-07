@@ -1672,3 +1672,16 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Cielo 3D a pantalla completa detrás de todo: degradado según la hora, sol o luna con brillo, estrellas que titilan, nubes 3D que se mueven, pájaros, globo aerostático y torres vecinas. El SVG queda solo de reserva si falla WebGL.
 - Habitaciones del menú más ricas: cuadros procedurales enmarcados en las paredes (paisaje, abstracto, corazón, gato, flores, ondas), objetos extra encima de muebles y gatos de razas distintas (hasta 3).
 - App 1.0.5.
+
+## v250
+Arreglos tras jugar una partida entera:
+- El premio de "¡Habitación reformada!" (100 monedas + 1 ticket) ya no se repite al volver a entrar estando en otra planta (bandera `reformaPremiada`).
+- Modo Ampliar: con el diálogo de confirmar abierto, las flechas se esconden y ya no tapan el botón.
+- Quitadas de los niveles las obras que ya no se pueden hacer (salón, dormitorio, cocina, baño, terraza…); solo queda el Jardín. Textos de Obras y Cocina actualizados.
+- La sala principal se llama igual en todos sitios ("la 3ª planta" o el nombre que le pongáis), ya no "el salón".
+- Pintura: la tienda dice "Pinta 2 paredes"; al soltarla fuera explica cómo girar la cámara; nuevo "🔄 Girar la vista" en el menú de cámara.
+- Caben 6 pedidos en el ascensor (antes 4). Si una visita bloquea el ascensor, sale un aviso y el chip lo dice claro.
+- Favores caducados mientras no jugabais ya no salen como reproche; el texto ya no dice que pierden confianza (no era verdad).
+- Juntos: hasta que entra la pareja/amigo enseña una pantalla explicando qué es y dónde está el código (flags `entro0`/`entro1`).
+- El alquiler del casero se fija al anunciarlo y es el que se cobra.
+- App 1.0.6.

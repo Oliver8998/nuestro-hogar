@@ -4807,3 +4807,11 @@ body.con-centrar #aviso { top: calc(env(safe-area-inset-top) + 112px); }
 .esc-fondo canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
 #inicio.cielo-3d > .inicio-fondo { display: none; }
 #inicio > .inicio-titulo, #inicio > .inicio-panel { position: relative; z-index: 2; }
+/* Con un diálogo abierto, las flechas de ampliar no tapan sus botones */
+body:has(#dialogo.abierto) #modo-ampliar { visibility: hidden; }
+body:has(#dialogo.abierto) #modo-ampliar * { pointer-events: none !important; }
+.jt-espera { text-align: center; padding: 18px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.jt-espera > span { font-size: 48px; }
+.jt-espera b { font-size: 17px; }
+.jt-espera p { color: #7a5a3a; font-weight: 600; line-height: 1.4; margin: 0; }
+.jt-espera .jt-codigo { background: #fff3e2; border-radius: 12px; padding: 10px 12px; }

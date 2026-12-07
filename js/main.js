@@ -563,6 +563,10 @@ function puedeItem(d) {
   return !d.exterior || tieneExterior();
 }
 
+function sitioPrincipal() {
+  return estado.nombreSalon ? `«${estado.nombreSalon}»` : `la ${nombrePlanta(PLANTA_SALON)} planta`;
+}
+
 function nivelCasa() {
   return (estado.casa && estado.casa.nivel) || 0;
 }
@@ -718,7 +722,7 @@ function actividadActual() {
   if (!document.getElementById('barra').classList.contains('cerrado')) return '🛋️ Decorando';
   if (document.getElementById('dialogo').classList.contains('abierto')) return '💬 Leyendo un mensaje';
   const nh = habsCasa()[estado.habActual || 0];
-  return estado.habActual === INV ? '🔑 En el piso de inversión' : `${iconoHab(nh)} En ${nh === 'Salón' ? 'el salón' : nh ? nh.toLowerCase() : 'casa'}${tienePlanta(estado.habActual || 0) ? ` · ${nombrePlanta(plantaDe(estado.habActual || 0))}` : ''}`;
+  return estado.habActual === INV ? '🔑 En el piso de inversión' : `${iconoHab(nh)} En ${(estado.habActual || 0) === 0 ? sitioPrincipal() : nh ? nh.toLowerCase() : 'casa'}${tienePlanta(estado.habActual || 0) ? ` · ${nombrePlanta(plantaDe(estado.habActual || 0))}` : ''}`;
 }
 
 function revisarPresencia(dt) {
@@ -1512,7 +1516,9 @@ if (PRUEBAS) {
   if ((estado.xp || 0) < 40000) { estado.xp = 40000; estado.xpVisto = 30; }
   setInterval(rellenarPruebas, 1500);
 }
-let terminada = sala.progreso().hechos >= sala.progreso().total;
+const progInicial = ((estado.habActual || 0) === 0 && nivelCasa() === 0) ? sala.progreso() : (estado.reforma || sala.progreso());
+let terminada = !!estado.reformaPremiada || progInicial.hechos >= progInicial.total;
+if (terminada) estado.reformaPremiada = true;
 
 const TEXTO_EMOJI = { '💼': 'Teletrabajo', '📞': 'Encargo', '❄️': 'Nevada', '🐾': 'Mascotas', '🎓': 'Mascotas', '🦴': 'Mascotas', '👕': 'Colada', '🍅': 'Cosecha del huerto', '🎰': 'Ruleta', '🏆': 'Logro', '🎁': 'Regalo', '⭐': 'Misión', '📋': 'Misión' };
 let pistaMov = null;
@@ -1608,8 +1614,9 @@ function refrescarHud() {
   ui.limpieza(suciedad.limpieza());
   ui.contadorMisiones(misionesListas());
   ordenarHud();
-  if (!terminada && prog.hechos >= prog.total) {
+  if (!terminada && !estado.reformaPremiada && prog.hechos >= prog.total) {
     terminada = true;
+    estado.reformaPremiada = true;
     setTimeout(() => {
       sonido.premio();
       ui.dialogo({
@@ -3399,14 +3406,14 @@ function abrirObras(atras = null) {
   const n = nivelXp();
   const reformada = contexto().reformaCompleta();
   const cuerpo = ui.abrirGen('🏗️ Obras', `
-    <p class="gen-intro">Vuestro piso crece con vosotros. Subid de nivel para desbloquear cada obra y pagadla para hacerla. Las habitaciones nuevas llegan sin pintar y hechas un asco.</p>
+    <p class="gen-intro">Vuestro piso crece con vosotros: ampliadlo con las flechas o comprad más plantas del edificio. Las plantas nuevas llegan sin pintar y hechas un asco.</p>
     ${reformada ? '' : '<p class="gen-intro obra-aviso">🔨 Primero terminad de reformar el piso.</p>'}
     <div class="casas-lista">${(() => {
       const libre = plantaLibre();
-      if (libre === null) return `<div class="casa-fila siguiente"><span>📐</span><div><b>Ampliar ${puedeAmpliarAqui() ? nombreHab(estado.habActual || 0).toLowerCase() === 'salón' ? 'el salón' : `«${nombreHab(estado.habActual || 0)}»` : 'el salón'}</b><small>Elegid hacia qué lado crece con las flechas · ahora ${tamHab(puedeAmpliarAqui() ? estado.habActual || 0 : 0).join('×')} m</small><button class="primario amp-salon">📐 Ampliar</button></div><em></em></div><div class="casa-fila pasada"><span>🏢</span><div><b>Todo el edificio es vuestro</b><small>No quedan plantas a la venta</small></div><em>✅</em></div>`;
+      if (libre === null) return `<div class="casa-fila siguiente"><span>📐</span><div><b>Ampliar ${puedeAmpliarAqui() ? (estado.habActual || 0) === 0 ? sitioPrincipal() : `«${nombreHab(estado.habActual || 0)}»` : sitioPrincipal()}</b><small>Elegid hacia qué lado crece con las flechas · ahora ${tamHab(puedeAmpliarAqui() ? estado.habActual || 0 : 0).join('×')} m</small><button class="primario amp-salon">📐 Ampliar</button></div><em></em></div><div class="casa-fila pasada"><span>🏢</span><div><b>Todo el edificio es vuestro</b><small>No quedan plantas a la venta</small></div><em>✅</em></div>`;
       const precio = libre === PLANTA_AZOTEA ? PRECIO_AZOTEA : precioPlanta();
       const pie = !reformada ? '<small class="falta">Terminad antes la reforma</small>' : `<button class="primario comprar-planta">🛗 Elegir planta en el ascensor</button>`;
-      return `<div class="casa-fila siguiente"><span>📐</span><div><b>Ampliar ${puedeAmpliarAqui() ? nombreHab(estado.habActual || 0).toLowerCase() === 'salón' ? 'el salón' : `«${nombreHab(estado.habActual || 0)}»` : 'el salón'}</b><small>Elegid hacia qué lado crece con las flechas · ahora ${tamHab(puedeAmpliarAqui() ? estado.habActual || 0 : 0).join('×')} m</small><button class="primario amp-salon">📐 Ampliar</button></div><em></em></div><div class="casa-fila siguiente"><span>🏢</span><div><b>${libre === PLANTA_AZOTEA ? 'Comprar la azotea' : 'Comprar una planta'}</b><small>${libre === PLANTA_AZOTEA ? 'Lo más alto del edificio, al aire libre' : 'Una planta vacía del edificio para lo que queráis. Luego le ponéis nombre desde el ascensor'} · ${libre === PLANTA_AZOTEA ? `🪙 ${precio}` : htmlPrecio(precio, precioPlanta(true))}</small>${pie}</div><em></em></div>`;
+      return `<div class="casa-fila siguiente"><span>📐</span><div><b>Ampliar ${puedeAmpliarAqui() ? (estado.habActual || 0) === 0 ? sitioPrincipal() : `«${nombreHab(estado.habActual || 0)}»` : sitioPrincipal()}</b><small>Elegid hacia qué lado crece con las flechas · ahora ${tamHab(puedeAmpliarAqui() ? estado.habActual || 0 : 0).join('×')} m</small><button class="primario amp-salon">📐 Ampliar</button></div><em></em></div><div class="casa-fila siguiente"><span>🏢</span><div><b>${libre === PLANTA_AZOTEA ? 'Comprar la azotea' : 'Comprar una planta'}</b><small>${libre === PLANTA_AZOTEA ? 'Lo más alto del edificio, al aire libre' : 'Una planta vacía del edificio para lo que queráis. Luego le ponéis nombre desde el ascensor'} · ${libre === PLANTA_AZOTEA ? `🪙 ${precio}` : htmlPrecio(precio, precioPlanta(true))}</small>${pie}</div><em></em></div>`;
     })()}${OBRAS_VISIBLES.map(o => {
       const hecha = obraHecha(o);
       const bloqueada = n < o.nivel;
@@ -3785,7 +3792,7 @@ function restanteTexto(ms) {
 
 function iniciarEvento(idx, avisar) {
   const ev = EVENTOS[idx % EVENTOS.length];
-  estado.evento = { idx: idx % EVENTOS.length, fin: Date.now() + ev.dias * 86400000 };
+  estado.evento = { idx: idx % EVENTOS.length, fin: Date.now() + ev.dias * 86400000, ...(ev.alquiler ? { alquiler: alquilerCasero() } : {}) };
   guardar();
   if (avisar) {
     ui.dialogo({
@@ -3837,11 +3844,12 @@ function comprobarEvento() {
   const { total } = puntuacion(ev, contexto());
   const res = ev.resultados.find(r => total >= r.min);
   const siguiente = estado.evento.idx + 1;
+  const alquilerFijado = estado.evento.alquiler;
   iniciarEvento(siguiente, false);
   const item = darPremio(res.premio);
   let cobroTxt = '';
   if (ev.alquiler) {
-    const base = alquilerCasero();
+    const base = alquilerFijado || alquilerCasero();
     const cobro = Math.min(estado.monedas, Math.round(base * (res.cobro ?? 1)));
     const antes = estado.monedas;
     estado.monedas -= cobro;
@@ -3891,7 +3899,7 @@ function datosMisiones() {
     const ev = EVENTOS[estado.evento.idx];
     const p = puntuacion(ev, c);
     evento = {
-      personaje: ev.personaje, titulo: ev.titulo, texto: ev.alquiler ? `${ev.texto} Alquiler: ${alquilerCasero()} 🪙 (la mitad si el piso está impecable, +60% de multa si está mal).` : ev.texto,
+      personaje: ev.personaje, titulo: ev.titulo, texto: ev.alquiler ? `${ev.texto} Alquiler: ${estado.evento.alquiler || alquilerCasero()} 🪙 (la mitad si el piso está impecable, +60% de multa si está mal).` : ev.texto,
       restante: `Faltan ${restanteTexto(estado.evento.fin - Date.now())}`,
       puntos: p.total,
       detalle: `Reforma ${Math.round(p.partes.reforma * 100)}% · Limpieza ${Math.round(p.partes.limpieza * 100)}% · Muebles ${c.numMuebles()}/${ev.objetivoMuebles}`
@@ -4663,7 +4671,7 @@ window.extrasMenu = () => {
     { id: 'pedidos', icono: '📦', texto: 'Pedidos', sub: entregas.pedidos.length ? `${entregas.pedidos.length}/${MAX_PEDIDOS} · ${entregas.enPuerta().length} en la puerta` : 'Lo que habéis pedido a la tienda', accion: () => abrirPedidos() },
     { id: 'gemas', icono: '💎', texto: `Gemas: ${estado.gemas || 0}`, sub: 'Para ir más rápido', accion: () => abrirGemas() },
     { id: 'reformas', icono: '🪵', texto: 'Reformas', sub: 'Suelos, papel pintado, ventanas y luces LED', bloqueo: bloqueoSi(nivel >= 1 || h >= 4, 'Arreglad las grietas y la humedad'), accion: () => casa2.abrirReformas() },
-    { id: 'cocina', icono: '🍳', texto: 'Cocina', sub: `${Object.values(estado.despensa || {}).reduce((a, b) => a + b, 0)} ingredientes · ${casa2.totalPlatos()} platos`, bloqueo: bloqueoSi(nivel >= 2 || tieneCocina || habsCasa().includes('Cocina'), 'Comprad un mueble de cocina o haced la obra de la cocina'), accion: () => casa2.abrirCocina(null) },
+    { id: 'cocina', icono: '🍳', texto: 'Cocina', sub: `${Object.values(estado.despensa || {}).reduce((a, b) => a + b, 0)} ingredientes · ${casa2.totalPlatos()} platos`, bloqueo: bloqueoSi(nivel >= 2 || tieneCocina || habsCasa().includes('Cocina'), 'Comprad un mueble de cocina en la tienda'), accion: () => casa2.abrirCocina(null) },
     { id: 'amigos', icono: '🏘️', texto: 'Social', sub: 'Vecinos, amigos, regalos, ranking y fiestas', bloqueo: bloqueoSi(nivel >= 1 || h >= 6, 'Avanzad en la historia (6/10)'), accion: () => social.abrir() }
   ];
 };
@@ -4695,7 +4703,7 @@ viajes = new Viajes({
   mascotas, sala, vida, entregas, ui, sonido, escena,
   habActual: () => estado.habActual || 0,
   habsDisponibles,
-  nombreSitio: i => (i === 0 ? (estado.nombreSalon ? `«${estado.nombreSalon}»` : 'la 3ª planta') : habsCasa()[i] === 'Azotea' ? 'la azotea' : `${nombrePlanta(plantaDe(i))} (${habsCasa()[i]})`),
+  nombreSitio: i => (i === 0 ? sitioPrincipal() : habsCasa()[i] === 'Azotea' ? 'la azotea' : `${nombrePlanta(plantaDe(i))} (${habsCasa()[i]})`),
   presente: () => !enMenu() && !visitando && !juegoTapando() && !document.hidden && !enPiso(),
   guardar: () => guardar()
 });
@@ -6099,6 +6107,7 @@ setTimeout(() => mas.revisarDiario(), 4000);
 const reloj = new THREE.Clock();
 const puntoMenu = new THREE.Vector3();
 let tGuardado = 0;
+let avisoCabina = false;
 let tChip = 0;
 let tMisiones = 0;
 let tFotos = 25;
@@ -6245,7 +6254,13 @@ renderer.setAnimationLoop(() => {
     tChip = 0;
     const n = entregas.enPuerta().length;
     const s = entregas.segundosProximo();
-    if (s === 0 && entregas.visitaEnCabina()) ui.chipReparto(`📦 ${n ? `${n} · ` : ''}🛗 ocupado`, false);
+    const bloqueado = s === 0 && entregas.visitaEnCabina();
+    if (bloqueado && !avisoCabina && !UI.ocupado() && !enMenu()) {
+      avisoCabina = true;
+      ui.aviso('🛗 Hay una visita en el ascensor. Tocadla para atenderla y así el repartidor podrá subir');
+    }
+    if (!bloqueado) avisoCabina = false;
+    if (bloqueado) ui.chipReparto(`📦 ${n ? `${n} · ` : ''}🛗 visita en el ascensor`, false);
     else if (s !== null) ui.chipReparto(`📦 ${n ? `${n} · ` : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, false);
     else if (n) ui.chipReparto(`📦 ${n} en la puerta`, true);
     else ui.chipReparto(null);

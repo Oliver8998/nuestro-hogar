@@ -58,6 +58,8 @@ function esc(t) {
   return String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
+const escapar = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
 export class Juntos {
   constructor(ctx) {
     this.ctx = ctx;
@@ -70,6 +72,13 @@ export class Juntos {
   enPareja() {
     const s = this.ctx.sync;
     return !!(s && s.activo);
+  }
+
+  otroDentro() {
+    const otro = 1 - this.yo();
+    if (this.estado[`entro${otro}`]) return true;
+    const d = this.estado[`equipo${otro}`];
+    return !!(d && (d.dia || d.pts || d.reto || d.resp));
   }
 
   yo() {
@@ -201,12 +210,14 @@ export class Juntos {
   }
 
   pendiente() {
+    if (!this.otroDentro()) return false;
     const d = this.mio();
     const p = this.premioSemana();
     return !d.hecha || !!this.retoRecibido() || !!(p && p.gano) || !!(this.resultadoMio() && !d.cobrados.includes(d.reto.id));
   }
 
   resumenMenu() {
+    if (!this.otroDentro()) return `Cuando entre ${this.nombre(1 - this.yo())}: tareas, retos y marcador`;
     const d = this.mio();
     if (this.retoRecibido()) return `🕹️ ${this.nombre(1 - this.yo())} te ha retado`;
     if (!d.hecha) {
@@ -294,6 +305,11 @@ export class Juntos {
   abrir(atras = null) {
     this.atras = atras;
     this.cobrarResultado();
+    if (!this.otroDentro()) {
+      const nombre = escapar(this.nombre(1 - this.yo()));
+      const cuerpo = this.ctx.ui.abrirGen('🤝 Juntos', `<div class="juntos"><div class="jt-espera"><span>🤝</span><b>Esto es para jugar entre los dos</b><p>En cuanto ${nombre === 'Tu pareja' ? 'tu pareja entre' : `${nombre} entre`} en la casa con el código, aquí os iréis turnando las tareas del día, os podréis retar a NEON RUN apostando algo y tendréis un marcador semanal con copa para el ganador.</p><p class="jt-codigo">Pasadle el código de la casa desde <b>Ajustes → 💑 Casa compartida</b>.</p></div></div>`, atras);
+      return cuerpo;
+    }
     const cuerpo = this.ctx.ui.abrirGen('🤝 Juntos', `<div class="juntos">${this.htmlTareas()}${this.htmlRetos()}${this.htmlMarcador()}</div>`, atras);
     let prenda = PRENDAS[0];
     cuerpo.querySelectorAll('.jt-pr').forEach(b => b.addEventListener('click', () => {

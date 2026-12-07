@@ -207,7 +207,7 @@ export class Controles {
       }
     }
     const obj = this.sala.buscar(this.rayo(x, y), c.info, this.gestor.muebles);
-    if (!obj) return { ok: false, motivo: c.info.pista };
+    if (!obj) return { ok: false, motivo: c.info.pinta ? 'Soltadla encima de una pared. Para pintar las de atrás, girad la cámara arrastrando el dedo por la pantalla' : c.info.pista };
     const r = this.sala.puedeAplicar(c.info, obj);
     if (!r.ok) return { ok: false, motivo: r.motivo };
     if (obj.tipo === 'desperfecto') return { ok: false, reparacion: obj };
