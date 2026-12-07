@@ -463,11 +463,12 @@ export class Pareja {
 
   htmlGestion() {
     const g = this.ctx.gestion;
-    if (!g || !this.hayOtro()) return '';
+    if (!g) return '';
     const otro = escapar(this.otro());
     const duena = this.sync.yo === 0;
     let vetos = false;
     try { vetos = localStorage.getItem(`hogar-vetos-${this.sync.codigo}`) === '1'; } catch (e) {}
+    if (!this.hayOtro()) return duena && vetos ? '<button id="pj-vetos" class="secundario">🔓 Dejar que vuelva a entrar quien eché</button>' : '';
     return `<div class="seccion-titulo">👤 ${otro}</div>
       <button id="pj-silencio" class="secundario">${g.silenciado() ? `🔔 Volver a recibir avisos de ${otro}` : `🔕 Silenciar a ${otro}`}</button>
       ${duena ? `<button id="pj-echar" class="secundario pj-peligro">🚪 Echar a ${otro} de la casa</button>` : '<p class="nota">Si quieres irte de esta casa: menú principal → ⋯ en la partida → Salir.</p>'}

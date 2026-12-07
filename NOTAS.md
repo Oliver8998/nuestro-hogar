@@ -1722,3 +1722,12 @@ Prueba real con dos "móviles" (dos pestañas en orígenes distintos contra el S
 - Juegos a dúo nuevos: Mente conectada, ¿Cuánto me conoces?, Parejas a dúo y Cuatro en raya.
 - Aplicado en Supabase (partes 1 y 2) y función `avisar` desplegada con la comprobación del secreto (y FCM). Probado con dos pestañas reales: sin secreto ya no se puede listar, leer, borrar ni mandar avisos; con él sincronizan casa, dinero, chat, visitas y Cuatro en raya en directo. Casa de prueba borrada.
 - Los avisos del Security Advisor de "SECURITY DEFINER ejecutable sin sesión" son a propósito (las funciones comprueban secreto o contraseña).
+
+## v254
+- Pareja → sección con el nombre de la otra persona:
+  - 🔕 Silenciar: no salen sus mensajes, reacciones, toques, cafés ni invitaciones a jugar (el chat se sigue pudiendo leer) y el servidor deja de mandarte sus avisos push (columna `silencios`, función `h_silenciar`).
+  - 🚪 Echar de la casa (solo quien la creó, yo = 0): la saca de la partida en el servidor, cambia el secreto (su móvil pierde el acceso al momento y le sale "Ya no estás en esta casa") y, si se marca, la veta para que no pueda volver con el código (`vetados`, `expulsar`, `quitar_vetos`, `asignar_*` devuelven `vetado`).
+  - 🔓 Dejar que vuelva quien eché.
+- Visitas: botón 🚫 Bloquear en "Os han visitado" (por código de casa), lista de casas bloqueadas para desbloquear. `ver_casa` ya no enseña la lista de bloqueados.
+- SQL: supabase/seguridad.sql PARTE 3. Función `avisar`: no manda push a quien ha silenciado.
+- App 1.0.10.
