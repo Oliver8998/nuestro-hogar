@@ -43,6 +43,7 @@ import { mostradorActual, periodoMostrador, msHastaCambio, textoCambio } from '.
 import { Lofi } from './lofi.js';
 import { PACKS_REALES, pagosDisponibles, preciosTienda, comprarPack, puedeVerAnuncio, verAnuncio, anunciosHoy } from './pagos.js';
 import { esApp, iniciarApp, appLista } from './nativo.js';
+import { Juntos } from './juntos.js';
 import { Trabajos, TRABAJOS } from './trabajos.js';
 import { activarTraduccion, idioma } from './i18n.js';
 import { Guia } from './guia.js';
@@ -56,6 +57,7 @@ import { encarecer, paga } from './balance.js';
 import { Encargos, CLIENTES } from './encargos.js';
 
 let guia = null;
+let juntos = null;
 import { CASAS, COLECCIONES, LOGROS, EXTERIORES, OBRAS, calcularAcogedor, coleccionesCompletas } from './progreso.js';
 import { Experiencia, NIVEL_OBJETO, XP_EVENTO, MULT_XP } from './experiencia.js';
 import { abrirBano } from './bano.js';
@@ -2801,6 +2803,37 @@ function aplicarEstiloCasa() {
   }
 }
 
+function miYo() {
+  return sync && sync.activo ? sync.yo : 0;
+}
+
+function cuartoDe(i) {
+  if (estado.cuarto0 === i) return 0;
+  if (estado.cuarto1 === i) return 1;
+  return null;
+}
+
+function puedeSerCuarto(i) {
+  const h = habsCasa()[i];
+  return i !== 0 && i !== INV && !!h && h !== 'Azotea' && !EXTERIORES[h];
+}
+
+function hacerMiCuarto(i) {
+  const yo = miYo();
+  const k = `cuarto${yo}`;
+  if (estado[k] === i) {
+    estado[k] = null;
+    ui.aviso(`🚪 «${nombreVisible(i)}» ya no es tu cuarto`);
+  } else {
+    if (cuartoDe(i) !== null) return;
+    estado[k] = i;
+    sonido.premio();
+    ui.aviso(`🚪 ¡«${nombreVisible(i)}» es tu cuarto!`);
+    if (window.avisarPareja) window.avisarPareja('cuarto', `🚪 Ha elegido «${nombreVisible(i)}» como su cuarto`);
+  }
+  guardar();
+}
+
 function cambiarHabitacion(i) {
   const actual = estado.habActual || 0;
   if (i === actual) return;
@@ -2844,6 +2877,8 @@ function cambiarHabitacion(i) {
   }
   if (viajes) viajes.alCambiarPlanta();
   if (mascotaMoviendo) setTimeout(pintarMoverMascota, 50);
+  const dueno = cuartoDe(i);
+  if (dueno !== null) setTimeout(() => ui.avisoSuave(dueno === miYo() ? '🚪 Estás en tu cuarto' : `🚪 Estás en el cuarto de ${pareja ? pareja.nombre(dueno) : 'tu pareja'}`), 700);
   sonido.pop();
   refrescarHud();
   guardar();
@@ -3142,14 +3177,16 @@ function abrirHabitaciones() {
     const i = porPlanta[n];
     if (i !== undefined) {
       const aqui = i === actual;
-      filas.push(`<button class="asc-planta mia${aqui ? ' aqui' : ''}" data-i="${i}"><em>${nombrePlanta(n)}</em><span>${i === 0 ? '🏠' : iconoHab(habs[i])} ${escaparHtml(nombreVisible(i))}</span><small>${aqui ? '📍 Estáis aquí' : `${tamHab(i).join('×')}`}</small></button>`);
+      const dueno = cuartoDe(i);
+      const etq = dueno === null ? '' : ` <i class="asc-cuarto">🚪 ${dueno === miYo() ? 'Tu cuarto' : `de ${escaparHtml(pareja ? pareja.nombre(dueno) : '')}`}</i>`;
+      filas.push(`<button class="asc-planta mia${aqui ? ' aqui' : ''}" data-i="${i}"><em>${nombrePlanta(n)}</em><span>${i === 0 ? '🏠' : iconoHab(habs[i])} ${escaparHtml(nombreVisible(i))}${etq}</span><small>${aqui ? '📍 Estáis aquí' : `${tamHab(i).join('×')}`}</small></button>`);
     } else {
       filas.push(`<button class="asc-planta libre" data-n="${n}"><em>${nombrePlanta(n)}</em><span>🔑 Se vende</span><small>${htmlPrecio(precio, precioPlanta(true))}</small></button>`);
     }
   }
   const otras = habs.map((h, i) => ({ h, i })).filter(({ h, i }) => i !== 0 && h !== 'Azotea' && (EXTERIORES[h] || !estado.plantas || estado.plantas[h] === undefined));
   const extra = [
-    ...otras.map(({ h, i }) => `<button class="asc-extra" data-i="${i}">${i === actual ? '📍 ' : ''}${EXTERIORES[h] ? '🌳' : iconoHab(h)} ${h}</button>`),
+    ...otras.map(({ h, i }) => `<button class="asc-extra" data-i="${i}">${i === actual ? '📍 ' : ''}${EXTERIORES[h] ? '🌳' : iconoHab(h)} ${h}${cuartoDe(i) === null ? '' : ` · 🚪 ${cuartoDe(i) === miYo() ? 'tu cuarto' : `de ${escaparHtml(pareja ? pareja.nombre(cuartoDe(i)) : '')}`}`}</button>`),
     ...(estado.inversion ? [`<button class="asc-extra" data-i="${INV}">${actual === INV ? '📍 ' : ''}${nombreHab(INV)}</button>`] : [])
   ];
   const nombreAct = habs[actual];
@@ -3162,7 +3199,8 @@ function abrirHabitaciones() {
     <div class="ascensor">${filas.join('')}</div>
     ${extra.length ? `<h4 class="gen-sub">Otros sitios</h4><div class="asc-extras">${extra.join('')}</div>` : ''}
     <button class="boton secundario asc-social">🏘️ Social · visitar vecinos y amigos</button>
-    ${renombrable ? `<button class="boton secundario asc-nombre">✏️ Cambiar el nombre de «${escaparHtml(nombreVisible(actual))}»</button>` : ''}`);
+    ${renombrable ? `<button class="boton secundario asc-nombre">✏️ Cambiar el nombre de «${escaparHtml(nombreVisible(actual))}»</button>` : ''}
+    ${botonCuarto(actual)}`);
   const caja = document.getElementById('gen-cuerpo') || document;
   caja.querySelectorAll('.asc-planta.mia, .asc-extra').forEach(b => b.addEventListener('click', () => {
     sonido.tocar();
@@ -3181,6 +3219,17 @@ function abrirHabitaciones() {
   if (soc) soc.addEventListener('click', () => { sonido.tocar(); ui.cerrarHojas(); setTimeout(() => social.abrir(), 250); });
   const ren = caja.querySelector('.asc-nombre');
   if (ren) ren.addEventListener('click', () => { sonido.tocar(); ui.cerrarHojas(); setTimeout(() => renombrarPlanta(actual), 200); });
+  const cuarto = caja.querySelector('.asc-mi-cuarto');
+  if (cuarto) cuarto.addEventListener('click', () => { hacerMiCuarto(actual); abrirHabitaciones(); });
+}
+
+function botonCuarto(i) {
+  if (!puedeSerCuarto(i)) return '';
+  const dueno = cuartoDe(i);
+  if (dueno === miYo()) return `<button class="boton secundario asc-mi-cuarto">🚪 Que «${escaparHtml(nombreVisible(i))}» deje de ser mi cuarto</button>`;
+  if (dueno !== null) return `<p class="gen-intro">🚪 «${escaparHtml(nombreVisible(i))}» es el cuarto de ${escaparHtml(pareja ? pareja.nombre(dueno) : '')}.</p>`;
+  const yaTengo = typeof estado[`cuarto${miYo()}`] === 'number' && puedeSerCuarto(estado[`cuarto${miYo()}`]);
+  return `<button class="boton secundario asc-mi-cuarto">🚪 Hacer de «${escaparHtml(nombreVisible(i))}» mi cuarto${yaTengo ? ' (cambiar de cuarto)' : ''}</button>`;
 }
 
 function renombrarPlanta(i) {
@@ -3611,6 +3660,7 @@ function registrar(evento, n = 1) {
   if (experiencia) experiencia.evento(evento, n);
   if (pareja) pareja.registrar(evento);
   if (guia) guia.evento(evento);
+  if (juntos) juntos.evento(evento, n);
   if (!estado.stats) estado.stats = {};
   estado.stats[evento] = (estado.stats[evento] || 0) + n;
   if (evento === 'limpiar') asegurarSemana().limpiar += n;
@@ -4008,6 +4058,24 @@ async function llenarRegadera(m = null) {
 }
 
 const arcade = new Arcade({ estado, sonido, get sync() { return sync; }, guardar: () => guardar() });
+const PLANTAS_TAREA = ['planta', 'cactus', 'jarron', 'cerezo', 'rosas', 'maceta-grande', 'monstera', 'bonsai', 'tulipanes'];
+function puedeTarea(ev) {
+  if (ev === 'comer') return mascotas.lista.length > 0;
+  if (ev === 'cocinar') return tieneCocinaEnCasa() || habsCasa().includes('Cocina');
+  if (ev === 'regar') return (estado.habs || []).some(h => h && (h.muebles || []).some(m => PLANTAS_TAREA.includes(m.id)));
+  return true;
+}
+juntos = new Juntos({
+  get estado() { return estado; },
+  ui,
+  get sync() { return sync; },
+  arcade,
+  guardar: () => guardar(),
+  nombre: i => (pareja ? pareja.nombre(i) : 'Tú'),
+  ganar: (n, emoji, texto) => ganar(n, null, emoji, false, texto),
+  avisarPareja: (t, x) => window.avisarPareja && window.avisarPareja(t, x),
+  puede: ev => puedeTarea(ev)
+});
 const usos = new Usos({
   estado, ui, sonido, gestor, mascotas, miniaturas, escena, minijuegos, xpDe: e => xpDe(e),
   deseleccionar: () => controles.seleccionar(null),
@@ -4585,6 +4653,7 @@ window.extrasMenu = () => {
   const tieneCocina = tieneCocinaEnCasa();
   return [
     { id: 'ruleta', icono: ICONO_RULETA, texto: 'Zarpazo', sub: ui.ruletaGratis ? '¡Tenéis un zarpazo gratis hoy!' : estado.tickets > 0 ? `Tenéis ${estado.tickets} ticket${estado.tickets > 1 ? 's' : ''} para jugar` : `Un zarpazo por 🪙 ${costeTirada()}`, insignia: ui.ruletaGratis || estado.tickets > 0 ? '!' : null, accion: () => { ui.cerrarHojas(); setTimeout(() => ui.abrirRuleta(), 200); } },
+    { id: 'juntos', icono: '🤝', texto: 'Juntos', sub: juntos.resumenMenu(), insignia: juntos.pendiente() ? '!' : null, accion: () => juntos.abrir(() => mas.abrir()) },
     { id: 'mascotas', icono: '🐾', texto: 'Vuestras mascotas', sub: mascotas.lista.length ? `${mascotas.lista.length} en casa · cómo están` : 'Adoptad una en el mostrador de Pilar', accion: () => ui.abrirRefugio() },
     { id: 'objetivos', icono: '🏆', texto: 'Objetivos', sub: 'Sueños, logros y colecciones', accion: abrirObjetivos },
     { id: 'casas', icono: '🏗️', texto: 'Obras', sub: subObras(), accion: () => abrirObras(() => mas.abrir()) },

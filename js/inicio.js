@@ -145,7 +145,7 @@ export class Inicio {
       return `<div class="ini-partida vacia"><span class="ini-num">${i + 1}</span><button class="secundario ini-nueva" data-hueco="${i}">➕ Nueva partida</button></div>`;
     }
     const r = this.resumenHueco(i);
-    const tipo = r && r.tipo === 'amigos' ? '🤝' : '💑';
+    const tipo = r && r.tipo === 'amigos' ? '🤝' : '❤️';
     return `<div class="ini-partida${activa ? ' activa' : ''}">
       <div class="ini-casa-cab"><span>${r ? r.icono : '🏠'}</span><div><b>${escapar(r ? r.casa : 'Casa')}</b><small>${tipo} ${escapar((r && r.nombres) || p.hogar)}</small></div><button class="ini-mas" data-salir="${i}" aria-label="Opciones">⋯</button></div>
       ${r ? `<div class="ini-stats-mini"><span>🪙<b>${r.monedas}</b></span><span>🔥<b>${r.racha}</b></span><span>🕯️<b>${r.acogedor}</b></span><span class="ini-cod">${escapar(p.hogar)}</span></div>` : `<div class="ini-stats-mini"><span class="ini-cod">Código ${escapar(p.hogar)}</span></div>`}
@@ -166,7 +166,7 @@ export class Inicio {
     } else if (ver != null) {
       const p = c.partidas[ver];
       const r = this.resumenHueco(ver);
-      const tipo = r && r.tipo === 'amigos' ? '🤝' : '💑';
+      const tipo = r && r.tipo === 'amigos' ? '🤝' : '❤️';
       principal = `<div class="ini-casa ini-sel">
           <div class="ini-casa-cab"><span>${r ? r.icono : '🏠'}</span><div><b>${escapar(r ? r.casa : 'Casa')}</b><small>${tipo} ${escapar((r && r.nombres) || p.hogar)}</small></div><button class="ini-mas" data-salir="${ver}" aria-label="Opciones">⋯</button></div>
           ${r ? `<div class="ini-stats-mini"><span>🪙<b>${r.monedas}</b></span><span>🔥<b>${r.racha}</b></span><span>🕯️<b>${r.acogedor}</b></span></div>` : ''}
@@ -467,12 +467,12 @@ export class Inicio {
         ${this.cabecera(`Partida ${hs + 1}`)}
         <div class="inicio-caja">
           <p class="inicio-texto">¿Con quién vas a jugar?</p>
-          <div class="ini-tipos"><button class="ini-tipo${tipoSel === 'pareja' ? ' sel' : ''}" data-tipo="pareja">💑<b>En pareja</b></button><button class="ini-tipo${tipoSel === 'amigos' ? ' sel' : ''}" data-tipo="amigos">🤝<b>Con amigos</b></button></div>
+          <div class="ini-tipos"><button class="ini-tipo${tipoSel === 'pareja' ? ' sel' : ''}" data-tipo="pareja">❤️<b>Pareja</b></button><button class="ini-tipo${tipoSel === 'amigos' ? ' sel' : ''}" data-tipo="amigos">🤝<b>Amigo</b></button></div>
           ${this.clave || (c && c.auth) ? '' : '<input id="in-clave" type="password" autocomplete="current-password" placeholder="Tu contraseña">'}
           ${hs === HUECO && this.ctx.codigoLocal() ? `<button class="primario" id="in-vincular">🔗 Seguir en vuestra casa (${this.ctx.codigoLocal()})</button>` : ''}
           <button class="primario" id="in-nueva">🏠 Crear casa nueva</button>
           <p class="inicio-texto">…o únete a la de otra persona con su código:</p>
-          <div class="inicio-codigo"><input id="in-codigo" maxlength="6" placeholder="CÓDIGO"><button class="rosa" id="in-unirse">${tipoSel === 'amigos' ? '🤝' : '💑'} Unirme</button></div>
+          <div class="inicio-codigo"><input id="in-codigo" maxlength="6" placeholder="CÓDIGO"><button class="rosa" id="in-unirse">${tipoSel === 'amigos' ? '🤝' : '❤️'} Unirme</button></div>
           <p class="inicio-error oculto"></p>
           <button class="enlace" data-ir="partidas">‹ Volver</button>
         </div>` : '',
@@ -482,7 +482,7 @@ export class Inicio {
           <p class="inicio-texto">Cada cuenta tiene una sola casa. Cread una nueva o uníos a la de tu pareja con su código.</p>
           ${this.ctx.codigoLocal() ? `<button class="primario" id="in-vincular">🔗 Seguir en vuestra casa (${this.ctx.codigoLocal()})</button>` : ''}
           <button class="primario" id="in-nueva">🏠 Crear nuestra casa</button>
-          <div class="inicio-codigo"><input id="in-codigo" maxlength="6" placeholder="CÓDIGO"><button class="rosa" id="in-unirse">💑 Unirme</button></div>
+          <div class="inicio-codigo"><input id="in-codigo" maxlength="6" placeholder="CÓDIGO"><button class="rosa" id="in-unirse">❤️ Unirme</button></div>
           <p class="inicio-error oculto"></p>
           <button class="enlace" id="in-salir">Cerrar sesión</button>
         </div>`,

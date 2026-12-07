@@ -1,4 +1,4 @@
-const CACHE = 'hogar-v247';
+const CACHE = 'hogar-v248';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const ARCHIVOS = [
   './js/main.js',
   './js/nativo.js',
   './js/cuenta.js',
+  './js/juntos.js',
   './vendor/three/build/three.module.js',
   './vendor/three/addons/environments/RoomEnvironment.js',
   './vendor/three/addons/geometries/RoundedBoxGeometry.js',

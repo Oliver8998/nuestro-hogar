@@ -109,6 +109,10 @@ export class Arcade {
 
   cerrar() {
     if (!this.el) return;
+    if (this.reto && this.reto.duelo && !this.reto.hecho && this.fase === 'juego') {
+      this.reto.hecho = true;
+      this.reto.alTerminar(this.puntos());
+    }
     cancelAnimationFrame(this.bucle);
     window.removeEventListener('keydown', this.teclas);
     window.removeEventListener('resize', this.medir);
@@ -283,6 +287,25 @@ export class Arcade {
   terminar() {
     if (!this.el) return;
     const p = this.puntos();
+    if (this.reto && this.reto.duelo) {
+      const r = this.reto;
+      if (!r.hecho) {
+        r.hecho = true;
+        r.alTerminar(p);
+      }
+      const hayRival = typeof r.record === 'number';
+      const gana = hayRival && p > r.record;
+      const empate = hayRival && p === r.record;
+      this.fin.innerHTML = `
+        <b class="arc-go">${!hayRival ? '¡RETO ENVIADO!' : gana ? '¡HAS GANADO!' : empate ? '¡EMPATE!' : 'HAS PERDIDO'}</b>
+        <div class="arc-pts"><small>TU PUNTUACIÓN</small><strong>${p}</strong>${hayRival ? `<em>${escapar(r.nombre)}: ${r.record}</em>` : `<em>Ahora le toca a ${escapar(r.nombre)}</em>`}</div>
+        <div class="arc-botones"><button class="arc-fuera">Salir</button></div>`;
+      this.fin.classList.remove('oculto');
+      this.fin.querySelector('.arc-fuera').addEventListener('click', () => this.cerrar());
+      const s = this.ctx.sonido;
+      if (gana || !hayRival) [523, 659, 784, 1047].forEach((f, i) => s.tono(f, 0.1 + i * 0.12, 0.12, { tipo: 'square', volumen: 0.05 }));
+      return;
+    }
     if (this.reto) {
       const r = this.reto;
       const gana = p > (r.record || 0);

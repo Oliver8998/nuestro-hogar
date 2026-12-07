@@ -4769,3 +4769,35 @@ body.con-centrar #aviso { top: calc(env(safe-area-inset-top) + 112px); }
 .ini-google-web { display: flex; justify-content: center; min-height: 44px; }
 .inicio-caja .ini-anadir-correo { font-size: 14px; padding: 11px; background: #fff6e6; color: #9a5b2c; box-shadow: 0 3px 0 #f0d9b8; }
 .inicio-caja .ini-antigua { font-size: 13px; opacity: .85; }
+
+.asc-cuarto { font-style: normal; font-size: 11px; font-weight: 800; color: #b0603d; background: #fff1e2; border-radius: 8px; padding: 1px 6px; margin-left: 4px; white-space: nowrap; }
+.juntos .gen-sub:first-child { margin-top: 4px; }
+.jt-tareas { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.jt-tarea { background: #fff; border-radius: 16px; padding: 10px 12px; box-shadow: 0 3px 0 var(--borde); }
+.jt-tarea.mia { outline: 2px solid #f2b48c; }
+.jt-tarea.hecha { background: #eef9ef; box-shadow: 0 3px 0 #bfe3c6; outline-color: #9fd6aa; }
+.jt-quien { font-size: 12px; font-weight: 800; color: var(--suave); }
+.jt-que { display: flex; gap: 8px; align-items: center; margin: 6px 0 8px; font-size: 14px; line-height: 1.25; }
+.jt-que span { font-size: 22px; }
+.jt-barra { height: 8px; border-radius: 6px; background: #f1e4d6; overflow: hidden; }
+.jt-barra i { display: block; height: 100%; background: linear-gradient(90deg, #7cc98f, #4fae6a); border-radius: 6px; transition: width .4s; }
+.jt-tarea small { display: block; margin-top: 4px; font-size: 12px; font-weight: 800; color: var(--suave); }
+.jt-nota { font-size: 12.5px; color: var(--suave); margin: 8px 2px 0; line-height: 1.4; }
+.jt-reto { background: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: 0 3px 0 var(--borde); display: flex; flex-direction: column; gap: 8px; }
+.jt-reto.nuevo { background: #fff4e8; box-shadow: 0 3px 0 #f0cfa8; animation: latido 1.6s ease-in-out infinite; }
+.jt-reto p { margin: 0; font-size: 14px; line-height: 1.4; }
+.jt-reto .jt-prenda { font-weight: 800; color: #b0603d; }
+.jt-prendas { display: flex; flex-wrap: wrap; gap: 6px; }
+.jt-pr { border: 2px solid var(--borde); background: #fff; border-radius: 12px; padding: 7px 10px; font: inherit; font-size: 13px; font-weight: 800; color: var(--texto); cursor: pointer; }
+.jt-pr.sel { border-color: #f08a5d; background: #fff1e6; }
+#jt-otra { flex: 1 1 100%; border: 2px solid var(--borde); border-radius: 12px; padding: 9px 11px; font: inherit; font-size: 14px; font-weight: 700; }
+.jt-marcador { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.jt-col { background: #fff; border-radius: 16px; padding: 12px; box-shadow: 0 3px 0 var(--borde); text-align: center; }
+.jt-col.lider { background: #fff8e1; box-shadow: 0 3px 0 #f1d98c; }
+.jt-nombre { font-weight: 900; font-size: 14px; }
+.jt-pts { font-size: 30px; font-weight: 900; color: #d7773f; line-height: 1.1; margin: 4px 0; }
+.jt-pts small { font-size: 13px; color: var(--suave); }
+.jt-col ul { list-style: none; padding: 0; margin: 6px 0; font-size: 12.5px; text-align: left; line-height: 1.6; }
+.jt-copas { font-size: 12px; font-weight: 800; color: var(--suave); }
+.jt-premio { background: #fff8e1; border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; text-align: center; box-shadow: 0 3px 0 #f1d98c; }
+.jt-premio p { margin: 4px 0 8px; }
