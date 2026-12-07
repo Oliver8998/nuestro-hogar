@@ -57,6 +57,7 @@ function nota(freq, inicio, duracion, { tipo = 'sine', volumen = 0.15, hasta = n
 }
 
 let bufRuido = null;
+let ultimoToque = -1;
 function ruido(duracion, { volumen = 0.08, freq = 1800, q = 1, inicio = 0, piso = false, hasta = null } = {}) {
   const c = contexto();
   if (!c || !activo) return;
@@ -208,7 +209,15 @@ export const sonido = {
     nota(520, 0, 0.09, { tipo: 'triangle', hasta: 780, volumen: 0.12 });
   },
   tocar() {
-    nota(660, 0, 0.06, { tipo: 'sine', volumen: 0.08 });
+    const c = contexto();
+    if (!c) return;
+    if (c.currentTime - ultimoToque < 0.09) return;
+    ultimoToque = c.currentTime;
+    const k = 1 + (Math.random() - 0.5) * 0.08;
+    nota(940 * k, 0, 0.085, { tipo: 'sine', hasta: 520 * k, volumen: 0.13 });
+    nota(1880 * k, 0, 0.035, { tipo: 'triangle', volumen: 0.035 });
+    nota(260 * k, 0, 0.06, { tipo: 'sine', hasta: 180 * k, volumen: 0.07 });
+    ruido(0.025, { volumen: 0.05, freq: 3800, q: 1.4 });
   },
   comprar() {
     nota(660, 0, 0.1, { tipo: 'triangle' });

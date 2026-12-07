@@ -25,18 +25,20 @@ button{margin-top:1.2em;width:100%;padding:13px;border:0;border-radius:14px;back
 <p>Escribe tu usuario y tu contraseña. Se borrará tu cuenta y saldrás de todas tus casas. Las casas en las que no quede nadie se borran para siempre con sus fotos y mensajes. <b>No se puede deshacer.</b></p>
 <p><small>Enter your username and password. Your account will be deleted and you will leave all your homes. Homes left empty are deleted with their photos and messages. This cannot be undone.</small></p>
 <form id="f">
-<label for="u">Usuario / Username</label>
-<input id="u" autocomplete="username" required>
+<label for="u">Correo o usuario / Email or username</label>
+<input id="u" autocomplete="username" autocapitalize="off" required>
 <label for="c">Contraseña / Password</label>
 <input id="c" type="password" autocomplete="current-password" required>
 <button id="b">Borrar mi cuenta / Delete my account</button>
 <p class="msg" id="m"></p>
 </form>
-<p><small>¿No recuerdas la contraseña? Escribe desde el correo que quieras a <a href="mailto:ourplace.soporte@gmail.com?subject=Borrar%20cuenta">ourplace.soporte@gmail.com</a> con tu nombre de usuario y la borraremos en un plazo máximo de 30 días. · Forgot your password? Email us your username and we will delete it within 30 days.</small></p>
+<p><small>Si entras con Google, bórrala desde el juego (Ajustes → Borrar mi cuenta). ¿No recuerdas la contraseña? Escribe desde el correo que quieras a <a href="mailto:ourplace.soporte@gmail.com?subject=Borrar%20cuenta">ourplace.soporte@gmail.com</a> con tu nombre de usuario y la borraremos en un plazo máximo de 30 días. · Forgot your password? Email us your username and we will delete it within 30 days.</small></p>
 </div>
 </main>
-<script>
+<script type="module">
+import { createClient } from './vendor/supabase.js';
 const CLAVE = 'sb_publishable_voSDxyUttxgPjrF0l0MG7w_7XCPV2Dr';
+const sb = createClient('https://lekqmspkizhxsceyswzu.supabase.co', CLAVE, { auth: { persistSession: false } });
 document.getElementById('f').addEventListener('submit', async e => {
   e.preventDefault();
   const m = document.getElementById('m');
@@ -45,26 +47,31 @@ document.getElementById('f').addEventListener('submit', async e => {
   b.disabled = true;
   m.className = 'msg';
   m.textContent = '…';
+  const u = document.getElementById('u').value.trim();
+  const c = document.getElementById('c').value;
+  const mal = t => { m.className = 'msg mal'; m.textContent = t; b.disabled = false; };
   try {
-    const r = await fetch('https://lekqmspkizhxsceyswzu.supabase.co/rest/v1/rpc/borrar_cuenta', {
-      method: 'POST',
-      headers: { apikey: CLAVE, Authorization: 'Bearer ' + CLAVE, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_usuario: document.getElementById('u').value.trim(), p_clave: document.getElementById('c').value })
-    });
-    const d = await r.json();
+    let d;
+    if (u.includes('@')) {
+      const r = await sb.auth.signInWithPassword({ email: u.toLowerCase(), password: c });
+      if (r.error) return mal('Correo o contraseña incorrectos. / Wrong email or password.');
+      const yo = await sb.rpc('mi_cuenta');
+      if (yo.error || !yo.data || !yo.data.ok) throw new Error();
+      d = (await sb.rpc('borrar_cuenta', { p_usuario: yo.data.usuario, p_clave: '' })).data;
+      await sb.auth.signOut({ scope: 'local' });
+    } else {
+      d = (await sb.rpc('borrar_cuenta', { p_usuario: u, p_clave: c })).data;
+    }
     if (d && d.ok) {
       m.className = 'msg ok';
       m.textContent = '✅ Cuenta borrada. / Account deleted.';
       e.target.reset();
-    } else if (d && d.error === 'clave') {
-      m.className = 'msg mal';
-      m.textContent = 'Usuario o contraseña incorrectos. / Wrong username or password.';
-    } else throw new Error();
+      b.disabled = false;
+    } else if (d && d.error === 'clave') mal('Usuario o contraseña incorrectos. / Wrong username or password.');
+    else throw new Error();
   } catch (err) {
-    m.className = 'msg mal';
-    m.textContent = 'No se pudo. Prueba otra vez o escríbenos. / Something went wrong, try again or email us.';
+    mal('No se pudo. Prueba otra vez o escríbenos. / Something went wrong, try again or email us.');
   }
-  b.disabled = false;
 });
 </script>
 </body>

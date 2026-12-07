@@ -5,8 +5,46 @@ La parte técnica ya está hecha: la app compila sola en GitHub (Actions → «A
 ## 1. Correo de soporte (5 min)
 Crea en Gmail la cuenta **ourplace.soporte@gmail.com**. Es la que sale en la política de privacidad y en la ficha. Si ese nombre está cogido, dímelo y cambio el correo en los textos.
 
-## 2. Supabase: borrar cuenta (2 min)
-En Supabase → SQL Editor, pega el contenido de `supabase/cuenta.sql` y dale a Run. Crea la función `borrar_cuenta`, que usan el botón «Borrar mi cuenta» del juego y la página web de borrado. Google la exige. Si quieres, ejecuta también `partidas.sql` (las 3 partidas por cuenta).
+## 2. Supabase: base de datos y cuentas con correo y Google (15 min)
+1. **SQL Editor:** pega todo `supabase/app.sql` y dale a Run. Hace estas cosas:
+   - activa las cuentas con correo y Google, unidas a la tabla de cuentas de siempre;
+   - activa las 3 partidas por cuenta;
+   - crea la función de borrar cuenta.
+
+   Se puede ejecutar más de una vez sin problema.
+2. **Authentication → Sign In / Providers → Email:** déjalo activado. De momento **desactiva «Confirm email»** hasta tener el correo de envío del punto 4. Si no, nadie recibirá el correo de confirmación.
+3. **Authentication → URL Configuration:**
+   - Site URL: `https://oliver8998.github.io/nuestro-hogar/`
+   - En Redirect URLs, añade `https://oliver8998.github.io/nuestro-hogar/nueva-clave.html`
+4. **Correo de envío** (para «¿Has olvidado la contraseña?»): el correo de serie de Supabase solo envía a los miembros del proyecto, así que hace falta uno propio.
+   1. En la cuenta ourplace.soporte@gmail.com, activa la verificación en dos pasos.
+   2. Crea una «contraseña de aplicación» en https://myaccount.google.com/apppasswords.
+   3. En Supabase → Authentication → Emails → SMTP Settings, activa Custom SMTP con estos datos:
+      - Host `smtp.gmail.com`
+      - Puerto `465`
+      - Usuario `ourplace.soporte@gmail.com`
+      - Contraseña: la de aplicación
+      - Remitente «Our Place»
+   4. Cuando esté, puedes volver a activar «Confirm email».
+5. **Google:**
+   1. En https://console.cloud.google.com usa el mismo proyecto que el de Firebase (paso 9).
+   2. Configura la pantalla de consentimiento OAuth:
+      - tipo externo;
+      - nombre «Our Place»;
+      - correo de soporte;
+      - política de privacidad: `https://oliver8998.github.io/nuestro-hogar/privacidad.html`.
+   3. En Credenciales, crea un **ID de cliente OAuth de tipo «Aplicación web»**:
+      - Orígenes de JavaScript: `https://oliver8998.github.io`
+      - URI de redirección: `https://lekqmspkizhxsceyswzu.supabase.co/auth/v1/callback`
+   4. Crea también un **ID de cliente de tipo «Android»**:
+      - paquete `com.ourplacegame.app`;
+      - SHA-1 de tu llave de subida: `9B:03:24:ED:6C:C7:74:4C:EE:98:C4:AC:C7:04:03:4A:93:72:D9:BA`.
+
+      Cuando subas la app a Play, crea otro cliente Android con el SHA-1 de «Firma de apps de Play». Está en Play Console → Configuración → Integridad de la app.
+   5. En Supabase → Authentication → Providers → Google, actívalo y pega el Client ID y el Client Secret del cliente **web**.
+   6. **Pásame el Client ID web**: lo pongo en el juego y aparece el botón «Continuar con Google». Solo funciona en el APK firmado, el que sale después del paso 4.
+
+Las cuentas antiguas (usuario y contraseña) siguen funcionando. En la pantalla de partidas les sale un botón para añadir su correo o Google y juntar la cuenta.
 
 ## 3. Probar la app en tu móvil
 Descarga el APK de prueba desde GitHub → Releases (la versión más nueva, `our-place-…-prueba.apk`) e instálalo en tu Samsung. Android te pedirá permiso para instalar apps de fuera de la tienda. Pruébalo todo y dime lo que falle: botón atrás, anuncios (salen los de prueba de Google), compartir el código, copia de seguridad…

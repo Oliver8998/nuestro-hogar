@@ -1,4 +1,4 @@
-const CACHE = 'hogar-v245';
+const CACHE = 'hogar-v246';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const ARCHIVOS = [
   './icons/badge-96.png',
   './js/main.js',
   './js/nativo.js',
+  './js/cuenta.js',
   './vendor/three/build/three.module.js',
   './vendor/three/addons/environments/RoomEnvironment.js',
   './vendor/three/addons/geometries/RoundedBoxGeometry.js',

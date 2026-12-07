@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our Place · Tu cuenta</title>
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<style>
+body{font-family:Nunito,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4e9dc;color:#4a3328;margin:0;line-height:1.55}
+main{max-width:760px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:1.7rem;margin:.2em 0 .1em;color:#96523c}h2{font-size:1.15rem;margin:1.6em 0 .4em;color:#96523c}
+.fecha{color:#8a6f60;font-size:.9rem;margin:0 0 1.4em}a{color:#c2563c}
+.caja{background:#fff8ef;border-radius:16px;padding:18px 20px;box-shadow:0 2px 10px rgba(120,70,40,.08)}
+ul{padding-left:1.2em}li{margin:.25em 0}hr{border:0;border-top:1px solid #e3cdb8;margin:2.2em 0}
+label{display:block;font-weight:700;margin:.9em 0 .3em}input{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:2px solid #e3cdb8;font:inherit;background:#fff}
+button{margin-top:1.2em;width:100%;padding:13px;border:0;border-radius:14px;background:#d65f4e;color:#fff;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer}button:disabled{opacity:.6}
+.msg{margin-top:1em;font-weight:700}.ok{color:#2f8a4a}.mal{color:#c0392b}
+</style>
+</head>
+<body>
+<main>
+<h1>🏠 Our Place</h1>
+<div class="caja" id="caja">
+<p id="estado">Un momento…</p>
+<form id="f" hidden>
+<label for="c1">Contraseña nueva / New password</label>
+<input id="c1" type="password" autocomplete="new-password" minlength="6" required>
+<label for="c2">Repítela / Repeat it</label>
+<input id="c2" type="password" autocomplete="new-password" minlength="6" required>
+<button id="b">Guardar contraseña / Save password</button>
+<p class="msg" id="m"></p>
+</form>
+</div>
+</main>
+<script type="module">
+import { createClient } from './vendor/supabase.js';
+const sb = createClient('https://lekqmspkizhxsceyswzu.supabase.co', 'sb_publishable_voSDxyUttxgPjrF0l0MG7w_7XCPV2Dr', { auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: false } });
+const estado = document.getElementById('estado');
+const f = document.getElementById('f');
+const hash = new URLSearchParams(location.hash.slice(1));
+const confirmado = new URLSearchParams(location.search).has('confirmado');
+if (hash.get('error_description')) {
+  estado.textContent = 'El enlace ha caducado o ya se usó. Pide otro desde el juego. / This link has expired, request a new one from the game.';
+} else if (hash.get('type') === 'recovery') {
+  estado.textContent = 'Escribe tu contraseña nueva. / Type your new password.';
+  f.hidden = false;
+} else if (confirmado || hash.get('type') === 'signup') {
+  estado.textContent = '✅ ¡Correo confirmado! Vuelve a Our Place y entra con tu correo. / Email confirmed! Go back to Our Place and sign in.';
+} else {
+  estado.textContent = 'Abre esta página desde el enlace del correo. / Open this page from the email link.';
+}
+f.addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = document.getElementById('m');
+  const c1 = document.getElementById('c1').value;
+  if (c1 !== document.getElementById('c2').value) {
+    m.className = 'msg mal';
+    m.textContent = 'No coinciden. / They don\'t match.';
+    return;
+  }
+  document.getElementById('b').disabled = true;
+  await sb.auth.getSession();
+  const { error } = await sb.auth.updateUser({ password: c1 });
+  if (error) {
+    m.className = 'msg mal';
+    m.textContent = 'No se pudo. Pide otro enlace desde el juego. / It didn\'t work, request a new link.';
+    document.getElementById('b').disabled = false;
+    return;
+  }
+  f.hidden = true;
+  estado.textContent = '✅ ¡Contraseña cambiada! Vuelve a Our Place y entra con ella. / Password changed! Go back to Our Place and sign in.';
+});
+</script>
+</body>
+</html>

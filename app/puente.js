@@ -7,6 +7,7 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
+import { SocialLogin } from '@capgo/capacitor-social-login';
 
 export const CONFIG = __CONFIG__;
 
@@ -195,6 +196,26 @@ export async function compartirArchivo(nombre, texto) {
   } catch (e) {
     return false;
   }
+}
+
+let googleListo = null;
+
+function iniciarGoogle(webClientId) {
+  if (!googleListo) googleListo = SocialLogin.initialize({ google: { webClientId } }).catch(e => { googleListo = null; throw e; });
+  return googleListo;
+}
+
+export async function loginGoogle(nonceHash, webClientId) {
+  await iniciarGoogle(webClientId);
+  const r = await SocialLogin.login({ provider: 'google', options: { nonce: nonceHash, forcePrompt: true } });
+  return r && r.result && r.result.idToken;
+}
+
+export async function salirGoogle() {
+  if (!googleListo) return;
+  try {
+    await SocialLogin.logout({ provider: 'google' });
+  } catch (e) {}
 }
 
 export function abrirFuera(url) {

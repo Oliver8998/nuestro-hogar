@@ -2486,6 +2486,13 @@ const ui = new UI(miniaturas, {
   }
 });
 iniciarApp(ui);
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('button, [role="button"], .ini-hueco');
+  if (!b || b.disabled || b.closest('.teclado, [data-sin-sonido]')) return;
+  if (b.closest('#juego, #minijuego, #arcade') && !b.matches('.cerrar, .primario, .in-jugar, .arc-salir, .arc-fuera')) return;
+  sonido.tocar();
+}, true);
+document.addEventListener('pointerdown', () => sonido.desbloquear(), { capture: true, passive: true });
 
 controles = new Controles(canvas, camaraIso, gestor, sala, mascotas, entregas, {
   usoHerramienta: (info, m) => {
@@ -6082,7 +6089,7 @@ renderer.setAnimationLoop(() => {
   const enTienda = !!document.querySelector('#tienda.abierta');
   const fueraPiso = enTienda || !!document.querySelector('#juego:not(.oculto), #minijuego.abierto, #arcade, #zarpazo, #intro-juego, #foto-editor');
   sonido.ponerEnPiso(!fueraPiso && !enMenu());
-  lofi.actualizar(ambiente.hora, enMenu() || (!enTienda && (!!usos.musica || !!social.fiesta)), enTienda ? 'tienda' : null);
+  lofi.actualizar(ambiente.hora, !enMenu() && !enTienda && (!!usos.musica || !!social.fiesta), enMenu() ? 'menu' : enTienda ? 'tienda' : null);
   tCiudad -= dt;
   if (tCiudad <= 0) {
     tCiudad = 45 + Math.random() * 110;

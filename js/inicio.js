@@ -1,6 +1,8 @@
 import { Escaparate, periodo } from './escaparate.js';
 import { idioma, ponerIdioma } from './i18n.js';
 import { HUECO, leerDeHueco, cambiarHueco, borrarHueco, hayPruebas } from './partida.js';
+import * as auth from './cuenta.js';
+import { esApp } from './nativo.js';
 
 const CLAVE_CUENTA = 'hogar-cuenta';
 
@@ -184,8 +186,139 @@ export class Inicio {
         ${principal}
         <div class="ini-huecos">${[0, 1, 2].map(chip).join('')}${pruebas}</div>
         <p class="inicio-error oculto"></p>
-        <div class="ini-pie"><span>Partidas: con tu pareja, con amigos…</span><button class="enlace" id="in-salir">Cerrar sesión</button></div>
+        ${c.auth ? '' : '<button class="secundario ini-anadir-correo" id="in-anadir-correo">📧 Añade tu correo o Google para no perder la cuenta</button>'}
+        <div class="ini-pie"><span>${c.correo ? escapar(c.correo) : 'Partidas: con tu pareja, con amigos…'}</span><button class="enlace" id="in-salir">Cerrar sesión</button></div>
       </div>`;
+  }
+
+  botonGoogle() {
+    if (!auth.googleDisponible()) return '';
+    if (esApp) return '<button class="ini-google" id="in-google"><span class="ini-g">G</span>Continuar con Google</button>';
+    return '<div class="ini-google-web" id="in-google-web"></div>';
+  }
+
+  async rpcCuenta(nombre, args) {
+    if (this.cuenta && this.cuenta.auth) return auth.rpc(nombre, { ...args, p_clave: args.p_clave || '' });
+    return this.ctx.sync.rpc(nombre, args);
+  }
+
+  async conCorreo(b, nuevo) {
+    const correo = this.capa.querySelector('#in-correo').value.trim().toLowerCase();
+    const clave = this.capa.querySelector('#in-clave').value;
+    this.correoEscrito = correo;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) return this.error('Escribe bien tu correo');
+    if (clave.length < 6) return this.error('La contraseña tiene que tener 6 caracteres o más');
+    this.ocupado(b, true);
+    try {
+      const r = nuevo ? await auth.registrarCorreo(correo, clave) : await auth.entrarCorreo(correo, clave);
+      if (!r.ok) return r.error && this.error(r.error);
+      if (r.confirmar) {
+        this.ctx.sonido.premio();
+        return this.pintar('confirmar');
+      }
+      await this.trasAutenticar(r, b);
+    } finally {
+      this.ocupado(b, false);
+    }
+  }
+
+  async conGoogleApp(b) {
+    this.ocupado(b, true);
+    try {
+      await this.trasAutenticar(await auth.entrarGoogleApp(), b);
+    } finally {
+      this.ocupado(b, false);
+    }
+  }
+
+  async olvide(b) {
+    const correo = this.capa.querySelector('#in-correo').value.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) return this.error('Escribe tu correo arriba y vuelve a tocar aquí');
+    this.ocupado(b, true);
+    const r = await auth.olvideClave(correo);
+    this.ocupado(b, false);
+    if (!r.ok) return this.error(r.error);
+    this.ctx.sonido.premio();
+    this.ctx.ui.dialogo({ titulo: '📬 Mira tu correo', texto: 'Te hemos mandado un enlace para poner una contraseña nueva. Si no lo ves, mira en spam.', botones: [{ texto: 'Vale', tipo: 'primario' }] });
+  }
+
+  async trasAutenticar(r, b) {
+    if (!r || !r.ok) {
+      if (r && r.error) this.error(r.error);
+      return;
+    }
+    let m;
+    try {
+      m = await auth.rpc('mi_cuenta');
+    } catch (e) {
+      return this.error(/mi_cuenta|PGRST202|Could not find/i.test(String(e.message)) ? 'El servidor aún no tiene activadas las cuentas con correo' : 'No hay conexión. Prueba otra vez.');
+    }
+    if (m && m.error === 'sin_cuenta') {
+      if (this.vinculando && this.cuenta && this.clave) return this.juntar(this.cuenta.usuario, this.clave, b);
+      this.nombreSugerido = (this.cuenta && this.cuenta.nombre) || '';
+      this.ctx.sonido.premio();
+      return this.pintar(this.vinculando ? 'vincular' : 'nombre');
+    }
+    if (!m || !m.ok) return this.error('No se pudo entrar. Prueba otra vez');
+    return this.usarCuentaAuth(m);
+  }
+
+  async usarCuentaAuth(m) {
+    const antes = this.cuenta;
+    this.cuenta = { usuario: m.usuario, nombre: m.nombre, correo: m.correo, auth: true, hogar: null, yo: null, partidas: (m.partidas || [null, null, null]).map(p => (p && p.hogar ? { hogar: p.hogar, yo: p.yo } : null)) };
+    this.vinculando = false;
+    this.normalizarPartidas();
+    this.guardarCuenta();
+    this.ctx.sonido.arreglo();
+    const activa = this.cuenta.partidas[HUECO];
+    if (antes && antes.usuario !== m.usuario && this.ctx.codigoLocal() && (!activa || activa.hogar !== this.ctx.codigoLocal())) {
+      this.ctx.olvidarCasa();
+      return;
+    }
+    if (activa && this.ctx.codigoLocal() === activa.hogar) return this.entrarEnCasa(null);
+    this.pintar('partidas');
+  }
+
+  async crearAuth(b) {
+    const nombre = this.capa.querySelector('#in-nombre').value.trim();
+    if (!nombre) return this.error('Pon tu nombre');
+    this.ocupado(b, true);
+    try {
+      const m = await auth.rpc('crear_cuenta_auth', { p_nombre: nombre });
+      if (!m || !m.ok) return this.error('No se pudo crear la cuenta');
+      this.ctx.sonido.premio();
+      await this.usarCuentaAuth(m);
+    } catch (e) {
+      this.error('No hay conexión. Prueba otra vez.');
+    } finally {
+      this.ocupado(b, false);
+    }
+  }
+
+  vincularAntigua(b) {
+    const usuario = this.capa.querySelector('#in-usuario').value.trim();
+    const clave = this.capa.querySelector('#in-clave').value;
+    if (!usuario || !clave) return this.error('Escribe tu usuario y contraseña');
+    return this.juntar(usuario, clave, b);
+  }
+
+  async juntar(usuario, clave, b) {
+    this.ocupado(b, true);
+    try {
+      const m = await auth.rpc('vincular_cuenta', { p_usuario: usuario, p_clave: clave });
+      if (m && m.error === 'clave') {
+        this.pintar('vincular');
+        return this.error('Usuario o contraseña incorrectos');
+      }
+      if (m && m.error === 'otra') return this.error('Esa cuenta ya está unida a otro correo');
+      if (!m || !m.ok) return this.error('No se pudo juntar. Prueba otra vez');
+      this.ctx.ui.aviso('✅ ¡Listo! Ya puedes entrar con tu correo');
+      await this.usarCuentaAuth(m);
+    } catch (e) {
+      this.error('No hay conexión. Prueba otra vez.');
+    } finally {
+      this.ocupado(b, false);
+    }
   }
 
   guardarCuenta() {
@@ -265,12 +398,51 @@ export class Inicio {
     const tipoSel = this.tipoSel || 'pareja';
     const panel = {
       bienvenida: `
+        ${this.vinculando ? this.cabecera('Añade tu correo o Google') : ''}
         <div class="inicio-caja">
-          <button class="primario grande latido" data-ir="crear">✨ ¡Empezar!</button>
-          <button class="secundario" data-ir="entrar">Ya tengo cuenta</button>
+          ${this.botonGoogle()}
+          <button class="${auth.googleDisponible() ? 'secundario' : 'primario grande latido'}" data-ir="correo">📧 ${auth.googleDisponible() ? 'Seguir con mi correo' : '¡Empezar con mi correo!'}</button>
+          <p class="inicio-error oculto"></p>
+          ${this.vinculando ? '<button class="enlace" data-ir="partidas">‹ Volver</button>' : '<button class="enlace ini-antigua" data-ir="entrar">Tenía una cuenta con nombre de usuario</button>'}
+        </div>`,
+      correo: `
+        ${this.cabecera(this.vinculando ? 'Tu correo' : 'Entra con tu correo')}
+        <div class="inicio-caja">
+          <input id="in-correo" type="email" autocomplete="email" inputmode="email" placeholder="Tu correo" autocapitalize="off" value="${escapar(this.correoEscrito || '')}">
+          <input id="in-clave" type="password" autocomplete="current-password" placeholder="Contraseña">
+          <p class="inicio-error oculto"></p>
+          <button class="primario" id="in-entrar-correo">Entrar</button>
+          <button class="secundario" id="in-crear-correo">✨ Soy nuevo: crear cuenta</button>
+          <button class="enlace" id="in-olvide">¿Has olvidado la contraseña?</button>
+          <button class="enlace" data-ir="bienvenida">‹ Volver</button>
+        </div>`,
+      confirmar: `
+        ${this.cabecera('Mira tu correo 📬')}
+        <div class="inicio-caja">
+          <p class="inicio-texto">Te hemos mandado un enlace a <b>${escapar(this.correoEscrito || '')}</b>. Ábrelo para confirmar tu cuenta y luego vuelve aquí y entra.</p>
+          <button class="primario" data-ir="correo">Ya lo he confirmado</button>
+        </div>`,
+      nombre: `
+        ${this.cabecera('¡Bienvenido! 👋')}
+        <div class="inicio-caja">
+          <input id="in-nombre" maxlength="14" placeholder="Tu nombre (el que verán los demás)" value="${escapar(this.nombreSugerido || '')}">
+          <p class="inicio-error oculto"></p>
+          <button class="primario" id="in-crear-auth">Empezar</button>
+          <button class="enlace" data-ir="vincular">Ya tenía una cuenta con nombre de usuario</button>
+          <button class="enlace" id="in-salir">Usar otra cuenta</button>
+        </div>`,
+      vincular: `
+        ${this.cabecera('Tu cuenta antigua')}
+        <div class="inicio-caja">
+          <p class="inicio-texto">Escribe el usuario y la contraseña de antes. A partir de ahora entrarás con tu correo o Google.</p>
+          <input id="in-usuario" autocomplete="username" placeholder="Usuario" autocapitalize="off">
+          <input id="in-clave" type="password" autocomplete="current-password" placeholder="Contraseña">
+          <p class="inicio-error oculto"></p>
+          <button class="primario" id="in-vincular-cuenta">Juntar cuentas</button>
+          <button class="enlace" data-ir="nombre">‹ Volver</button>
         </div>`,
       entrar: `
-        ${this.cabecera('¡Hola otra vez!')}
+        ${this.cabecera('Cuenta antigua')}
         <div class="inicio-caja">
           <input id="in-usuario" autocomplete="username" placeholder="Usuario" autocapitalize="off">
           <input id="in-clave" type="password" autocomplete="current-password" placeholder="Contraseña">
@@ -296,7 +468,7 @@ export class Inicio {
         <div class="inicio-caja">
           <p class="inicio-texto">¿Con quién vas a jugar?</p>
           <div class="ini-tipos"><button class="ini-tipo${tipoSel === 'pareja' ? ' sel' : ''}" data-tipo="pareja">💑<b>En pareja</b></button><button class="ini-tipo${tipoSel === 'amigos' ? ' sel' : ''}" data-tipo="amigos">🤝<b>Con amigos</b></button></div>
-          ${this.clave ? '' : '<input id="in-clave" type="password" autocomplete="current-password" placeholder="Tu contraseña">'}
+          ${this.clave || (c && c.auth) ? '' : '<input id="in-clave" type="password" autocomplete="current-password" placeholder="Tu contraseña">'}
           ${hs === HUECO && this.ctx.codigoLocal() ? `<button class="primario" id="in-vincular">🔗 Seguir en vuestra casa (${this.ctx.codigoLocal()})</button>` : ''}
           <button class="primario" id="in-nueva">🏠 Crear casa nueva</button>
           <p class="inicio-texto">…o únete a la de otra persona con su código:</p>
@@ -336,6 +508,14 @@ export class Inicio {
     this.capa.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => { this.ctx.sonido.tocar(); this.pintar(b.dataset.ir); }));
     const $ = id => this.capa.querySelector(id);
     if ($('#in-entrar')) $('#in-entrar').addEventListener('click', e => this.entrar(e.currentTarget));
+    if ($('#in-entrar-correo')) $('#in-entrar-correo').addEventListener('click', e => this.conCorreo(e.currentTarget, false));
+    if ($('#in-crear-correo')) $('#in-crear-correo').addEventListener('click', e => this.conCorreo(e.currentTarget, true));
+    if ($('#in-olvide')) $('#in-olvide').addEventListener('click', e => this.olvide(e.currentTarget));
+    if ($('#in-google')) $('#in-google').addEventListener('click', e => this.conGoogleApp(e.currentTarget));
+    if ($('#in-google-web')) auth.botonGoogleWeb($('#in-google-web'), r => this.trasAutenticar(r, null));
+    if ($('#in-crear-auth')) $('#in-crear-auth').addEventListener('click', e => this.crearAuth(e.currentTarget));
+    if ($('#in-vincular-cuenta')) $('#in-vincular-cuenta').addEventListener('click', e => this.vincularAntigua(e.currentTarget));
+    if ($('#in-anadir-correo')) $('#in-anadir-correo').addEventListener('click', () => { this.ctx.sonido.tocar(); this.vinculando = true; this.pintar('bienvenida'); });
     if ($('#in-crear')) $('#in-crear').addEventListener('click', e => this.crear(e.currentTarget));
     if ($('#in-nueva')) $('#in-nueva').addEventListener('click', e => this.empezarPartida(e.currentTarget, null));
     if ($('#in-vincular')) $('#in-vincular').addEventListener('click', e => this.empezarPartida(e.currentTarget, this.ctx.codigoLocal()));
@@ -406,9 +586,9 @@ export class Inicio {
   }
 
   async traerPartidas() {
-    if (!this.clave || !this.cuenta) return false;
+    if (!this.cuenta || (!this.clave && !this.cuenta.auth)) return false;
     try {
-      const r = await this.ctx.sync.rpc('listar_partidas', { p_usuario: this.cuenta.usuario, p_clave: this.clave });
+      const r = this.cuenta.auth ? await auth.rpc('mi_cuenta') : await this.ctx.sync.rpc('listar_partidas', { p_usuario: this.cuenta.usuario, p_clave: this.clave });
       if (r && r.ok && Array.isArray(r.partidas) && r.partidas.length === 3) {
         this.cuenta.partidas = r.partidas.map(p => (p && p.hogar ? { hogar: p.hogar, yo: p.yo } : null));
         this.servidorPartidas = true;
@@ -438,7 +618,7 @@ export class Inicio {
   }
 
   async asignar(b, codigo, hueco = HUECO, rel = 'pareja') {
-    if (!this.clave) {
+    if (!this.clave && !this.cuenta.auth) {
       this.huecoSel = hueco;
       this.pintar('nueva');
       return this.error('Vuelve a escribir tu contraseña');
@@ -456,13 +636,13 @@ export class Inicio {
       }
       let r;
       try {
-        r = await this.ctx.sync.rpc('asignar_partida', { p_usuario: this.cuenta.usuario, p_clave: this.clave, p_hueco: hueco, p_hogar: nuevo, p_datos: datos });
+        r = await this.rpcCuenta('asignar_partida', { p_usuario: this.cuenta.usuario, p_clave: this.clave, p_hueco: hueco, p_hogar: nuevo, p_datos: datos });
       } catch (e) {
         if (hueco !== 0 || !/PGRST202|Could not find/i.test(String(e.message))) throw e;
-        r = await this.ctx.sync.rpc('asignar_hogar', { p_usuario: this.cuenta.usuario, p_clave: this.clave, p_hogar: nuevo, p_datos: datos });
+        r = await this.rpcCuenta('asignar_hogar', { p_usuario: this.cuenta.usuario, p_clave: this.clave, p_hogar: nuevo, p_datos: datos });
       }
       if (!r || typeof r !== 'object') return this.error('No se pudo, prueba otra vez');
-      if (r.error === 'clave') { this.clave = null; return this.error('Contraseña incorrecta'); }
+      if (r.error === 'clave') { this.clave = null; return this.error(this.cuenta.auth ? 'Tu sesión ha caducado: cierra sesión y vuelve a entrar' : 'Contraseña incorrecta'); }
       if (r.error === 'llena') return this.error('Esa casa ya tiene a dos personas');
       if (r.error === 'no_existe') return this.error('No existe ninguna casa con ese código');
       if (r.error === 'ya_dentro') return this.error('Ya estás en esa casa en otra partida');
@@ -535,24 +715,25 @@ export class Inicio {
     this.ctx.ui.dialogo({
       titulo: `¿Salir de la partida ${hueco + 1}?`,
       texto: 'Sales de esta casa y el hueco queda libre para empezar otra. Si no queda nadie más en esa casa, se borra para siempre.',
-      html: `<input type="password" class="ini-clave-otra" placeholder="Tu contraseña" autocomplete="current-password"><p class="inicio-error ini-error-otra oculto"></p>`,
+      html: `${this.cuenta.auth ? '' : '<input type="password" class="ini-clave-otra" placeholder="Tu contraseña" autocomplete="current-password">'}<p class="inicio-error ini-error-otra oculto"></p>`,
       botones: [
         { texto: 'Cancelar', tipo: 'secundario' },
         {
           texto: 'Salir y empezar de cero', tipo: 'rosa', mantener: true, accion: async caja => {
-            const clave = caja.querySelector('.ini-clave-otra').value;
+            const campo = caja.querySelector('.ini-clave-otra');
+            const clave = campo ? campo.value : '';
             const err = caja.querySelector('.ini-error-otra');
             const fallo = t => { err.textContent = t; err.classList.remove('oculto'); this.ctx.sonido.error(); };
-            if (!clave) return fallo('Escribe tu contraseña');
+            if (!this.cuenta.auth && !clave) return fallo('Escribe tu contraseña');
             try {
               let r;
               try {
-                r = await this.ctx.sync.rpc('salir_partida', { p_usuario: this.cuenta.usuario, p_clave: clave, p_hueco: hueco });
+                r = await this.rpcCuenta('salir_partida', { p_usuario: this.cuenta.usuario, p_clave: clave, p_hueco: hueco });
               } catch (e) {
                 if (hueco !== 0) throw e;
-                r = await this.ctx.sync.rpc('salir_hogar', { p_usuario: this.cuenta.usuario, p_clave: clave });
+                r = await this.rpcCuenta('salir_hogar', { p_usuario: this.cuenta.usuario, p_clave: clave });
               }
-              if (r.error === 'clave') return fallo('Contraseña incorrecta');
+              if (r.error === 'clave') return fallo(this.cuenta.auth ? 'Tu sesión ha caducado: vuelve a entrar' : 'Contraseña incorrecta');
               if (r.error) return fallo('No se pudo, prueba otra vez');
             } catch (e) {
               return fallo('No hay conexión. Prueba otra vez.');
@@ -571,7 +752,7 @@ export class Inicio {
         }
       ]
     });
-    setTimeout(() => { const i = document.querySelector('.ini-clave-otra'); if (i) i.focus(); }, 250);
+    if (!this.cuenta.auth) setTimeout(() => { const i = document.querySelector('.ini-clave-otra'); if (i) i.focus(); }, 250);
   }
 
   borrarCuenta() {
@@ -580,32 +761,34 @@ export class Inicio {
     this.ctx.ui.dialogo({
       titulo: '🗑️ ¿Borrar tu cuenta?',
       texto: 'Se borra tu cuenta y sales de todas tus casas. Las casas en las que no quede nadie se borran para siempre, con sus fotos y mensajes. No se puede deshacer.',
-      html: `<input type="password" class="ini-clave-borrar" placeholder="Tu contraseña" autocomplete="current-password"><p class="inicio-error ini-error-borrar oculto"></p>`,
+      html: `${this.cuenta.auth ? '' : '<input type="password" class="ini-clave-borrar" placeholder="Tu contraseña" autocomplete="current-password">'}<p class="inicio-error ini-error-borrar oculto"></p>`,
       botones: [
         { texto: 'Cancelar', tipo: 'secundario' },
         {
           texto: 'Borrar para siempre', tipo: 'rosa', mantener: true, accion: async caja => {
-            const clave = caja.querySelector('.ini-clave-borrar').value;
+            const campo = caja.querySelector('.ini-clave-borrar');
+            const clave = campo ? campo.value : '';
             const err = caja.querySelector('.ini-error-borrar');
             const fallo = t => { err.textContent = t; err.classList.remove('oculto'); this.ctx.sonido.error(); };
-            if (!clave) return fallo('Escribe tu contraseña');
+            if (!this.cuenta.auth && !clave) return fallo('Escribe tu contraseña');
             let r;
             try {
-              r = await this.ctx.sync.rpc('borrar_cuenta', { p_usuario: this.cuenta.usuario, p_clave: clave });
+              r = await this.rpcCuenta('borrar_cuenta', { p_usuario: this.cuenta.usuario, p_clave: clave });
             } catch (e) {
               return fallo('No se pudo conectar. Prueba otra vez.');
             }
-            if (r && r.error === 'clave') return fallo('Contraseña incorrecta');
+            if (r && r.error === 'clave') return fallo(this.cuenta.auth ? 'Tu sesión ha caducado: vuelve a entrar' : 'Contraseña incorrecta');
             if (!r || !r.ok) return fallo('No se pudo, prueba otra vez');
             this.cuenta = null;
             this.clave = null;
             this.guardarCuenta();
+            await auth.salir();
             this.ctx.cerrarSesion();
           }
         }
       ]
     });
-    setTimeout(() => { const i = document.querySelector('.ini-clave-borrar'); if (i) i.focus(); }, 250);
+    if (!this.cuenta.auth) setTimeout(() => { const i = document.querySelector('.ini-clave-borrar'); if (i) i.focus(); }, 250);
   }
 
   cerrarSesion() {
@@ -615,10 +798,11 @@ export class Inicio {
       botones: [
         { texto: 'Cancelar', tipo: 'secundario' },
         {
-          texto: 'Cerrar sesión', tipo: 'rosa', accion: () => {
+          texto: 'Cerrar sesión', tipo: 'rosa', accion: async () => {
             this.cuenta = null;
             this.clave = null;
             this.guardarCuenta();
+            await auth.salir();
             this.ctx.cerrarSesion();
           }
         }

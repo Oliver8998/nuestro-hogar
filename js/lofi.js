@@ -4,8 +4,21 @@ const ESTILOS = {
   manana: { bpm: 84, corte: 2600, acordes: [[60, 64, 67, 71], [57, 60, 64, 67], [62, 65, 69, 72], [55, 59, 62, 65]], escala: [72, 74, 76, 79, 81, 84], hat: 0.5, melodia: 0.38 },
   tarde: { bpm: 76, corte: 1900, acordes: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 64], [48, 52, 55, 62]], escala: [69, 72, 74, 76, 79, 81], hat: 0.4, melodia: 0.3 },
   tienda: { bpm: 112, corte: 4200, acordes: [[60, 64, 67, 72], [65, 69, 72, 76], [62, 65, 69, 74], [67, 71, 74, 77]], escala: [72, 74, 76, 79, 81, 84, 86], hat: 0.6, melodia: 0.55, tienda: true },
+  menu: { bpm: 100, corte: 3600, menu: true },
   noche: { bpm: 66, corte: 1200, acordes: [[57, 60, 64, 71], [53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 64]], escala: [69, 71, 72, 76, 79], hat: 0, melodia: 0.22 }
 };
+
+const MENU_ACORDES = [[41, [57, 60, 64]], [38, [57, 60, 65]], [46, [57, 62, 65]], [48, [55, 60, 64]], [41, [57, 60, 65]], [45, [55, 60, 64]], [46, [58, 62, 65]], [48, [58, 60, 64]]];
+const MENU_MELODIA = [
+  [[0, 81, 2], [2, 79, 1], [3, 77, 1], [4, 76, 2]],
+  [[0, 77, 2], [2, 74, 2], [4, 72, 2]],
+  [[0, 74, 1], [1, 77, 1], [2, 81, 2], [4, 79, 2]],
+  [[0, 79, 4], [4, 76, 2]],
+  [[0, 81, 2], [2, 84, 2], [4, 81, 2]],
+  [[0, 79, 1], [1, 81, 1], [2, 79, 2], [4, 76, 2]],
+  [[0, 74, 2], [2, 77, 2], [4, 74, 1], [5, 76, 1]],
+  [[0, 77, 6]]
+];
 
 function hz(n) {
   return 440 * 2 ** ((n - 69) / 12);
@@ -144,8 +157,36 @@ export class Lofi {
     return corchea;
   }
 
+  campana(freq, t, dur, vol) {
+    this.nota(freq, t, dur, { tipo: 'sine', vol, ataque: 0.004 });
+    this.nota(freq * 2, t, dur * 0.5, { tipo: 'sine', vol: vol * 0.25, ataque: 0.003 });
+    this.nota(freq * 3.01, t, dur * 0.25, { tipo: 'sine', vol: vol * 0.12, ataque: 0.002 });
+  }
+
+  programarMenu(t, e) {
+    const corchea = 60 / e.bpm / 2;
+    const paso = this.paso % 6;
+    const compas = Math.floor(this.paso / 6) % 8;
+    const vuelta = Math.floor(this.paso / 48) % 2;
+    const [bajo, acorde] = MENU_ACORDES[compas];
+    if (paso === 0) {
+      this.nota(hz(bajo), t, corchea * 3.6, { tipo: 'sine', vol: 0.1, ataque: 0.015 });
+      acorde.forEach((n, i) => this.nota(hz(n), t + i * 0.02, corchea * 6.2, { tipo: 'triangle', vol: 0.012, ataque: 0.35, detune: i % 2 ? 5 : -5 }));
+    }
+    if (paso === 2 || paso === 4) acorde.forEach((n, i) => this.nota(hz(n), t + i * 0.008, corchea * 1.3, { tipo: 'triangle', vol: 0.016, ataque: 0.006 }));
+    if (paso === 3) this.nota(hz(bajo + 7), t, corchea * 1.8, { tipo: 'sine', vol: 0.05, ataque: 0.015 });
+    for (const [p, n, d] of MENU_MELODIA[compas]) {
+      if (p === paso) this.campana(hz(n + (vuelta && compas % 4 === 3 ? 12 : 0)), t, corchea * (d + 1.4), 0.05);
+    }
+    if (vuelta && paso % 2 === 1) this.campana(hz(acorde[(this.paso >> 1) % acorde.length] + 24), t, corchea * 1.2, 0.012);
+    if (paso === 0 || paso === 3) this.golpe(t, 'hat');
+    this.paso++;
+    return corchea;
+  }
+
   programar(t) {
     const e = ESTILOS[this.estilo];
+    if (e.menu) return this.programarMenu(t, e);
     if (e.tienda) return this.programarTienda(t, e);
     const corchea = 60 / e.bpm / 2;
     const paso = this.paso % 8;
@@ -182,8 +223,8 @@ export class Lofi {
     const c = this.c;
     if (c.state === 'suspended') return;
     const antes = this.estilo;
-    this.estilo = modo === 'tienda' ? 'tienda' : hora >= 7 && hora < 13 ? 'manana' : hora >= 13 && hora < 20 ? 'tarde' : 'noche';
-    if (antes !== this.estilo && (antes === 'tienda' || this.estilo === 'tienda')) {
+    this.estilo = modo === 'menu' ? 'menu' : modo === 'tienda' ? 'tienda' : hora >= 7 && hora < 13 ? 'manana' : hora >= 13 && hora < 20 ? 'tarde' : 'noche';
+    if (antes !== this.estilo && (antes === 'tienda' || this.estilo === 'tienda' || antes === 'menu' || this.estilo === 'menu')) {
       this.paso = 0;
       this.master.gain.cancelScheduledValues(c.currentTime);
       this.master.gain.setValueAtTime(0.0001, c.currentTime);
@@ -196,6 +237,6 @@ export class Lofi {
   }
 
   nombreEstilo() {
-    return { manana: 'Mañana tranquila ☀️', tarde: 'Tarde de sofá 🌤️', noche: 'Noche suave 🌙', tienda: 'Tienda de Pilar 🛍️' }[this.estilo];
+    return { manana: 'Mañana tranquila ☀️', tarde: 'Tarde de sofá 🌤️', noche: 'Noche suave 🌙', tienda: 'Tienda de Pilar 🛍️', menu: 'Our Place 🏠' }[this.estilo];
   }
 }

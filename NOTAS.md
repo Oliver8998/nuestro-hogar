@@ -1643,3 +1643,11 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 - Legal: `privacidad.html`, `terminos.html`, `borrar-cuenta.html` (en GitHub Pages). Ajustes → Privacidad y cuenta. RPC nueva `borrar_cuenta` en `supabase/cuenta.sql` (SIN EJECUTAR, Oliver).
 - Compilación: `.github/workflows/android.yml` (manual, o sola al cambiar package.json, app/ o android/ — para sacar versión nueva se sube `version` en package.json; las etiquetas git no se pueden subir desde aquí). Sin secretos → APK de prueba; con `FIRMA_BASE64`/`FIRMA_CLAVE`/`FIRMA_ALIAS` → APK + AAB firmados. Deja la descarga en Releases. La llave de subida está en `firma/` (no se sube a git).
 - Iconos adaptativos, splash e icono de notificación (`ic_stat_aviso`) generados desde `app/recursos/`.
+
+## v246 — Entrar con correo o Google, música del menú y sonido de botones
+- Cuentas con **Supabase Auth**: correo+contraseña y Google (web: Google Identity Services con nonce; app: `@capgo/capacitor-social-login` con `webClientId`, idToken → `signInWithIdToken`). `js/cuenta.js` (cliente con `storageKey: 'hogar-auth'`, flowType implicit). `GOOGLE_WEB` vacío = no sale el botón de Google (falta que Oliver cree el cliente OAuth).
+- `supabase/app.sql` (SIN EJECUTAR) junta partidas.sql + cuenta.sql (borrados) y añade `cuentas.auth_id/correo`, `cuenta_valida(c, p_clave)` (vale la sesión de Auth o la contraseña), `mi_cuenta()`, `crear_cuenta_auth(nombre)`, `vincular_cuenta(usuario, clave)`. `borrar_cuenta` también borra el usuario de `auth.users`.
+- `inicio.js`: vistas `bienvenida` (Google + correo + «Tenía una cuenta con nombre de usuario»), `correo`, `confirmar`, `nombre`, `vincular`. Cuenta Auth: `cuenta.auth = true`, las RPC van con el token (`rpcCuenta`, `p_clave: ''`) y no se pide contraseña para crear/salir/borrar. Cuentas antiguas: botón «Añade tu correo o Google» en partidas.
+- `nueva-clave.html`: poner contraseña nueva desde el correo y aviso de correo confirmado. `borrar-cuenta.html` acepta correo o usuario.
+- Música del menú: estilo `menu` en lofi.js (vals en Fa con caja de música, melodía fija de 8 compases). Suena en la pantalla de inicio (antes estaba callada).
+- Sonido de botones: `sonido.tocar()` nuevo (pop con brillo, sin repetirse en 90 ms) y listener global de clic en botones (fuera de minijuegos y del piano). Botones con efecto de pulsado.

@@ -4754,3 +4754,18 @@ body.con-centrar #aviso { top: calc(env(safe-area-inset-top) + 112px); }
 .tr-resultado em { font-style: normal; font-size: 12px; font-weight: 800; color: #3a8f5a; }
 .tr-girar.girando { background: #8d959c; }
 .zp-pago-nota { font-size: 12px; opacity: .75; margin: 2px 0 4px; }
+
+.gen-cuerpo .primario, .gen-cuerpo .secundario, .gen-cuerpo .rosa, .inicio-caja button, .dialogo-botones button, .cc-botones button {
+  transition: transform .08s ease-out, box-shadow .08s ease-out, filter .08s;
+}
+.gen-cuerpo .primario:not(:disabled):active, .gen-cuerpo .secundario:not(:disabled):active, .gen-cuerpo .rosa:not(:disabled):active, .inicio-caja button:not(:disabled):active, .cc-botones button:not(:disabled):active {
+  transform: translateY(2px) scale(.98);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .12);
+  filter: brightness(.97);
+}
+
+.inicio-caja .ini-google { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #3c4043; box-shadow: 0 3px 0 var(--borde); border: 1px solid #dadce0; }
+.ini-g { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 900; font-size: 15px; color: #fff; background: conic-gradient(#ea4335 0 25%, #fbbc05 0 50%, #34a853 0 75%, #4285f4 0); }
+.ini-google-web { display: flex; justify-content: center; min-height: 44px; }
+.inicio-caja .ini-anadir-correo { font-size: 14px; padding: 11px; background: #fff6e6; color: #9a5b2c; box-shadow: 0 3px 0 #f0d9b8; }
+.inicio-caja .ini-antigua { font-size: 13px; opacity: .85; }

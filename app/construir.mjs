@@ -8,7 +8,7 @@ config.push = existsSync(raiz + 'android/app/google-services.json');
 
 rmSync(www, { recursive: true, force: true });
 mkdirSync(www);
-for (const f of ['index.html', 'style.css', 'manifest.json', 'privacidad.html', 'terminos.html', 'borrar-cuenta.html']) cpSync(raiz + f, www + f);
+for (const f of ['index.html', 'style.css', 'manifest.json', 'privacidad.html', 'terminos.html', 'borrar-cuenta.html', 'nueva-clave.html']) cpSync(raiz + f, www + f);
 for (const d of ['js', 'assets', 'icons', 'vendor']) cpSync(raiz + d, www + d, { recursive: true });
 
 await build({
