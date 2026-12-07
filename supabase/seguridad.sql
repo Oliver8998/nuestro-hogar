@@ -227,12 +227,12 @@ grant execute on function entrar(text, text), listar_partidas(text, text), asign
 grant execute on function mi_cuenta() to authenticated;
 
 
--- ===== PARTE 2: cerrar el acceso directo a las tablas (ejecutar cuando la app nueva esté publicada) =====
--- drop policy if exists "hogares abiertos" on hogares;
--- drop policy if exists "mensajes abiertos" on mensajes;
--- drop policy if exists "fotos abiertas" on fotos;
--- revoke all on hogares, mensajes, fotos, cuentas, partidas_extra, push_claves, push_subs, push_programados from anon, authenticated;
--- alter publication supabase_realtime drop table hogares;
--- alter publication supabase_realtime drop table mensajes;
--- revoke execute on function registrar_cuenta(text, text, text) from anon, authenticated, public;
--- revoke execute on function mi_cuenta(), crear_cuenta_auth(text), vincular_cuenta(text, text) from anon, public;
+-- ===== PARTE 2: cerrar el acceso directo a las tablas  =====
+drop policy if exists "hogares abiertos" on hogares;
+drop policy if exists "mensajes abiertos" on mensajes;
+drop policy if exists "fotos abiertas" on fotos;
+revoke all on hogares, mensajes, fotos, cuentas, partidas_extra, push_claves, push_subs, push_programados from anon, authenticated;
+alter publication supabase_realtime drop table hogares;
+alter publication supabase_realtime drop table mensajes;
+revoke execute on function registrar_cuenta(text, text, text) from anon, authenticated, public;
+revoke execute on function mi_cuenta(), crear_cuenta_auth(text), vincular_cuenta(text, text) from anon, public;

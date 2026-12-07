@@ -1720,3 +1720,5 @@ Prueba real con dos "móviles" (dos pestañas en orígenes distintos contra el S
 - Adivina el dibujo: 300 palabras en 3 niveles (fácil, media, difícil) con versión en inglés, 6 rondas cada vez más difíciles (más tiempo y más puntos las difíciles), 14 colores, 3 grosores y goma. Los fallos del que adivina ya le salen al que dibuja.
 - Juegos a dúo marcados: "📱 Se puede jugar a distancia" o "🗣️ Juntos en persona o en llamada" (cocina y sofá), con confirmación antes de invitar y aviso en la invitación.
 - Juegos a dúo nuevos: Mente conectada, ¿Cuánto me conoces?, Parejas a dúo y Cuatro en raya.
+- Aplicado en Supabase (partes 1 y 2) y función `avisar` desplegada con la comprobación del secreto (y FCM). Probado con dos pestañas reales: sin secreto ya no se puede listar, leer, borrar ni mandar avisos; con él sincronizan casa, dinero, chat, visitas y Cuatro en raya en directo. Casa de prueba borrada.
+- Los avisos del Security Advisor de "SECURITY DEFINER ejecutable sin sesión" son a propósito (las funciones comprueban secreto o contraseña).
