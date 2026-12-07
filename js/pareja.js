@@ -1,3 +1,5 @@
+import { nativo } from './nativo.js';
+
 function escapar(t) {
   return String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
@@ -479,6 +481,11 @@ export class Pareja {
     cuerpo.querySelector('#pj-compartir').addEventListener('click', async () => {
       const texto = `Únete a nuestra casa en Our Place 🏠💕 Código: ${this.sync.codigo}\nhttps://oliver8998.github.io/nuestro-hogar/`;
       try {
+        const n = await nativo();
+        if (n) {
+          await n.compartir(texto.replace('https://oliver8998.github.io/nuestro-hogar/', 'https://play.google.com/store/apps/details?id=com.ourplacegame.app'));
+          return;
+        }
         if (navigator.share) await navigator.share({ text: texto });
         else {
           await navigator.clipboard.writeText(texto);

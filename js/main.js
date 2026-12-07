@@ -42,6 +42,7 @@ import { Sorpresas } from './sorpresas.js';
 import { mostradorActual, periodoMostrador, msHastaCambio, textoCambio } from './mostrador.js';
 import { Lofi } from './lofi.js';
 import { PACKS_REALES, pagosDisponibles, preciosTienda, comprarPack, puedeVerAnuncio, verAnuncio, anunciosHoy } from './pagos.js';
+import { esApp, iniciarApp, appLista } from './nativo.js';
 import { Trabajos, TRABAJOS } from './trabajos.js';
 import { activarTraduccion, idioma } from './i18n.js';
 import { Guia } from './guia.js';
@@ -2484,6 +2485,7 @@ const ui = new UI(miniaturas, {
     refrescarHud();
   }
 });
+iniciarApp(ui);
 
 controles = new Controles(canvas, camaraIso, gestor, sala, mascotas, entregas, {
   usoHerramienta: (info, m) => {
@@ -3888,6 +3890,8 @@ mas = new Mas({
   controles: () => controles,
   registrar: e => registrar(e),
   abrirInicio: () => { ui.cerrarHojas(); inicio.mostrar(); },
+  borrarCuenta: () => inicio.borrarCuenta(),
+  hayCuenta: () => !!inicio.cuenta,
   alFotoNueva: f => sync && sync.subirFoto(f),
   miYo: () => (sync && sync.activo ? sync.yo : 0),
   marcarEdicion: () => marcarEdicion(),
@@ -4374,6 +4378,7 @@ const inicio = new Inicio({
 inicio.mostrar();
 inicio.continuarAccion();
 setTimeout(() => {
+  appLista();
   const carga = document.getElementById('carga');
   if (!carga) return;
   carga.classList.add('fuera');
@@ -6180,7 +6185,7 @@ renderer.setAnimationLoop(() => {
   }
 });
 
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && !esApp) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 

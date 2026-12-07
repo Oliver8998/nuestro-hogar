@@ -1,3 +1,5 @@
+import { esApp, nativo } from './nativo.js';
+
 const URL_FUNCION = 'https://lekqmspkizhxsceyswzu.supabase.co/functions/v1/avisar';
 const CLAVE_API = 'sb_publishable_voSDxyUttxgPjrF0l0MG7w_7XCPV2Dr';
 const CLAVE_LOCAL = 'hogar-avisos';
@@ -18,19 +20,26 @@ function base64ABytes(b64) {
   return Uint8Array.from(s, c => c.charCodeAt(0));
 }
 
+let pushApp = false;
+if (esApp) nativo().then(n => { pushApp = !!(n && n.pushDisponible()); });
+
 export function soportado() {
+  if (esApp) return pushApp;
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 
 export function esIOS() {
+  if (esApp) return false;
   return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
 export function instalada() {
+  if (esApp) return true;
   return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 }
 
 export function activos() {
+  if (esApp) return localStorage.getItem(CLAVE_LOCAL) === 'si';
   try {
     return localStorage.getItem(CLAVE_LOCAL) === 'si' && soportado() && Notification.permission === 'granted';
   } catch (e) {
@@ -38,8 +47,21 @@ export function activos() {
   }
 }
 
+async function subApp() {
+  const n = await nativo();
+  const token = await n.activarPush();
+  return { endpoint: `fcm:${token}`, fcm: token, keys: {} };
+}
+
 export async function activar(hogar, yo) {
   if (!soportado()) throw new Error('no-soportado');
+  if (esApp) {
+    const sub = await subApp();
+    await llamar({ accion: 'suscribir', hogar, yo, sub });
+    localStorage.setItem(CLAVE_LOCAL, 'si');
+    localStorage.setItem(`${CLAVE_LOCAL}-dia`, new Date().toDateString());
+    return true;
+  }
   const permiso = await Notification.requestPermission();
   if (permiso !== 'granted') throw new Error('denegado');
   const reg = await navigator.serviceWorker.ready;
@@ -54,6 +76,15 @@ export async function activar(hogar, yo) {
 
 export async function desactivar() {
   localStorage.removeItem(CLAVE_LOCAL);
+  if (esApp) {
+    const n = await nativo();
+    try {
+      const sub = await subApp();
+      await llamar({ accion: 'quitar', hogar: 'XXXXXX', yo: 0, endpoint: sub.endpoint });
+    } catch (e) {}
+    if (n) await n.quitarPush();
+    return;
+  }
   if (!soportado()) return;
   const reg = await navigator.serviceWorker.ready;
   const sub = await reg.pushManager.getSubscription();
@@ -70,6 +101,14 @@ export async function renovar(hogar, yo) {
   const hoy = new Date().toDateString();
   if (localStorage.getItem(`${CLAVE_LOCAL}-dia`) === hoy) return;
   try {
+    if (esApp) {
+      const n = await nativo();
+      await new Promise(r => setTimeout(r, 1500));
+      if (!pushApp || !(await n.permisoPush())) return;
+      await llamar({ accion: 'suscribir', hogar, yo, sub: await subApp() });
+      localStorage.setItem(`${CLAVE_LOCAL}-dia`, hoy);
+      return;
+    }
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
     if (!sub) return activar(hogar, yo);
@@ -89,6 +128,10 @@ export function cancelar(hogar, yo, clave) {
 }
 
 export function avisoLocal(titulo, texto) {
+  if (esApp) {
+    nativo().then(n => n && n.avisoLocal(titulo, texto));
+    return;
+  }
   try {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     navigator.serviceWorker.ready.then(r => r.showNotification(titulo, { body: texto, icon: './icons/icon-192.png', badge: './icons/badge-96.png', tag: 'local', data: { url: './' } })).catch(() => {});

@@ -15,7 +15,7 @@ async function leerModelos(ruta) {
   const MODELOS = new Map();
   try {
     const draco = new DRACOLoader();
-    draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+    draco.setDecoderPath(new URL('../vendor/draco/', import.meta.url).href);
     const loader = new GLTFLoader();
     loader.setDRACOLoader(draco);
     const gltf = await loader.loadAsync(ruta);

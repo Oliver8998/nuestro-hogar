@@ -1,3 +1,4 @@
+import { nativo, esApp } from './nativo.js';
 import { editarFoto } from './fotoeditor.js';
 import { Cuadros } from './cuadros.js';
 import { pintarCuadro } from './pintar.js';
@@ -288,9 +289,31 @@ export class Mas {
         <div class="fila2"><button id="aj-copia" class="secundario">💾 Descargar</button><button id="aj-restaurar" class="secundario">📂 Restaurar</button></div>
         <small class="nota">Guarda toda la casa, las fotos y el diario en un archivo por si acaso.</small>
         <input id="aj-archivo" type="file" accept=".json,application/json" hidden>
+        <label>🛡️ Privacidad y cuenta</label>
+        <button id="aj-priv-anuncios" class="secundario oculto">🛡️ Privacidad de los anuncios</button>
+        <div class="fila2"><button id="aj-privacidad" class="secundario">📄 Privacidad</button><button id="aj-terminos" class="secundario">📄 Términos</button></div>
+        <button id="aj-borrar-cuenta" class="secundario${this.ctx.hayCuenta && this.ctx.hayCuenta() ? '' : ' oculto'}">🗑️ Borrar mi cuenta</button>
         <button id="aj-guardar" class="primario">Guardar</button>
         <button id="aj-menu" class="secundario">🏠 Menú principal</button>
       </div>`, () => this.abrir());
+    const web = 'https://oliver8998.github.io/nuestro-hogar/';
+    const abrirWeb = async pagina => {
+      const n = await nativo();
+      if (n) n.abrirFuera(web + pagina);
+      else window.open(web + pagina, '_blank');
+    };
+    cuerpo.querySelector('#aj-privacidad').addEventListener('click', () => abrirWeb('privacidad.html'));
+    cuerpo.querySelector('#aj-terminos').addEventListener('click', () => abrirWeb('terminos.html'));
+    cuerpo.querySelector('#aj-borrar-cuenta').addEventListener('click', () => this.ctx.borrarCuenta && this.ctx.borrarCuenta());
+    nativo().then(async n => {
+      if (!n) return;
+      await n.prepararAnuncios();
+      if (!n.hayOpcionesPrivacidad()) return;
+      const b = cuerpo.querySelector('#aj-priv-anuncios');
+      if (!b) return;
+      b.classList.remove('oculto');
+      b.addEventListener('click', () => n.opcionesPrivacidad().catch(() => {}));
+    });
     cuerpo.querySelector('#aj-pareja').addEventListener('click', () => this.ctx.abrirPareja && this.ctx.abrirPareja());
     cuerpo.querySelector('#aj-sonido').addEventListener('click', e => {
       const on = sonido.alternar();
@@ -394,8 +417,17 @@ export class Mas {
     };
     const copia = { juego: 'our-place', version: 1, fecha: new Date().toISOString(), casa: this.ctx.instantanea(), fotos: leer(CLAVE_FOTOS), diario: leer(CLAVE_DIARIO) };
     const blob = new Blob([JSON.stringify(copia)], { type: 'application/json' });
-    const a = document.createElement('a');
     const nombre = (this.pareja().casa || 'casa').normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase();
+    if (esApp) {
+      nativo().then(n => n && n.compartirArchivo(`our-place-${nombre}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(copia))).then(ok => {
+        if (!ok) return;
+        this.estado.ultimaCopia = Date.now();
+        this.ctx.guardar();
+        this.ctx.sonido.arreglo();
+      });
+      return;
+    }
+    const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `our-place-${nombre}-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);

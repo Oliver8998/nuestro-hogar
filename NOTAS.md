@@ -1632,3 +1632,14 @@ Lo de "más mundo" (jardín, terraza, exterior) va SOLO en las casas siguientes 
 
 ## v244
 - Ruleta de trabajos: el trabajo que toca se guarda (estado.trabajos.toca) y se queda fijo hasta completarlo; al volver a abrir Trabajar se ve ese mismo trabajo sin poder girar. Si se sale a mitad del minijuego, sigue tocando el mismo.
+
+## v245 — App Android con Capacitor
+- Librerías en local (`vendor/`): three 0.170 (+ addons usados, incluido SkeletonUtils), decodificador draco, supabase-js empaquetado con esbuild y la fuente Nunito (woff2). Ya no se tira de jsdelivr ni de Google Fonts.
+- Capacitor 9: `package.json`, `capacitor.config.json` (id **com.ourplacegame.app**), proyecto `android/`. `node app/construir.mjs` copia el juego a `www/` y empaqueta `app/puente.js` → `www/vendor/nativo.js` (solo existe en la app). `app/config.json`: IDs de AdMob (ahora los de prueba de Google) y los packs de gemas. Push se activa solo si existe `android/app/google-services.json`.
+- `js/nativo.js`: `esApp`, botón atrás de Android (cierra diálogo, la capa de arriba o la hoja; si no hay nada, minimiza), barra de estado, splash, enlaces externos fuera. En la app no se registra el service worker.
+- Anuncios: AdMob recompensado con formulario de consentimiento UMP; en Ajustes sale «Privacidad de los anuncios» si hace falta. Compras: `@capgo/native-purchases` (Play Billing, consumibles). En la web sigue todo igual.
+- Avisos: en la app van por FCM (`push_subs` con endpoint `fcm:<token>` y `sub.fcm`). La función `avisar` manda por FCM si existe el secreto `FCM_CUENTA` (JSON de la cuenta de servicio de Firebase). Hay que volver a desplegarla.
+- Compartir código e invitar: Share nativo con enlace a Play. Copia de seguridad en la app: Filesystem + Share.
+- Legal: `privacidad.html`, `terminos.html`, `borrar-cuenta.html` (en GitHub Pages). Ajustes → Privacidad y cuenta. RPC nueva `borrar_cuenta` en `supabase/cuenta.sql` (SIN EJECUTAR, Oliver).
+- Compilación: `.github/workflows/android.yml` (manual o con tag `app-v*`). Sin secretos → APK de prueba; con `FIRMA_BASE64`/`FIRMA_CLAVE`/`FIRMA_ALIAS` → APK + AAB firmados. Deja la descarga en Releases. La llave de subida está en `firma/` (no se sube a git).
+- Iconos adaptativos, splash e icono de notificación (`ic_stat_aviso`) generados desde `app/recursos/`.

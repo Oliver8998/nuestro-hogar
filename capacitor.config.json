@@ -1,0 +1,25 @@
+{
+  "appId": "com.ourplacegame.app",
+  "appName": "Our Place",
+  "webDir": "www",
+  "backgroundColor": "#f4e9dc",
+  "android": {
+    "backgroundColor": "#f4e9dc",
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "backgroundColor": "#f4e9dc",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    },
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_aviso",
+      "iconColor": "#d9822b"
+    }
+  }
+}

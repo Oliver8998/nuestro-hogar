@@ -1,3 +1,5 @@
+import { nativo } from './nativo.js';
+
 export const CONFIG_MONETIZACION = {
   anuncios: 'prueba',
   pagos: 'auto',
@@ -25,10 +27,14 @@ async function servicioPlay() {
 
 export async function pagosDisponibles() {
   if (CONFIG_MONETIZACION.pagos === 'off') return false;
+  const n = await nativo();
+  if (n) return n.comprasDisponibles();
   return !!(await servicioPlay());
 }
 
 export async function preciosTienda() {
+  const n = await nativo();
+  if (n) return n.precios();
   const s = await servicioPlay();
   if (!s) return {};
   try {
@@ -42,6 +48,8 @@ export async function preciosTienda() {
 }
 
 export async function comprarPack(pack) {
+  const n = await nativo();
+  if (n) return n.comprar(pack.id);
   const s = await servicioPlay();
   if (!s || !window.PaymentRequest) return { ok: false, motivo: 'no-disponible' };
   try {
@@ -90,6 +98,27 @@ export function verAnuncio(estado, motivo) {
       }
       resolve(ok);
     };
+    nativo().then(n => {
+      if (!n) return anuncioWeb(terminar, motivo);
+      n.verAnuncio().then(r => {
+        if (!r.ok && r.motivo !== 'cerrado') avisoSinAnuncio(r.motivo);
+        terminar(r.ok);
+      });
+    });
+  });
+}
+
+function avisoSinAnuncio(motivo) {
+  const capa = document.createElement('div');
+  capa.id = 'anuncio-prueba';
+  const texto = motivo === 'consentimiento' ? 'Para ver anuncios hace falta aceptar los anuncios en Ajustes → Privacidad.' : 'Ahora mismo no hay anuncios disponibles. Prueba otra vez en un rato.';
+  capa.innerHTML = `<div class="ap-caja"><b>📺 Sin anuncio</b><p>${texto}</p><button class="ap-cerrar">Vale</button></div>`;
+  document.body.appendChild(capa);
+  capa.querySelector('.ap-cerrar').addEventListener('click', () => capa.remove());
+}
+
+function anuncioWeb(terminar, motivo) {
+  {
     if (window.adBreak && CONFIG_MONETIZACION.anuncios === 'real') {
       let premio = false;
       window.adBreak({
@@ -123,5 +152,5 @@ export function verAnuncio(estado, motivo) {
       capa.remove();
       terminar(true);
     });
-  });
+  }
 }

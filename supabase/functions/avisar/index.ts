@@ -1,5 +1,6 @@
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { SignJWT, importPKCS8 } from "npm:jose@5";
 
 function claveServicio(): string {
   const vieja = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -37,6 +38,69 @@ async function obtenerClaves() {
 
 const ultimos = new Map<string, number>();
 
+let googleToken: { valor: string; hasta: number } | null = null;
+
+function cuentaFcm(): { client_email: string; private_key: string; project_id: string } | null {
+  try {
+    const c = JSON.parse(Deno.env.get("FCM_CUENTA") || "null");
+    return c && c.client_email && c.private_key && c.project_id ? c : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function tokenGoogle(c: { client_email: string; private_key: string }) {
+  if (googleToken && googleToken.hasta > Date.now() + 60000) return googleToken.valor;
+  const clave = await importPKCS8(c.private_key, "RS256");
+  const jwt = await new SignJWT({ scope: "https://www.googleapis.com/auth/firebase.messaging" })
+    .setProtectedHeader({ alg: "RS256", typ: "JWT" })
+    .setIssuer(c.client_email)
+    .setAudience("https://oauth2.googleapis.com/token")
+    .setIssuedAt()
+    .setExpirationTime("1h")
+    .sign(clave);
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: jwt }),
+  });
+  const d = await r.json();
+  googleToken = { valor: d.access_token, hasta: Date.now() + (d.expires_in || 3600) * 1000 };
+  return googleToken.valor;
+}
+
+async function enviarA(s: { endpoint: string; sub: any }, aviso: { titulo: string; texto: string; tipo: string }, k: { publica: string; privada: string }) {
+  if (s.sub && s.sub.fcm) {
+    const c = cuentaFcm();
+    if (!c) return false;
+    const r = await fetch(`https://fcm.googleapis.com/v1/projects/${c.project_id}/messages:send`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${await tokenGoogle(c)}` },
+      body: JSON.stringify({
+        message: {
+          token: s.sub.fcm,
+          notification: { title: aviso.titulo, body: aviso.texto },
+          data: { tipo: aviso.tipo || "" },
+          android: { priority: "high", ttl: "86400s", notification: { channel_id: "avisos", icon: "ic_stat_aviso", color: "#D9822B" } },
+        },
+      }),
+    });
+    if (r.ok) return true;
+    const txt = await r.text();
+    if (r.status === 404 || txt.includes("UNREGISTERED") || txt.includes("INVALID_ARGUMENT")) await db.from("push_subs").delete().eq("endpoint", s.endpoint);
+    return false;
+  }
+  webpush.setVapidDetails("mailto:avisos@ourplace.game", k.publica, k.privada);
+  try {
+    await webpush.sendNotification(s.sub, JSON.stringify(aviso), { TTL: 86400 });
+    return true;
+  } catch (e) {
+    const codigo = (e as { statusCode?: number }).statusCode;
+    if (codigo === 404 || codigo === 410) await db.from("push_subs").delete().eq("endpoint", s.endpoint);
+    return false;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   let cuerpo: Record<string, any> = {};
@@ -52,7 +116,6 @@ Deno.serve(async (req) => {
 
   if (accion === "despachar") {
     const { data: filas } = await db.from("push_programados").select("*").lte("cuando", new Date().toISOString()).eq("enviado", false).limit(50);
-    webpush.setVapidDetails("mailto:avisos@ourplace.game", k.publica, k.privada);
     let enviados = 0;
     for (const f of filas || []) {
       await db.from("push_programados").update({ enviado: true }).eq("id", f.id);
@@ -60,13 +123,7 @@ Deno.serve(async (req) => {
       if (f.para === 0 || f.para === 1) q = q.eq("yo", f.para);
       const { data: subs } = await q;
       for (const s of subs || []) {
-        try {
-          await webpush.sendNotification(s.sub, JSON.stringify({ titulo: f.titulo, texto: f.texto, tipo: f.tipo || "" }), { TTL: 86400 });
-          enviados++;
-        } catch (e) {
-          const codigo = (e as { statusCode?: number }).statusCode;
-          if (codigo === 404 || codigo === 410) await db.from("push_subs").delete().eq("endpoint", s.endpoint);
-        }
+        if (await enviarA(s, { titulo: f.titulo, texto: f.texto, tipo: f.tipo || "" }, k)) enviados++;
       }
     }
     await db.from("push_programados").delete().eq("enviado", true).lt("cuando", new Date(Date.now() - 86400000).toISOString());
@@ -79,7 +136,7 @@ Deno.serve(async (req) => {
 
   if (accion === "suscribir") {
     const sub = cuerpo.sub;
-    if (!sub || typeof sub.endpoint !== "string" || !sub.keys) return responder({ error: "sub" }, 400);
+    if (!sub || typeof sub.endpoint !== "string" || (!sub.keys && typeof sub.fcm !== "string")) return responder({ error: "sub" }, 400);
     await db.from("push_subs").upsert({ endpoint: sub.endpoint, hogar, yo, sub, creado: new Date().toISOString() });
     return responder({ ok: true });
   }
@@ -119,16 +176,9 @@ Deno.serve(async (req) => {
     const titulo = String(cuerpo.titulo || "Our Place").slice(0, 60);
     const texto = String(cuerpo.texto || "").slice(0, 160);
     const { data: subs } = await db.from("push_subs").select("endpoint, sub").eq("hogar", hogar).neq("yo", yo);
-    webpush.setVapidDetails("mailto:avisos@ourplace.game", k.publica, k.privada);
     let enviados = 0;
     for (const s of subs || []) {
-      try {
-        await webpush.sendNotification(s.sub, JSON.stringify({ titulo, texto, tipo: cuerpo.tipo || "" }), { TTL: 86400 });
-        enviados++;
-      } catch (e) {
-        const codigo = (e as { statusCode?: number }).statusCode;
-        if (codigo === 404 || codigo === 410) await db.from("push_subs").delete().eq("endpoint", s.endpoint);
-      }
+      if (await enviarA(s, { titulo, texto, tipo: cuerpo.tipo || "" }, k)) enviados++;
     }
     return responder({ ok: true, enviados });
   }

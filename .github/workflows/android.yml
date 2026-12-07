@@ -1,0 +1,106 @@
+name: App Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión visible (ej. 1.0.0)"
+        required: false
+        default: ""
+  push:
+    tags:
+      - "app-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Versión
+        run: |
+          V="${{ github.event.inputs.version }}"
+          if [ -z "$V" ] && [[ "$GITHUB_REF_NAME" == app-v* ]]; then V="${GITHUB_REF_NAME#app-v}"; fi
+          if [ -z "$V" ]; then V="$(node -p "require('./package.json').version")"; fi
+          echo "VERSION_NAME=$V" >> $GITHUB_ENV
+          echo "VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> $GITHUB_ENV
+
+      - name: Firebase (avisos)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json; fi
+
+      - name: Preparar el juego
+        run: |
+          npm ci
+          node app/construir.mjs
+          npx cap sync android
+
+      - name: Firma
+        env:
+          FIRMA_BASE64: ${{ secrets.FIRMA_BASE64 }}
+          FIRMA_CLAVE: ${{ secrets.FIRMA_CLAVE }}
+          FIRMA_ALIAS: ${{ secrets.FIRMA_ALIAS }}
+        run: |
+          if [ -n "$FIRMA_BASE64" ]; then
+            echo "$FIRMA_BASE64" | base64 -d > "$RUNNER_TEMP/firma.jks"
+            echo "FIRMA_ARCHIVO=$RUNNER_TEMP/firma.jks" >> $GITHUB_ENV
+            echo "FIRMA_CLAVE=$FIRMA_CLAVE" >> $GITHUB_ENV
+            echo "FIRMA_ALIAS=$FIRMA_ALIAS" >> $GITHUB_ENV
+            echo "FIRMADA=si" >> $GITHUB_ENV
+          else
+            echo "FIRMADA=no" >> $GITHUB_ENV
+          fi
+
+      - name: Compilar
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          if [ "$FIRMADA" = "si" ]; then
+            ./gradlew --no-daemon assembleRelease bundleRelease
+          else
+            ./gradlew --no-daemon assembleDebug
+          fi
+
+      - name: Juntar archivos
+        run: |
+          mkdir -p salida
+          if [ "$FIRMADA" = "si" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk "salida/our-place-$VERSION_NAME.apk"
+            cp android/app/build/outputs/bundle/release/app-release.aab "salida/our-place-$VERSION_NAME.aab"
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk "salida/our-place-$VERSION_NAME-prueba.apk"
+          fi
+          ls -la salida
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: our-place-${{ env.VERSION_NAME }}-${{ env.VERSION_CODE }}
+          path: salida/*
+
+      - name: Publicar descarga
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-build-${{ env.VERSION_CODE }}
+          name: Our Place ${{ env.VERSION_NAME }} (build ${{ env.VERSION_CODE }})
+          body: |
+            APK para instalar directamente en el móvil y AAB para subir a Google Play.
+            Firmada: ${{ env.FIRMADA }}
+          files: salida/*
+          prerelease: true

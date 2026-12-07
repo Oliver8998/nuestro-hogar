@@ -102,7 +102,7 @@ export class Sync {
   async conectarDirecto() {
     if (!this.activo || this.canal) return;
     try {
-      const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+      const { createClient } = await import('../vendor/supabase.js');
       this.cliente = createClient(URL_BASE.replace('/rest/v1', ''), CLAVE);
       this.canal = this.cliente.channel(`hogar-${this.codigo}`, { config: { broadcast: { self: false } } });
       this.canal.on('broadcast', { event: '*' }, m => {

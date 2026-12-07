@@ -574,6 +574,40 @@ export class Inicio {
     setTimeout(() => { const i = document.querySelector('.ini-clave-otra'); if (i) i.focus(); }, 250);
   }
 
+  borrarCuenta() {
+    if (!this.cuenta) return;
+    this.ctx.sonido.tocar();
+    this.ctx.ui.dialogo({
+      titulo: '🗑️ ¿Borrar tu cuenta?',
+      texto: 'Se borra tu cuenta y sales de todas tus casas. Las casas en las que no quede nadie se borran para siempre, con sus fotos y mensajes. No se puede deshacer.',
+      html: `<input type="password" class="ini-clave-borrar" placeholder="Tu contraseña" autocomplete="current-password"><p class="inicio-error ini-error-borrar oculto"></p>`,
+      botones: [
+        { texto: 'Cancelar', tipo: 'secundario' },
+        {
+          texto: 'Borrar para siempre', tipo: 'rosa', mantener: true, accion: async caja => {
+            const clave = caja.querySelector('.ini-clave-borrar').value;
+            const err = caja.querySelector('.ini-error-borrar');
+            const fallo = t => { err.textContent = t; err.classList.remove('oculto'); this.ctx.sonido.error(); };
+            if (!clave) return fallo('Escribe tu contraseña');
+            let r;
+            try {
+              r = await this.ctx.sync.rpc('borrar_cuenta', { p_usuario: this.cuenta.usuario, p_clave: clave });
+            } catch (e) {
+              return fallo('No se pudo conectar. Prueba otra vez.');
+            }
+            if (r && r.error === 'clave') return fallo('Contraseña incorrecta');
+            if (!r || !r.ok) return fallo('No se pudo, prueba otra vez');
+            this.cuenta = null;
+            this.clave = null;
+            this.guardarCuenta();
+            this.ctx.cerrarSesion();
+          }
+        }
+      ]
+    });
+    setTimeout(() => { const i = document.querySelector('.ini-clave-borrar'); if (i) i.focus(); }, 250);
+  }
+
   cerrarSesion() {
     this.ctx.ui.dialogo({
       titulo: '¿Cerrar sesión?',

@@ -1,4 +1,4 @@
-const CACHE = 'hogar-v244';
+const CACHE = 'hogar-v245';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -13,6 +13,18 @@ const ARCHIVOS = [
   './icons/favicon-32.png',
   './icons/badge-96.png',
   './js/main.js',
+  './js/nativo.js',
+  './vendor/three/build/three.module.js',
+  './vendor/three/addons/environments/RoomEnvironment.js',
+  './vendor/three/addons/geometries/RoundedBoxGeometry.js',
+  './vendor/three/addons/loaders/DRACOLoader.js',
+  './vendor/three/addons/loaders/GLTFLoader.js',
+  './vendor/three/addons/utils/BufferGeometryUtils.js',
+  './vendor/three/addons/utils/SkeletonUtils.js',
+  './vendor/fuentes/nunito-latin-600-normal.woff2',
+  './vendor/fuentes/nunito-latin-700-normal.woff2',
+  './vendor/fuentes/nunito-latin-800-normal.woff2',
+  './vendor/fuentes/nunito-latin-900-normal.woff2',
   './js/guia.js',
   './js/telefono.js',
   './js/noticias.js',
@@ -118,7 +130,7 @@ self.addEventListener('install', e => {
 });
 
 const RECURSOS = 'hogar-recursos-1';
-const ES_RECURSO = /\/assets\/(?!videos\/)|cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com|\/icons\//;
+const ES_RECURSO = /\/assets\/(?!videos\/)|\/vendor\/|\/icons\//;
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(claves => Promise.all(claves.filter(k => k !== CACHE && k !== RECURSOS).map(k => caches.delete(k)))));

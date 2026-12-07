@@ -1,0 +1,6 @@
+{
+  "admobAppId": "ca-app-pub-3940256099942544~3347511713",
+  "admobRecompensa": "ca-app-pub-3940256099942544/5224354917",
+  "admobPruebas": true,
+  "packs": ["gemas_60", "gemas_150", "gemas_400", "gemas_900", "gemas_2000"]
+}
