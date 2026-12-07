@@ -121,6 +121,7 @@ export class Inicio {
     const activa = c.partidas[HUECO];
     c.hogar = activa ? activa.hogar : null;
     c.yo = activa ? activa.yo : null;
+    c.secreto = activa ? activa.s || null : null;
   }
 
   resumenHueco(i) {
@@ -265,7 +266,7 @@ export class Inicio {
 
   async usarCuentaAuth(m) {
     const antes = this.cuenta;
-    this.cuenta = { usuario: m.usuario, nombre: m.nombre, correo: m.correo, auth: true, hogar: null, yo: null, partidas: (m.partidas || [null, null, null]).map(p => (p && p.hogar ? { hogar: p.hogar, yo: p.yo } : null)) };
+    this.cuenta = { usuario: m.usuario, nombre: m.nombre, correo: m.correo, auth: true, hogar: null, yo: null, partidas: (m.partidas || [null, null, null]).map(p => (p && p.hogar ? { hogar: p.hogar, yo: p.yo, s: p.s || null } : null)) };
     this.vinculando = false;
     this.normalizarPartidas();
     this.guardarCuenta();
@@ -551,7 +552,7 @@ export class Inicio {
     try {
       const r = await this.ctx.sync.rpc('entrar', { p_usuario: usuario, p_clave: clave });
       if (r.error) return this.error('Usuario o contraseña incorrectos');
-      this.cuenta = { usuario: usuario.toLowerCase(), nombre: r.nombre, hogar: r.hogar, yo: r.yo, partidas: [r.hogar ? { hogar: r.hogar, yo: r.yo } : null, null, null] };
+      this.cuenta = { usuario: usuario.toLowerCase(), nombre: r.nombre, hogar: r.hogar, yo: r.yo, partidas: [r.hogar ? { hogar: r.hogar, yo: r.yo, s: r.s || null } : null, null, null] };
       this.clave = clave;
       await this.traerPartidas();
       this.normalizarPartidas();
@@ -597,7 +598,7 @@ export class Inicio {
     try {
       const r = this.cuenta.auth ? await auth.rpc('mi_cuenta') : await this.ctx.sync.rpc('listar_partidas', { p_usuario: this.cuenta.usuario, p_clave: this.clave });
       if (r && r.ok && Array.isArray(r.partidas) && r.partidas.length === 3) {
-        this.cuenta.partidas = r.partidas.map(p => (p && p.hogar ? { hogar: p.hogar, yo: p.yo } : null));
+        this.cuenta.partidas = r.partidas.map(p => (p && p.hogar ? { hogar: p.hogar, yo: p.yo, s: p.s || null } : null));
         this.servidorPartidas = true;
         return true;
       }
@@ -654,7 +655,7 @@ export class Inicio {
       if (r.error === 'no_existe') return this.error('No existe ninguna casa con ese código');
       if (r.error === 'ya_dentro') return this.error('Ya estás en esa casa en otra partida');
       if ((r.error && r.error !== 'ya_tiene') || !r.hogar) return this.error('No se pudo, prueba otra vez');
-      this.cuenta.partidas[hueco] = { hogar: r.hogar, yo: r.yo };
+      this.cuenta.partidas[hueco] = { hogar: r.hogar, yo: r.yo, s: r.s || null };
       this.normalizarPartidas();
       this.guardarCuenta();
       this.ctx.sonido.premio();
@@ -700,7 +701,16 @@ export class Inicio {
     const c = this.cuenta;
     this.ocupado(b, true);
     try {
-      await this.ctx.conectar(c.hogar, c.yo, c.nombre, recienCreada);
+      if (!c.secreto && (c.auth || this.clave)) {
+        await this.traerPartidas();
+        this.normalizarPartidas();
+        this.guardarCuenta();
+      }
+      if (!c.secreto && !c.auth && navigator.onLine !== false) {
+        this.ocupado(b, false);
+        return this.pedirClaveSecreto(b, recienCreada);
+      }
+      await this.ctx.conectar(c.hogar, c.yo, c.nombre, recienCreada, c.secreto);
       this.ctx.sonido.premio();
       this.ocultar();
     } catch (e) {
@@ -715,6 +725,42 @@ export class Inicio {
     } finally {
       this.ocupado(b, false);
     }
+  }
+
+  pedirClaveSecreto(b, recienCreada) {
+    this.ctx.sonido.tocar();
+    this.ctx.ui.dialogo({
+      titulo: '🔒 Escribe tu contraseña',
+      texto: 'Hemos reforzado la seguridad de las casas. Escribe tu contraseña una vez más para seguir jugando; solo hace falta esta vez.',
+      html: '<input type="password" class="ini-clave-seg" placeholder="Tu contraseña" autocomplete="current-password"><p class="inicio-error ini-error-seg oculto"></p>',
+      botones: [
+        { texto: 'Ahora no', tipo: 'secundario' },
+        {
+          texto: 'Entrar', tipo: 'primario', mantener: true, accion: async caja => {
+            const clave = caja.querySelector('.ini-clave-seg').value;
+            const err = caja.querySelector('.ini-error-seg');
+            const fallo = t => { err.textContent = t; err.classList.remove('oculto'); this.ctx.sonido.error(); };
+            if (!clave) return fallo('Escribe tu contraseña');
+            let r;
+            try {
+              r = await this.ctx.sync.rpc('listar_partidas', { p_usuario: this.cuenta.usuario, p_clave: clave });
+            } catch (e) {
+              return fallo('No hay conexión. Prueba otra vez.');
+            }
+            if (!r || r.error === 'clave') return fallo('Contraseña incorrecta');
+            if (!r.ok || !Array.isArray(r.partidas)) return fallo('No se pudo, prueba otra vez');
+            this.clave = clave;
+            this.cuenta.partidas = r.partidas.map(p => (p && p.hogar ? { hogar: p.hogar, yo: p.yo, s: p.s || null } : null));
+            this.normalizarPartidas();
+            this.guardarCuenta();
+            if (this.ctx.ui.cerrarDialogoActual) this.ctx.ui.cerrarDialogoActual();
+            if (!this.cuenta.secreto) return this.pintar('partidas');
+            this.entrarEnCasa(b, recienCreada);
+          }
+        }
+      ]
+    });
+    setTimeout(() => { const i = document.querySelector('.ini-clave-seg'); if (i) i.focus(); }, 250);
   }
 
   otraCasa(hueco = HUECO) {

@@ -1,6 +1,5 @@
 const URL_BASE = 'https://lekqmspkizhxsceyswzu.supabase.co/rest/v1';
 const CLAVE = 'sb_publishable_voSDxyUttxgPjrF0l0MG7w_7XCPV2Dr';
-const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function cabeceras(extra = {}) {
   return { apikey: CLAVE, Authorization: `Bearer ${CLAVE}`, 'Content-Type': 'application/json', ...extra };
@@ -11,6 +10,27 @@ async function pedir(ruta, opciones = {}) {
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
   const texto = await r.text();
   return texto ? JSON.parse(texto) : null;
+}
+
+const PELIGROSOS = /[<>"`]/g;
+const HAY = /[<>"`]/;
+const CAMBIO = { '<': '‹', '>': '›', '"': '”', '`': "'" };
+
+export function limpiar(v, n = 0) {
+  if (typeof v === 'string') return HAY.test(v) ? v.replace(PELIGROSOS, c => CAMBIO[c]) : v;
+  if (!v || typeof v !== 'object' || n > 40) return v;
+  if (Array.isArray(v)) {
+    for (let i = 0; i < v.length; i++) v[i] = limpiar(v[i], n + 1);
+    return v;
+  }
+  for (const k of Object.keys(v)) {
+    const val = limpiar(v[k], n + 1);
+    if (HAY.test(k)) {
+      delete v[k];
+      v[k.replace(PELIGROSOS, c => CAMBIO[c])] = val;
+    } else v[k] = val;
+  }
+  return v;
 }
 
 function leerLocal(clave, defecto) {
@@ -50,6 +70,21 @@ export class Sync {
     return this.conf && this.conf.codigo;
   }
 
+  get secreto() {
+    return (this.conf && this.conf.s) || '';
+  }
+
+  ponerSecreto(s) {
+    if (!this.conf || !s || this.conf.s === s) return;
+    this.conf.s = s;
+    this.guardarConf();
+    if (this.canal) {
+      this.canal.unsubscribe();
+      this.canal = null;
+      this.conectarDirecto();
+    }
+  }
+
   get yo() {
     return this.conf ? this.conf.yo : 0;
   }
@@ -63,49 +98,35 @@ export class Sync {
   }
 
   async rpc(nombre, args) {
-    return pedir(`rpc/${nombre}`, { method: 'POST', body: JSON.stringify(args) });
+    return limpiar(await pedir(`rpc/${nombre}`, { method: 'POST', body: JSON.stringify(args) }));
   }
 
-  usar(codigo, yo, version = 0) {
-    this.conf = { codigo, yo };
+  usar(codigo, yo, version = 0, s = '') {
+    this.conf = { codigo, yo, s };
     this.version = version;
     this.ultimoMensaje = new Date(Date.now() - 3 * 86400000).toISOString();
     this.guardarConf();
   }
 
-  async crear(datos, yo) {
-    let codigo = '';
-    for (let i = 0; i < 6; i++) codigo += LETRAS[Math.floor(Math.random() * LETRAS.length)];
-    await pedir('hogares', {
-      method: 'POST',
-      headers: { Prefer: 'return=minimal' },
-      body: JSON.stringify({ id: codigo, datos, version: 1, autor: this.dispositivo })
-    });
-    this.conf = { codigo, yo };
-    this.version = 1;
-    this.ultimoMensaje = new Date().toISOString();
-    this.guardarConf();
-    return codigo;
-  }
-
-  async unirse(codigo, yo) {
+  async unirse(codigo, yo, s) {
     codigo = codigo.trim().toUpperCase();
-    const filas = await pedir(`hogares?id=eq.${encodeURIComponent(codigo)}&select=datos,version`);
-    if (!filas || !filas.length) return null;
-    this.conf = { codigo, yo };
-    this.version = filas[0].version;
+    const f = await this.rpc('h_leer', { p_hogar: codigo, p_s: s || '', p_version: -1 });
+    if (!f) return null;
+    this.conf = { codigo, yo, s };
+    this.version = f.version;
     this.ultimoMensaje = new Date(Date.now() - 3 * 86400000).toISOString();
     this.guardarConf();
-    return filas[0].datos;
+    return f.datos;
   }
 
   async conectarDirecto() {
-    if (!this.activo || this.canal) return;
+    if (!this.activo || this.canal || !this.secreto) return;
     try {
       const { createClient } = await import('../vendor/supabase.js');
       this.cliente = createClient(URL_BASE.replace('/rest/v1', ''), CLAVE);
-      this.canal = this.cliente.channel(`hogar-${this.codigo}`, { config: { broadcast: { self: false } } });
+      this.canal = this.cliente.channel(`hogar-${this.codigo}-${this.secreto.slice(0, 16)}`, { config: { broadcast: { self: false } } });
       this.canal.on('broadcast', { event: '*' }, m => {
+        if (m && m.payload) m.payload = limpiar(m.payload);
         if (m.event === 'cambio') {
           if (!this.enviando) this.traer();
           return;
@@ -160,12 +181,8 @@ export class Sync {
     const datos = this.ev.instantanea();
     try {
       const nueva = this.version + 1;
-      const filas = await pedir(`hogares?id=eq.${this.codigo}&version=eq.${this.version}`, {
-        method: 'PATCH',
-        headers: { Prefer: 'return=representation' },
-        body: JSON.stringify({ datos, version: nueva, autor: this.dispositivo, actualizado: new Date().toISOString() })
-      });
-      if (filas && filas.length) {
+      const hecho = await this.rpc('h_guardar', { p_hogar: this.codigo, p_s: this.secreto, p_version: this.version, p_datos: datos, p_autor: this.dispositivo });
+      if (hecho) {
         this.version = nueva;
         this.guardarConf();
         if (this.ev.enviado) this.ev.enviado(datos);
@@ -185,9 +202,8 @@ export class Sync {
   async traer(conflicto = false) {
     if (!this.activo) return;
     try {
-      const filas = await pedir(`hogares?id=eq.${this.codigo}&version=gt.${this.version}&select=datos,version,autor,actualizado`);
-      if (filas && filas.length) {
-        const f = filas[0];
+      const f = await this.rpc('h_leer', { p_hogar: this.codigo, p_s: this.secreto, p_version: this.version });
+      if (f) {
         if (f.autor !== this.dispositivo) {
           this.aplicando = true;
           try {
@@ -207,15 +223,15 @@ export class Sync {
   }
 
   async mensajesNuevos() {
-    if (!this.activo) return;
+    if (!this.activo || !this.secreto) return;
     try {
-      const filas = await pedir(`mensajes?hogar=eq.${this.codigo}&creado=gt.${encodeURIComponent(this.ultimoMensaje)}&order=creado.asc&limit=30`);
-      for (const m of filas || []) {
+      const filas = await this.rpc('m_nuevos', { p_hogar: this.codigo, p_s: this.secreto, p_desde: this.ultimoMensaje });
+      for (const m of Array.isArray(filas) ? filas : []) {
         this.ultimoMensaje = m.creado;
         if (m.de === this.dispositivo) continue;
         this.ev.mensaje(m);
       }
-      if (filas && filas.length) this.guardarConf();
+      if (Array.isArray(filas) && filas.length) this.guardarConf();
     } catch (e) {
       this.error = true;
     }
@@ -224,11 +240,7 @@ export class Sync {
   async mandar(tipo, datos) {
     if (!this.activo) return false;
     try {
-      await pedir('mensajes', {
-        method: 'POST',
-        headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({ hogar: this.codigo, tipo, de: this.dispositivo, datos })
-      });
+      await this.rpc('m_mandar', { p_hogar: this.codigo, p_s: this.secreto, p_tipo: tipo, p_de: this.dispositivo, p_datos: datos });
       return true;
     } catch (e) {
       return false;
@@ -257,11 +269,7 @@ export class Sync {
     const ahora = Date.now();
     this.mios.set(clave, { t: ahora, recibido: ahora });
     this.emitir('reclamo', { c: clave, t: ahora, d: this.dispositivo });
-    pedir('mensajes', {
-      method: 'POST',
-      headers: { Prefer: 'return=minimal' },
-      body: JSON.stringify({ hogar: this.codigo, tipo: 'reclamo', de: this.dispositivo, datos: { c: clave } })
-    }).catch(() => {});
+    this.rpc('m_mandar', { p_hogar: this.codigo, p_s: this.secreto, p_tipo: 'reclamo', p_de: this.dispositivo, p_datos: { c: clave } }).catch(() => {});
     return true;
   }
 
@@ -273,27 +281,22 @@ export class Sync {
   }
 
   async historialChat() {
-    if (!this.activo) return [];
+    if (!this.activo || !this.secreto) return [];
     try {
-      return (await pedir(`mensajes?hogar=eq.${this.codigo}&tipo=eq.chat&order=creado.desc&limit=120&select=datos,creado`)) || [];
+      const r = await this.rpc('m_chat', { p_hogar: this.codigo, p_s: this.secreto });
+      return Array.isArray(r) ? r : [];
     } catch (e) {
       return [];
     }
   }
 
   async verCasa(codigo) {
-    const filas = await pedir(`hogares?id=eq.${encodeURIComponent(codigo)}&select=datos`);
-    return filas && filas[0] ? filas[0].datos : null;
+    return (await this.rpc('ver_casa', { p_hogar: codigo })) || null;
   }
 
   async mandarA(codigo, tipo, datos) {
     try {
-      await pedir('mensajes', {
-        method: 'POST',
-        headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({ hogar: codigo, tipo, de: this.dispositivo, datos })
-      });
-      return true;
+      return !!(await this.rpc('mandar_visita', { p_hogar: codigo, p_de: this.dispositivo, p_datos: datos }));
     } catch (e) {
       return false;
     }
@@ -302,45 +305,42 @@ export class Sync {
   async ranking(codigos) {
     const lista = codigos.filter(c => /^[A-Z0-9]{4,8}$/.test(c));
     if (!lista.length) return [];
-    return (await pedir(`hogares?id=in.(${lista.join(',')})&select=id,p:datos->estado->puntuacion,n:datos->estado->pareja->>casa,l:datos->estado->likes,c:datos->estado->casa->nivel`)) || [];
+    return (await this.rpc('ranking', { p_codigos: lista.slice(0, 30) })) || [];
   }
 
   async subirFoto(foto) {
     if (!this.activo) return;
     try {
-      await pedir('fotos', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify({ id: foto.id, hogar: this.codigo, data: foto.data })
-      });
+      await this.rpc('f_subir', { p_hogar: this.codigo, p_s: this.secreto, p_id: foto.id, p_data: foto.data });
     } catch (e) {}
   }
 
   async borrarFoto(id) {
     if (!this.activo) return;
     try {
-      await pedir(`fotos?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await this.rpc('f_borrar', { p_hogar: this.codigo, p_s: this.secreto, p_id: id });
     } catch (e) {}
   }
 
   async listaFotos(conocidas) {
     if (!this.activo) return null;
     try {
-      const ids = await pedir(`fotos?hogar=eq.${this.codigo}&select=id`);
-      const faltan = ids.map(f => f.id).filter(id => !conocidas.includes(id));
+      const r = await this.rpc('f_ids', { p_hogar: this.codigo, p_s: this.secreto });
+      const ids = Array.isArray(r) ? r : [];
+      const faltan = ids.filter(id => !conocidas.includes(id));
       const nuevas = [];
       for (const id of faltan.slice(0, 6)) {
-        const f = await pedir(`fotos?id=eq.${encodeURIComponent(id)}&select=id,data,creado`);
-        if (f && f[0]) nuevas.push({ id: f[0].id, data: f[0].data, fecha: Date.parse(f[0].creado) });
+        const f = await this.rpc('f_ver', { p_hogar: this.codigo, p_s: this.secreto, p_id: id });
+        if (f) nuevas.push({ id: f.id, data: f.data, fecha: Date.parse(f.creado) });
       }
-      return { todas: ids.map(f => f.id), nuevas };
+      return { todas: ids, nuevas };
     } catch (e) {
       return null;
     }
   }
 
   actualizar(dt) {
-    if (!this.activo) return;
+    if (!this.activo || !this.secreto) return;
     this.tPoll += dt;
     this.tEnvio += dt;
     if (this.pendiente && this.tEnvio > 1.2) this.enviar();

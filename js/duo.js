@@ -1,4 +1,5 @@
 import { paga } from './balance.js';
+import { idioma } from './i18n.js';
 
 const limitar = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
@@ -21,7 +22,38 @@ function barajar(a, r) {
   return a;
 }
 
-const PALABRAS = ['casa', 'gato', 'sol', 'árbol', 'coche', 'pizza', 'corazón', 'flor', 'perro', 'luna', 'pez', 'barco', 'helado', 'taza', 'gafas', 'reloj', 'nube', 'montaña', 'playa', 'cama', 'sofá', 'guitarra', 'globo', 'tarta', 'llave', 'zapato', 'camiseta', 'pájaro', 'manzana', 'plátano', 'bicicleta', 'avión', 'estrella', 'fantasma', 'robot', 'cohete', 'paraguas', 'regalo', 'serpiente', 'caracol', 'castillo', 'piña', 'oso', 'tortuga', 'lámpara', 'escalera', 'mariposa', 'cerdo'];
+const FACILES = 'casa|house gato|cat sol|sun árbol|tree coche|car pizza|pizza corazón|heart flor|flower perro|dog luna|moon pez|fish barco|boat helado|ice cream taza|mug gafas|glasses reloj|clock nube|cloud montaña|mountain cama|bed globo|balloon tarta|cake llave|key zapato|shoe camiseta|t-shirt pájaro|bird manzana|apple plátano|banana estrella|star fantasma|ghost robot|robot paraguas|umbrella regalo|present serpiente|snake caracol|snail piña|pineapple oso|bear tortuga|turtle lámpara|lamp cerdo|pig huevo|egg ojo|eye mano|hand boca|mouth sombrero|hat silla|chair mesa|table puerta|door ventana|window libro|book lápiz|pencil tijeras|scissors cuchara|spoon tenedor|fork botella|bottle vela|candle rana|frog ratón|mouse pato|duck vaca|cow conejo|rabbit araña|spider abeja|bee hoja|leaf cactus|cactus seta|mushroom zanahoria|carrot uvas|grapes cereza|cherry fresa|strawberry pan|bread queso|cheese galleta|cookie piruleta|lollipop pelota|ball cometa|kite tren|train arcoíris|rainbow rayo|lightning muñeco_de_nieve|snowman campana|bell ancla|anchor corona|crown diamante|diamond gusano|worm calcetín|sock guante|glove bufanda|scarf teléfono|phone televisión|television avión|plane cohete|rocket castillo|castle nariz|nose oreja|ear pie|foot dientes|teeth cuadro|painting'.split(' ');
+const MEDIAS = 'bicicleta|bicycle guitarra|guitar escalera|ladder mariposa|butterfly sofá|sofa playa|beach faro|lighthouse volcán|volcano pirata|pirate sirena|mermaid dragón|dragon unicornio|unicorn dinosaurio|dinosaur tiburón|shark pulpo|octopus ballena|whale jirafa|giraffe elefante|elephant pingüino|penguin búho|owl canguro|kangaroo cocodrilo|crocodile caballo|horse gallina|chicken camello|camel hamburguesa|hamburger perrito_caliente|hot_dog palomitas|popcorn sandía|watermelon aguacate|avocado sushi|sushi espaguetis|spaghetti tienda_de_campaña|tent hoguera|campfire iglú|igloo molino|windmill puente|bridge semáforo|traffic_light ambulancia|ambulance helicóptero|helicopter submarino|submarine tractor|tractor patinete|scooter monopatín|skateboard cámara|camera auriculares|headphones micrófono|microphone ordenador|computer mando|controller bombilla|light_bulb imán|magnet brújula|compass mapa|map tesoro|treasure espada|sword escudo|shield bruja|witch mago|wizard astronauta|astronaut extraterrestre|alien vampiro|vampire momia|mummy esqueleto|skeleton calabaza|pumpkin árbol_de_navidad|christmas_tree papá_noel|santa_claus ducha|shower bañera|bathtub váter|toilet nevera|fridge lavadora|washing_machine sartén|frying_pan tostadora|toaster aspiradora|vacuum_cleaner escoba|broom maleta|suitcase mochila|backpack anillo|ring collar|necklace pintalabios|lipstick peine|comb cepillo_de_dientes|toothbrush tirita|plaster termómetro|thermometer columpio|swing tobogán|slide noria|ferris_wheel payaso|clown trofeo|trophy medalla|medal pesas|dumbbells portería|goal canasta|basket buzón|mailbox gasolinera|petrol_station hospital|hospital iglesia|church granja|farm espantapájaros|scarecrow'.split(' ');
+const DIFICILES = 'dormir|sleeping bailar|dancing nadar|swimming cocinar|cooking estornudo|sneeze roncar|snoring enamorados|in_love celos|jealousy vergüenza|embarrassment miedo|fear aburrimiento|boredom sorpresa|surprise cumpleaños|birthday boda|wedding mudanza|moving_house vacaciones|holidays lunes|monday wifi|wifi contraseña|password selfie|selfie atasco|traffic_jam tormenta|storm eclipse|eclipse gravedad|gravity eco|echo sombra|shadow reflejo|reflection tiempo|time música|music silencio|silence sueño|dream pesadilla|nightmare resaca|hangover dieta|diet siesta|nap abrazo|hug beso|kiss cita|date discusión|argument suegra|mother-in-law hipoteca|mortgage factura|bill impuestos|taxes jefe|boss entrevista_de_trabajo|job_interview examen|exam graduación|graduation jubilación|retirement karaoke|karaoke maratón|marathon yoga|yoga meditación|meditation tatuaje|tattoo peluquería|hairdresser dentista|dentist mecánico|mechanic bombero|firefighter cartero|postman ladrón|thief detective|detective espía|spy ninja|ninja superhéroe|superhero zombi|zombie terremoto|earthquake huracán|hurricane aurora_boreal|northern_lights pirámide|pyramid torre_eiffel|eiffel_tower cuarentena|quarantine influencer|influencer cotilleo|gossip mentira|lie secreto|secret despertador|alarm_clock tortilla_de_patatas|spanish_omelette paella|paella churros|churros flamenco|flamenco hormiguero|anthill telaraña|spider_web ola|wave fuegos_artificiales|fireworks primer_beso|first_kiss luna_de_miel|honeymoon ruptura|breakup pedida_de_mano|proposal'.split(' ');
+const PISTAS_MENTE = 'Algo rojo|Something red;Un animal de granja|A farm animal;Una fruta|A fruit;Algo de la cocina|Something in the kitchen;Un color|A colour;Un postre|A dessert;Algo que hay en la playa|Something at the beach;Un deporte|A sport;Algo frío|Something cold;Una ciudad|A city;Un país|A country;Algo que se rompe|Something that breaks;Un instrumento|A musical instrument;Algo del baño|Something in the bathroom;Una bebida|A drink;Algo que vuela|Something that flies;Un mueble|A piece of furniture;Algo verde|Something green;Un número del 1 al 10|A number from 1 to 10;Comida rápida|Fast food;Un animal del mar|A sea animal;Algo de Navidad|Something Christmassy;Algo que da miedo|Something scary;Una verdura|A vegetable;Un día de la semana|A day of the week;Un mes del año|A month;Un sitio para una cita|A place for a date;Un nombre para un perro|A name for a dog;Algo que huele bien|Something that smells nice;Un insecto|An insect;Algo redondo|Something round;Una prenda de ropa|A piece of clothing;Un sabor de helado|An ice cream flavour;Algo que hay en el cielo|Something in the sky;Una profesión|A job;Un juego de mesa|A board game;Algo que hacemos el domingo|Something we do on Sundays;Una parte del cuerpo|A body part;Algo dulce|Something sweet;Algo amarillo|Something yellow;Un medio de transporte|A means of transport;Algo que se enchufa|Something you plug in;Un animal de la selva|A jungle animal;Algo de la escuela|Something from school;Un regalo de cumpleaños|A birthday present;Algo que hay en la nevera|Something in the fridge;Una flor|A flower;Algo de invierno|Something wintery'.split(';');
+const TEMAS_CONOCES = [
+  ['Plan perfecto de domingo|Perfect Sunday plan', 'Sofá y peli|Sofa and a film', 'Salir al campo|Going to the countryside', 'Comer fuera|Eating out', 'Dormir hasta tarde|Sleeping in'],
+  ['Para cenar, mejor…|For dinner, I\'d pick…', 'Pizza|Pizza', 'Sushi|Sushi', 'Hamburguesa|Burger', 'Algo casero|Something homemade'],
+  ['Superpoder que elegiría|Superpower I\'d choose', 'Volar|Flying', 'Ser invisible|Invisibility', 'Teletransporte|Teleporting', 'Leer mentes|Mind reading'],
+  ['Vacaciones ideales|Ideal holiday', 'Playa|Beach', 'Montaña|Mountains', 'Ciudad|City break', 'Viaje muy lejos|A trip far away'],
+  ['Lo que más me molesta|What annoys me most', 'Ruido al comer|Noisy eating', 'Llegar tarde|Lateness', 'El desorden|Mess', 'Que no me contesten|Being left on read'],
+  ['Mascota soñada|Dream pet', 'Perro|Dog', 'Gato|Cat', 'Algo exótico|Something exotic', 'Ninguna|None'],
+  ['Por la mañana soy…|In the morning I\'m…', 'Un zombi|A zombie', 'Un rayo de sol|A ray of sunshine', 'Primero café|Coffee first', 'Depende del día|It depends'],
+  ['Mi estación favorita|My favourite season', 'Primavera|Spring', 'Verano|Summer', 'Otoño|Autumn', 'Invierno|Winter'],
+  ['Si me toca la lotería…|If I win the lottery…', 'Casa nueva|A new house', 'Viajar por el mundo|Travel the world', 'Ahorrarlo todo|Save it all', 'Invitar a todos|Treat everyone'],
+  ['Pelis que más me gustan|Films I like most', 'Comedia|Comedy', 'Terror|Horror', 'Románticas|Romance', 'Acción|Action'],
+  ['En una fiesta soy…|At a party I\'m…', 'El que baila|The dancer', 'El que habla con todos|The chatterbox', 'El de la comida|By the snacks', 'El que se va pronto|The first to leave'],
+  ['Desayuno favorito|Favourite breakfast', 'Tostadas|Toast', 'Cereales|Cereal', 'Churros|Churros', 'Solo café|Just coffee'],
+  ['Lo que más me gusta hacer juntos|What I love doing together', 'Viajar|Travelling', 'Cocinar|Cooking', 'Ver series|Watching series', 'Salir de fiesta|Going out'],
+  ['La tarea de casa que menos me gusta|Chore I like least', 'Fregar|Washing up', 'Planchar|Ironing', 'Limpiar el baño|Cleaning the bathroom', 'Tender la ropa|Hanging the washing'],
+  ['Me relajo con…|I relax with…', 'Música|Music', 'Un baño|A bath', 'Videojuegos|Video games', 'Una siesta|A nap'],
+  ['Si fuera un animal sería…|If I were an animal I\'d be…', 'Un gato|A cat', 'Un perro|A dog', 'Un perezoso|A sloth', 'Un león|A lion'],
+  ['Mi postre favorito|My favourite dessert', 'Helado|Ice cream', 'Chocolate|Chocolate', 'Tarta de queso|Cheesecake', 'Fruta|Fruit'],
+  ['Cuando me enfado…|When I get angry…', 'Me callo|I go quiet', 'Lo suelto todo|I let it all out', 'Me voy a dar una vuelta|I go for a walk', 'Me pongo a comer|I eat'],
+  ['Mi forma favorita de dormir|My favourite way to sleep', 'Boca abajo|On my front', 'De lado|On my side', 'Boca arriba|On my back', 'Como una estrella|Like a starfish'],
+  ['Mi canción en el coche|In the car I play…', 'Pop|Pop', 'Reguetón|Reggaeton', 'Rock|Rock', 'Lo que suene en la radio|Whatever\'s on the radio']
+];
+const CARTAS_MEMORIA = ['🐱', '🐶', '🦊', '🐼', '🐸', '🦄', '🐙', '🦋', '🍕', '🍩', '🍓', '🌵', '🌈', '⭐', '🎈', '🎁', '🚀', '🏠', '☕', '🧸'];
+const enIdioma = par => {
+  const [es, en] = par.split('|');
+  return (idioma() === 'en' ? en || es : es).replace(/_/g, ' ');
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const INGREDIENTES = [
   ['pan', '🍞'], ['carne', '🥩'], ['queso', '🧀'], ['lechuga', '🥬'],
@@ -62,10 +94,15 @@ function pista(palabra, nivel) {
 }
 
 export const JUEGOS_DUO = {
-  dibujo: { icono: '✏️', nombre: 'Adivina el dibujo', texto: 'Uno dibuja y el otro escribe qué es. 4 rondas, os turnáis.', duracion: '3 min' },
-  cocina: { icono: '🍳', nombre: 'Cocina a dúo', texto: 'Quien invita es el chef y ve las comandas. El pinche tiene los ingredientes. ¡Coordinaos!', duracion: '1 min' },
-  sofa: { icono: '🛋️', nombre: 'Subir el sofá', texto: 'Cada uno levanta una punta del sofá. Subidlo por la escalera sin darle a las vigas.', duracion: '45 s' }
+  dibujo: { icono: '✏️', nombre: 'Adivina el dibujo', texto: 'Uno dibuja y el otro escribe qué es. 6 rondas, cada vez más difíciles. Os turnáis.', duracion: '5 min' },
+  telepatia: { icono: '🧠', nombre: 'Mente conectada', texto: 'Sale una pista y cada uno escribe una palabra. ¿Pensáis lo mismo?', duracion: '3 min' },
+  conoces: { icono: '💕', nombre: '¿Cuánto me conoces?', texto: 'Uno contesta sobre sí mismo en secreto y el otro tiene que acertarlo.', duracion: '3 min' },
+  memoria: { icono: '🃏', nombre: 'Parejas a dúo', texto: 'Un tablero de cartas para los dos. Os turnáis para encontrar todas las parejas.', duracion: '2 min' },
+  conecta: { icono: '🔴', nombre: 'Cuatro en raya', texto: 'El clásico, uno contra otro. Gana quien junte 4 fichas en línea.', duracion: '3 min' },
+  cocina: { icono: '🍳', nombre: 'Cocina a dúo', texto: 'Quien invita es el chef y ve las comandas. El pinche tiene los ingredientes. ¡Coordinaos!', duracion: '1 min', juntos: true },
+  sofa: { icono: '🛋️', nombre: 'Subir el sofá', texto: 'Cada uno levanta una punta del sofá. Subidlo por la escalera sin darle a las vigas.', duracion: '45 s', juntos: true }
 };
+const AVISO_JUNTOS = 'Para este juego tenéis que hablar todo el rato, así que hay que estar juntos en persona (o en una llamada).';
 
 export class Duo {
   constructor(ctx) {
@@ -106,9 +143,24 @@ export class Duo {
     const cuerpo = ui.abrirGen('🎮 Jugar juntos', `
       <p class="gen-intro">Minijuegos para jugar a la vez, cada uno desde su móvil. ${this.ctx.sync.enDirecto ? '🟢 Conectados en directo' : '🟡 Conectando…'}</p>
       <div class="duo-lista">${Object.entries(JUEGOS_DUO).map(([id, g]) => `
-        <button class="duo-juego" data-id="${id}"><span>${g.icono}</span><div><b>${g.nombre}</b><small>${g.texto}</small><em>⏱️ ${g.duracion} · 🪙 hasta ${paga(250)}</em></div></button>`).join('')}</div>
+        <button class="duo-juego" data-id="${id}"><span>${g.icono}</span><div><b>${g.nombre}</b><small>${g.texto}</small>${g.juntos ? '<strong class="duo-juntos">🗣️ Juntos en persona o en llamada</strong>' : '<strong class="duo-lejos">📱 Se puede jugar a distancia</strong>'}<em>⏱️ ${g.duracion} · 🪙 hasta ${paga(250)}</em></div></button>`).join('')}</div>
       <small class="nota">Las monedas van a la hucha de la casa, así que son para los dos. Las 3 primeras partidas de cada día dan el premio completo.</small>`, volver);
-    cuerpo.querySelectorAll('.duo-juego').forEach(b => b.addEventListener('click', () => this.invitar(b.dataset.id)));
+    cuerpo.querySelectorAll('.duo-juego').forEach(b => b.addEventListener('click', () => this.elegir(b.dataset.id)));
+  }
+
+  elegir(id, antes = null) {
+    const g = JUEGOS_DUO[id];
+    if (!g) return;
+    const ir = () => { if (antes) antes(); this.invitar(id); };
+    if (!g.juntos) return ir();
+    this.ctx.ui.dialogo({
+      titulo: `${g.icono} ${g.nombre}`,
+      texto: `🗣️ ${AVISO_JUNTOS} ¿Estáis juntos?`,
+      botones: [
+        { texto: '¡Sí, estamos juntos!', tipo: 'primario', accion: ir },
+        { texto: 'Mejor otro juego', tipo: 'secundario' }
+      ]
+    });
   }
 
   invitar(juego) {
@@ -159,8 +211,8 @@ export class Duo {
       if (!g) return;
       sonido.premio();
       ui.dialogo({
-        titulo: `🎮 ${d.de || this.nombrePareja()} te invita a jugar`,
-        texto: `${g.icono} ${g.nombre}: ${g.texto}`,
+        titulo: `🎮 ${this.nombrePareja()} te invita a jugar`,
+        texto: `${g.icono} ${g.nombre}: ${g.texto}${g.juntos ? ` 🗣️ ${AVISO_JUNTOS}` : ''}`,
         botones: [
           { texto: '¡Vamos! 🎮', tipo: 'primario', accion: () => this.aceptar(d) },
           { texto: 'Ahora no', tipo: 'secundario', accion: () => { this.ctx.sync.emitir('duo', { t: 'rechaza', s: d.s }); this.invitacion = null; } }
@@ -325,34 +377,39 @@ function cronometro(j, seg, cada, alFin) {
 
 const JUEGOS = {
   dibujo(j, api) {
-    const RONDAS = 4;
-    const SEG = 45;
+    const NIVELES = [0, 1, 1, 2, 2, 2];
+    const RONDAS = NIVELES.length;
+    const TIEMPO = [45, 55, 70];
+    const VALOR = [0.8, 1, 1.25];
+    const NOMBRE_NIVEL = ['🟢 Fácil', '🟡 Media', '🔴 Difícil'];
     const r = api.r;
-    const palabras = barajar([...PALABRAS], r);
-    const rondas = Array.from({ length: RONDAS }, (_, i) => {
-      const palabra = palabras[i];
-      const opciones = barajar([palabra, ...palabras.slice(RONDAS + i * 5, RONDAS + i * 5 + 5)], r);
-      return { palabra, opciones, dibuja: i % 2 === 0 ? 'host' : 'invitado' };
-    });
+    const listas = [FACILES, MEDIAS, DIFICILES].map(l => barajar([...l], r));
+    const usados = [0, 0, 0];
+    const rondas = NIVELES.map((n, i) => ({ palabra: enIdioma(listas[n][usados[n]++]), nivel: n, dibuja: i % 2 === 0 ? 'host' : 'invitado' }));
+    let SEG = TIEMPO[0];
     let ronda = -1;
     let puntos = 0;
     let aciertos = 0;
     let pararReloj = null;
     let inicioRonda = 0;
     let penal = 0;
-    const COLORES = ['#3b2f26', '#e57373', '#5a9fd6', '#6cc08a', '#f2c15b'];
+    const COLORES = ['#3b2f26', '#8a8a8a', '#e53935', '#ff8a65', '#f9a825', '#ffee58', '#7cb342', '#2e7d32', '#4fc3f7', '#1e5fbf', '#8e5bd6', '#f06292', '#8d5a3b', '#f5d6b8'];
+    const GROSORES = [3, 6, 14];
     let color = COLORES[0];
+    let grosor = 1;
     const yoDibujo = () => (rondas[ronda].dibuja === 'host') === api.host;
     let lienzo = null;
     let g = null;
     let trazo = null;
     let cola = [];
-    const linea = (pts, col) => {
+    const linea = (pts, col, w = 1) => {
       if (!g || pts.length < 1) return;
       const W = lienzo.width;
       const H = lienzo.height;
-      g.strokeStyle = col;
-      g.lineWidth = 5;
+      const goma = col === 'goma';
+      g.globalCompositeOperation = goma ? 'destination-out' : 'source-over';
+      g.strokeStyle = goma ? '#000' : col;
+      g.lineWidth = (goma ? 22 : GROSORES[w] || 6) * (W / 340);
       g.lineCap = 'round';
       g.lineJoin = 'round';
       g.beginPath();
@@ -360,16 +417,18 @@ const JUEGOS = {
       for (const [x, y] of pts.slice(1)) g.lineTo(x * W, y * H);
       if (pts.length === 1) g.lineTo(pts[0][0] * W + 0.1, pts[0][1] * H);
       g.stroke();
+      g.globalCompositeOperation = 'source-over';
     };
     const pintar = () => {
       const R = rondas[ronda];
       const dibujo = yoDibujo();
       j.info(dibujo ? `✏️ Dibuja: «${R.palabra.toUpperCase()}» para que ${api.otro} lo adivine. ¡Sin letras!` : `🤔 ${api.otro} está dibujando. ¿Qué es?`);
-      j.cuerpo.innerHTML = `<div class="t2 t2-dibujo"><div class="t2-marcador">Ronda ${ronda + 1}/${RONDAS} · ⭐ ${aciertos}</div>
-        ${dibujo ? `<div class="di-palabra">${R.palabra}</div>` : ''}
+      j.cuerpo.innerHTML = `<div class="t2 t2-dibujo"><div class="t2-marcador">Ronda ${ronda + 1}/${RONDAS} · ${NOMBRE_NIVEL[R.nivel]} · ⭐ ${aciertos}</div>
+        ${dibujo ? `<div class="di-palabra" data-no-traducir>${esc(R.palabra)}</div>` : ''}
         <canvas class="di-lienzo ${dibujo ? 'mio' : ''}"></canvas>
-        ${dibujo ? `<div class="di-colores">${COLORES.map(c => `<button style="--c:${c}" data-c="${c}" class="${c === color ? 'activo' : ''}"></button>`).join('')}<button class="di-borrar">🧽</button></div>`
-          : `<div class="di-pista">${pista(R.palabra, 0)}</div><form class="di-adivina"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="¿Qué es? Escríbelo…"><button class="primario">Probar</button></form><div class="di-intentos"></div>`}</div>`;
+        ${dibujo ? `<div class="di-colores">${COLORES.map(c => `<button style="--c:${c}" data-c="${c}" class="${c === color ? 'activo' : ''}" aria-label="Color"></button>`).join('')}</div>
+          <div class="di-herramientas">${GROSORES.map((w, i) => `<button class="di-grosor ${i === grosor ? 'activo' : ''}" data-w="${i}" aria-label="Grosor"><i style="--w:${w + 2}px"></i></button>`).join('')}<button class="di-goma ${color === 'goma' ? 'activo' : ''}" data-c="goma">⬜ Goma</button><button class="di-borrar">🧽 Borrar todo</button></div>`
+          : `<div class="di-pista" data-no-traducir>${pista(R.palabra, 0)}</div><form class="di-adivina"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="¿Qué es? Escríbelo…"><button class="primario">Probar</button></form><div class="di-intentos"></div>`}</div>`;
       lienzo = j.cuerpo.querySelector('.di-lienzo');
       const rect = lienzo.getBoundingClientRect();
       lienzo.width = Math.round(rect.width);
@@ -384,24 +443,30 @@ const JUEGOS = {
           e.preventDefault();
           lienzo.setPointerCapture(e.pointerId);
           trazo = [punto(e)];
-          cola.push({ nuevo: true, c: color, p: [trazo[0]] });
-          linea(trazo, color);
+          cola.push({ nuevo: true, c: color, w: grosor, p: [trazo[0]] });
+          linea(trazo, color, grosor);
         });
         lienzo.addEventListener('pointermove', e => {
           if (!trazo) return;
           const p = punto(e);
-          linea([trazo[trazo.length - 1], p], color);
+          linea([trazo[trazo.length - 1], p], color, grosor);
           trazo.push(p);
           const ult = cola[cola.length - 1];
           if (ult && !ult.enviado) ult.p.push(p);
-          else cola.push({ nuevo: false, c: color, p: [trazo[trazo.length - 2], p] });
+          else cola.push({ nuevo: false, c: color, w: grosor, p: [trazo[trazo.length - 2], p] });
         });
         const fin = () => { trazo = null; };
         lienzo.addEventListener('pointerup', fin);
         lienzo.addEventListener('pointercancel', fin);
-        j.cuerpo.querySelectorAll('.di-colores [data-c]').forEach(b => b.addEventListener('click', () => {
-          color = b.dataset.c;
-          j.cuerpo.querySelectorAll('.di-colores [data-c]').forEach(x => x.classList.toggle('activo', x === b));
+        const marcar = () => {
+          j.cuerpo.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('activo', x.dataset.c === color));
+          j.cuerpo.querySelectorAll('[data-w]').forEach(x => x.classList.toggle('activo', +x.dataset.w === grosor && color !== 'goma'));
+        };
+        j.cuerpo.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => { color = b.dataset.c; marcar(); }));
+        j.cuerpo.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => {
+          grosor = +b.dataset.w;
+          if (color === 'goma') color = COLORES[0];
+          marcar();
         }));
         j.cuerpo.querySelector('.di-borrar').addEventListener('click', () => {
           g.clearRect(0, 0, lienzo.width, lienzo.height);
@@ -435,7 +500,7 @@ const JUEGOS = {
             void form.offsetWidth;
             form.classList.add('mal');
             api.sonido.error();
-            api.mandar('fallo', { r: ronda, t: texto.slice(0, 30), casi });
+            api.mandar('fallo', { r: ronda, tx: texto.slice(0, 30), casi });
           }
         });
       }
@@ -444,7 +509,7 @@ const JUEGOS = {
       if (ronda < 0 || !yoDibujo() || !cola.length) return;
       for (const t of cola) {
         if (t.enviado && t.p.length < 2) continue;
-        api.mandar('trazo', { r: ronda, n: t.nuevo && !t.enviado, c: t.c, p: t.p });
+        api.mandar('trazo', { r: ronda, n: t.nuevo && !t.enviado, c: t.c, w: t.w, p: t.p });
         t.enviado = true;
         t.nuevo = false;
         t.p = [t.p[t.p.length - 1]];
@@ -461,9 +526,11 @@ const JUEGOS = {
       acertado = false;
       cola = [];
       inicioRonda = performance.now();
+      if (ronda < RONDAS) SEG = TIEMPO[rondas[ronda].nivel];
       if (ronda >= RONDAS) {
         clearInterval(enviarTrazos);
-        if (api.host) api.terminar(aciertos === RONDAS ? '¡Os leéis la mente! 🧠💕' : aciertos >= 2 ? `¡${aciertos} de ${RONDAS} adivinados!` : 'Más práctica de dibujo… 🎨', limitar(puntos / RONDAS));
+        const maximo = NIVELES.reduce((s, n) => s + VALOR[n], 0);
+        if (api.host) api.terminar(aciertos === RONDAS ? '¡Os leéis la mente! 🧠💕' : aciertos >= 3 ? `¡${aciertos} de ${RONDAS} adivinados!` : 'Más práctica de dibujo… 🎨', limitar(puntos / maximo));
         return;
       }
       pintar();
@@ -481,7 +548,7 @@ const JUEGOS = {
       if (!api.host || cerradas.has(ronda)) return;
       cerradas.add(ronda);
       const t = (performance.now() - inicioRonda) / 1000 + penal;
-      const pts = ok ? 0.45 + 0.55 * limitar(1 - t / SEG) : 0;
+      const pts = ok ? (0.45 + 0.55 * limitar(1 - t / SEG)) * VALOR[rondas[ronda].nivel] : 0;
       if (ok) { puntos += pts; aciertos++; }
       api.mandar('ronda', { n: ronda + 1, ok, puntos, aciertos, palabra: rondas[ronda].palabra });
       resultado(ok, rondas[ronda].palabra, () => siguiente(ronda + 1));
@@ -492,14 +559,14 @@ const JUEGOS = {
       if (caja) {
         const aviso = document.createElement('div');
         aviso.className = `di-resultado ${ok ? 'bien' : 'mal'}`;
-        aviso.innerHTML = ok ? `✅ ¡Era «${palabra}»!` : `⏰ Era «${palabra}»`;
+        aviso.innerHTML = ok ? `✅ ¡Era «${esc(palabra)}»!` : `⏰ Era «${esc(palabra)}»`;
         caja.appendChild(aviso);
       }
       api.sonido[ok ? 'premio' : 'error']();
       setTimeout(luego, 1800);
     };
     api.escuchar(d => {
-      if (d.k === 'trazo' && d.r === ronda && !yoDibujo()) linea(d.p, d.c);
+      if (d.k === 'trazo' && d.r === ronda && !yoDibujo() && Array.isArray(d.p)) linea(d.p, d.c === 'goma' || /^#[0-9a-f]{6}$/i.test(d.c) ? d.c : COLORES[0], d.w);
       if (d.k === 'borra' && d.r === ronda && g) g.clearRect(0, 0, lienzo.width, lienzo.height);
       if (d.k === 'acierto' && api.host && d.r === ronda) cerrarRonda(true);
       if (d.k === 'fallo' && d.r === ronda && yoDibujo()) {
@@ -507,7 +574,7 @@ const JUEGOS = {
         if (caja) {
           const b = document.createElement('div');
           b.className = 'di-fallo';
-          b.textContent = `${d.casi ? '🔥 ¡Casi!' : '❌'} ¿${d.t || ''}?`;
+          b.textContent = `${d.casi ? '🔥 ¡Casi!' : '❌'} ¿${d.tx || ''}?`;
           caja.appendChild(b);
           setTimeout(() => b.remove(), 1500);
         }
@@ -515,7 +582,7 @@ const JUEGOS = {
       if (d.k === 'ronda' && !api.host) {
         puntos = d.puntos;
         aciertos = d.aciertos;
-        resultado(d.ok, d.palabra, () => siguiente(d.n));
+        resultado(d.ok, (rondas[d.n - 1] && rondas[d.n - 1].palabra) || d.palabra, () => siguiente(d.n));
       }
     });
     siguiente(0);
@@ -772,6 +839,350 @@ const JUEGOS = {
       if (!api.host || terminado) return;
       terminado = true;
       api.terminar(`Se acabó el tiempo… llegasteis al ${Math.round(progreso * 100)}%`, limitar(progreso * 0.7 - golpes * 0.07));
+    });
+  },
+  telepatia(j, api) {
+    const RONDAS = 6;
+    const SEG = 25;
+    const lista = barajar([...PISTAS_MENTE], api.r).slice(0, RONDAS).map(enIdioma);
+    let ronda = -1;
+    let aciertos = 0;
+    let mia = null;
+    let suya = null;
+    let cerrada = false;
+    let parar = null;
+    let vivo = true;
+    const previo = j.alTerminar;
+    j.alTerminar = () => { vivo = false; if (parar) parar(); if (previo) previo(); };
+    const revelar = (yo, otro, ok) => {
+      if (parar) parar();
+      const caja = j.cuerpo.querySelector('.t2-mente');
+      if (!caja) return;
+      const form = caja.querySelector('form');
+      if (form) form.remove();
+      const est = caja.querySelector('.me-estado');
+      if (est) est.remove();
+      const div = document.createElement('div');
+      div.className = `me-revela ${ok ? 'bien' : 'mal'}`;
+      const mk = caja.querySelector('.t2-marcador');
+      if (mk) mk.textContent = `Ronda ${ronda + 1}/${RONDAS} · 🧠 ${aciertos}`;
+      div.innerHTML = `<div><small>Tú</small><b data-no-traducir>${esc(yo || '…')}</b></div><div><small>${esc(api.otro)}</small><b data-no-traducir>${esc(otro || '…')}</b></div><p>${ok ? '✨ ¡Mente conectada!' : '🙈 Esta vez no…'}</p>`;
+      caja.appendChild(div);
+      api.sonido[ok ? 'premio' : 'error']();
+    };
+    const siguiente = n => {
+      if (!vivo) return;
+      ronda = n;
+      mia = null;
+      suya = null;
+      cerrada = false;
+      if (ronda >= RONDAS) {
+        if (api.host) api.terminar(aciertos >= 5 ? '¡Sois la misma persona! 🧠💕' : aciertos >= 3 ? `¡${aciertos} de ${RONDAS} iguales!` : `${aciertos} de ${RONDAS}… ¡a conoceros más! 😄`, limitar(0.15 + aciertos / RONDAS));
+        return;
+      }
+      j.info(`🧠 Escribe lo primero que se te ocurra. ¡A ver si ${api.otro} piensa lo mismo!`);
+      j.cuerpo.innerHTML = `<div class="t2 t2-mente"><div class="t2-marcador">Ronda ${ronda + 1}/${RONDAS} · 🧠 ${aciertos}</div>
+        <div class="me-pista" data-no-traducir>${esc(lista[ronda])}</div>
+        <form class="di-adivina"><input type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Una palabra…"><button class="primario">¡Listo!</button></form>
+        <div class="me-estado">Escribid los dos a la vez</div></div>`;
+      const form = j.cuerpo.querySelector('form');
+      const input = form.querySelector('input');
+      setTimeout(() => input.focus(), 150);
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const texto = input.value.trim().slice(0, 24);
+        if (!texto || mia !== null) return;
+        mia = texto;
+        input.disabled = true;
+        form.classList.add('bien');
+        api.sonido.pop();
+        j.cuerpo.querySelector('.me-estado').textContent = `Esperando a ${api.otro}…`;
+        if (api.host) comprobar();
+        else api.mandar('resp', { r: ronda, tx: texto });
+      });
+      parar = cronometro(j, SEG, null, () => { if (api.host) cerrar(); });
+    };
+    const comprobar = () => { if (mia !== null && suya !== null) cerrar(); };
+    const cerrar = () => {
+      if (cerrada || !api.host) return;
+      cerrada = true;
+      const a = mia || '';
+      const b = suya || '';
+      const ok = !!(a && b && (normalizar(a) === normalizar(b) || parecido(a, normalizar(b)) || parecido(b, normalizar(a))));
+      if (ok) aciertos++;
+      api.mandar('rev', { r: ronda, a, b, ok, aciertos });
+      revelar(a, b, ok);
+      const n = ronda + 1;
+      setTimeout(() => siguiente(n), 2600);
+    };
+    api.escuchar(d => {
+      if (d.k === 'resp' && api.host && d.r === ronda) {
+        suya = String(d.tx || '').slice(0, 24);
+        const est = j.cuerpo.querySelector('.me-estado');
+        if (est && mia === null) est.textContent = `¡${api.otro} ya ha contestado!`;
+        comprobar();
+      }
+      if (d.k === 'rev' && !api.host && d.r === ronda) {
+        aciertos = d.aciertos;
+        revelar(d.b, d.a, d.ok);
+        setTimeout(() => siguiente(d.r + 1), 2600);
+      }
+    });
+    siguiente(0);
+  },
+
+  conoces(j, api) {
+    const RONDAS = 6;
+    const SEG = 20;
+    const temas = barajar([...TEMAS_CONOCES], api.r).slice(0, RONDAS);
+    let ronda = -1;
+    let aciertos = 0;
+    let mia = null;
+    let suya = null;
+    let cerrada = false;
+    let parar = null;
+    let vivo = true;
+    const previo = j.alTerminar;
+    j.alTerminar = () => { vivo = false; if (parar) parar(); if (previo) previo(); };
+    const soyProta = () => (ronda % 2 === 0) === api.host;
+    const siguiente = n => {
+      if (!vivo) return;
+      ronda = n;
+      mia = null;
+      suya = null;
+      cerrada = false;
+      if (ronda >= RONDAS) {
+        if (api.host) api.terminar(aciertos >= 5 ? '¡Os conocéis de memoria! 💕' : aciertos >= 3 ? `¡${aciertos} de ${RONDAS} acertadas!` : `${aciertos} de ${RONDAS}… ¡tenéis mucho que contaros! 😄`, limitar(0.15 + aciertos / RONDAS));
+        return;
+      }
+      const [tema, ...ops] = temas[ronda];
+      const prota = soyProta();
+      j.info(prota ? `💕 Contesta la verdad sobre ti. ${api.otro} tiene que adivinarlo` : `🤔 ¿Qué habrá elegido ${api.otro}?`);
+      j.cuerpo.innerHTML = `<div class="t2 t2-conoces"><div class="t2-marcador">Ronda ${ronda + 1}/${RONDAS} · 💕 ${aciertos}</div>
+        <div class="me-quien">${prota ? '🙋 Sobre ti' : `🔍 Sobre ${esc(api.otro)}`}</div>
+        <div class="me-pista" data-no-traducir>${esc(enIdioma(tema))}</div>
+        <div class="cn-opciones">${ops.map((o, i) => `<button data-i="${i}" data-no-traducir>${esc(enIdioma(o))}</button>`).join('')}</div>
+        <div class="me-estado">${prota ? 'Nadie lo verá hasta el final de la ronda' : `Piensa como ${esc(api.otro)}…`}</div></div>`;
+      j.cuerpo.querySelectorAll('.cn-opciones button').forEach(b => b.addEventListener('click', () => {
+        if (mia !== null) return;
+        mia = +b.dataset.i;
+        b.classList.add('elegida');
+        j.cuerpo.querySelector('.cn-opciones').classList.add('cerrado');
+        api.sonido.pop();
+        j.cuerpo.querySelector('.me-estado').textContent = `Esperando a ${api.otro}…`;
+        if (api.host) comprobar();
+        else api.mandar('elige', { r: ronda, i: mia });
+      }));
+      parar = cronometro(j, SEG, null, () => { if (api.host) cerrar(); });
+    };
+    const revelar = (real, guess, ok) => {
+      if (parar) parar();
+      const botones = j.cuerpo.querySelectorAll('.cn-opciones button');
+      botones.forEach((b, i) => {
+        b.classList.toggle('real', i === real);
+        b.classList.toggle('fallo', i === guess && guess !== real);
+      });
+      const cont = j.cuerpo.querySelector('.cn-opciones');
+      if (cont) cont.classList.add('cerrado');
+      const est = j.cuerpo.querySelector('.me-estado');
+      const mk = j.cuerpo.querySelector('.t2-marcador');
+      if (mk) mk.textContent = `Ronda ${ronda + 1}/${RONDAS} · 💕 ${aciertos}`;
+      if (est) est.textContent = real === null || real === undefined ? '⏰ No dio tiempo a contestar' : ok ? '💘 ¡Acertado!' : '🙈 ¡Fallaste!';
+      api.sonido[ok ? 'premio' : 'error']();
+    };
+    const comprobar = () => { if (mia !== null && suya !== null) cerrar(); };
+    const cerrar = () => {
+      if (cerrada || !api.host) return;
+      cerrada = true;
+      const prota = soyProta();
+      const real = prota ? mia : suya;
+      const guess = prota ? suya : mia;
+      const ok = real !== null && guess !== null && real === guess;
+      if (ok) aciertos++;
+      api.mandar('rev', { r: ronda, real, guess, ok, aciertos });
+      revelar(real, guess, ok);
+      const n = ronda + 1;
+      setTimeout(() => siguiente(n), 2400);
+    };
+    api.escuchar(d => {
+      if (d.k === 'elige' && api.host && d.r === ronda) {
+        suya = Number.isInteger(d.i) ? d.i : null;
+        comprobar();
+      }
+      if (d.k === 'rev' && !api.host && d.r === ronda) {
+        aciertos = d.aciertos;
+        revelar(d.real, d.guess, d.ok);
+        setTimeout(() => siguiente(d.r + 1), 2400);
+      }
+    });
+    siguiente(0);
+  },
+
+  memoria(j, api) {
+    const SEG = 100;
+    const caras = barajar([...CARTAS_MEMORIA], api.r).slice(0, 8);
+    const cartas = barajar([...caras, ...caras], api.r);
+    let st = { ab: [], en: [], tu: 0, mv: 0 };
+    let bloqueo = false;
+    let fin = false;
+    const miTurno = () => st.tu === (api.host ? 0 : 1);
+    j.info(`🃏 Por turnos: levanta dos cartas. Si son pareja, ¡repites!`);
+    j.cuerpo.innerHTML = `<div class="t2 t2-memoria"><div class="t2-marcador"></div><div class="mem-turno"></div><div class="mem-tablero">${cartas.map((c, i) => `<button data-i="${i}"><span>${c}</span></button>`).join('')}</div></div>`;
+    const pintar = () => {
+      j.cuerpo.querySelectorAll('.mem-tablero button').forEach((b, i) => {
+        b.classList.toggle('abierta', st.ab.includes(i) || st.en.includes(i));
+        b.classList.toggle('hecha', st.en.includes(i));
+      });
+      const m = j.cuerpo.querySelector('.t2-marcador');
+      if (m) m.textContent = `✨ ${st.en.length / 2}/8 parejas · 🔁 ${st.mv} intentos`;
+      const t = j.cuerpo.querySelector('.mem-turno');
+      if (t) {
+        t.textContent = miTurno() ? '👉 ¡Te toca!' : `⏳ Le toca a ${api.otro}`;
+        t.classList.toggle('mio', miTurno());
+      }
+    };
+    const difundir = () => api.mandar('st', st);
+    const acabar = porTiempo => {
+      if (fin || !api.host) return;
+      fin = true;
+      const parejas = st.en.length / 2;
+      if (porTiempo) api.terminar(`Se acabó el tiempo: ${parejas} de 8 parejas`, limitar(parejas / 8 * 0.7));
+      else api.terminar(st.mv <= 12 ? `¡Memoria de elefante! 🐘 ${st.mv} intentos` : `¡Todas las parejas en ${st.mv} intentos!`, limitar(1.1 - (st.mv - 8) * 0.04));
+    };
+    const voltear = i => {
+      if (fin || bloqueo || st.ab.length >= 2 || st.ab.includes(i) || st.en.includes(i)) return;
+      st.ab = [...st.ab, i];
+      api.sonido.pop();
+      if (st.ab.length === 2) {
+        st.mv++;
+        const [a, b] = st.ab;
+        bloqueo = true;
+        const par = cartas[a] === cartas[b];
+        setTimeout(() => {
+          if (par) st.en = [...st.en, a, b];
+          else st.tu = 1 - st.tu;
+          st.ab = [];
+          bloqueo = false;
+          api.sonido[par ? 'arreglo' : 'error']();
+          pintar();
+          difundir();
+          if (st.en.length === 16) acabar(false);
+        }, par ? 550 : 1000);
+      }
+      pintar();
+      difundir();
+    };
+    j.cuerpo.querySelectorAll('.mem-tablero button').forEach(b => b.addEventListener('click', () => {
+      if (!miTurno()) return;
+      const i = +b.dataset.i;
+      if (api.host) voltear(i);
+      else if (!st.ab.includes(i) && !st.en.includes(i) && st.ab.length < 2) api.mandar('voltea', { i });
+    }));
+    api.escuchar(d => {
+      if (d.k === 'voltea' && api.host && st.tu === 1 && Number.isInteger(d.i) && d.i >= 0 && d.i < 16) voltear(d.i);
+      if (d.k === 'st' && !api.host) {
+        const antes = st.ab.length + st.en.length;
+        st = { ab: d.ab || [], en: d.en || [], tu: d.tu, mv: d.mv };
+        if (st.ab.length + st.en.length > antes) api.sonido.pop();
+        pintar();
+      }
+    });
+    pintar();
+    cronometro(j, SEG, null, () => acabar(true));
+  },
+
+  conecta(j, api) {
+    const C = 7;
+    const F = 6;
+    const SEG = 180;
+    let tab = Array(C * F).fill(0);
+    let tu = 1;
+    let gana = 0;
+    let linea = [];
+    let ult = -1;
+    let fin = false;
+    const yo = api.host ? 1 : 2;
+    const nombre = p => (p === 1) === api.host ? api.yo : api.otro;
+    j.info(`${api.host ? '🔴' : '🟡'} Eres ${api.host ? 'rojo' : 'amarillo'}. Toca una columna para soltar ficha`);
+    j.cuerpo.innerHTML = `<div class="t2 t2-conecta"><div class="t2-marcador"></div><div class="c4-tablero">${Array.from({ length: C * F }, (_, i) => `<div data-i="${i}"><i></i></div>`).join('')}</div></div>`;
+    const celdas = j.cuerpo.querySelectorAll('.c4-tablero > div');
+    const pintar = () => {
+      celdas.forEach((c, i) => {
+        c.className = tab[i] === 1 ? 'r' : tab[i] === 2 ? 'a' : '';
+        if (i === ult) c.classList.add('nueva');
+        if (linea.includes(i)) c.classList.add('gana');
+      });
+      const m = j.cuerpo.querySelector('.t2-marcador');
+      if (m) m.textContent = gana === 3 ? '🤝 ¡Empate!' : gana ? `${gana === 1 ? '🔴' : '🟡'} ¡Gana ${nombre(gana)}!` : tu === yo ? `${yo === 1 ? '🔴' : '🟡'} ¡Te toca!` : `⏳ Le toca a ${api.otro}`;
+      j.cuerpo.querySelector('.c4-tablero').classList.toggle('mio', !gana && tu === yo);
+    };
+    const comprobar = i => {
+      const p = tab[i];
+      const x = i % C;
+      const y = Math.floor(i / C);
+      for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+        const l = [i];
+        for (const s of [1, -1]) {
+          let cx = x + dx * s;
+          let cy = y + dy * s;
+          while (cx >= 0 && cx < C && cy >= 0 && cy < F && tab[cy * C + cx] === p) {
+            l.push(cy * C + cx);
+            cx += dx * s;
+            cy += dy * s;
+          }
+        }
+        if (l.length >= 4) return l;
+      }
+      return null;
+    };
+    const acabar = () => {
+      if (fin || !api.host) return;
+      fin = true;
+      setTimeout(() => api.terminar(gana === 3 ? '¡Empate! 🤝' : `${gana === 1 ? '🔴' : '🟡'} ¡Gana ${nombre(gana)}!`, gana === 3 ? 0.6 : 0.75), 1400);
+    };
+    const soltar = (col, p) => {
+      if (gana || p !== tu || col < 0 || col >= C) return;
+      let fila = -1;
+      for (let y = F - 1; y >= 0; y--) if (!tab[y * C + col]) { fila = y; break; }
+      if (fila < 0) return;
+      const i = fila * C + col;
+      tab[i] = p;
+      ult = i;
+      const l = comprobar(i);
+      if (l) { gana = p; linea = l; } else if (tab.every(v => v)) gana = 3;
+      else tu = 3 - tu;
+      api.sonido[gana && gana !== 3 ? 'premio' : 'pop']();
+      api.mandar('st', { tab, tu, gana, linea, ult });
+      pintar();
+      if (gana) acabar();
+    };
+    j.cuerpo.querySelector('.c4-tablero').addEventListener('click', e => {
+      const c = e.target.closest('[data-i]');
+      if (!c || gana || tu !== yo) return;
+      const col = +c.dataset.i % C;
+      if (api.host) soltar(col, 1);
+      else api.mandar('col', { c: col });
+    });
+    api.escuchar(d => {
+      if (d.k === 'col' && api.host && Number.isInteger(d.c)) soltar(d.c, 2);
+      if (d.k === 'st' && !api.host && Array.isArray(d.tab) && d.tab.length === C * F) {
+        const nuevo = d.ult !== ult;
+        tab = d.tab;
+        tu = d.tu;
+        gana = d.gana;
+        linea = d.linea || [];
+        ult = d.ult;
+        if (nuevo) api.sonido[gana && gana !== 3 ? (gana === yo ? 'premio' : 'error') : 'pop']();
+        pintar();
+      }
+    });
+    pintar();
+    cronometro(j, SEG, null, () => {
+      if (gana || !api.host) return;
+      gana = 3;
+      api.mandar('st', { tab, tu, gana, linea, ult });
+      pintar();
+      acabar();
     });
   }
 };

@@ -4172,7 +4172,7 @@ const usos = new Usos({
   hacerCafe: () => {
     if (!(sync && sync.activo)) return false;
     const nombre = (estado.pareja && estado.pareja.nombres && estado.pareja.nombres[sync.yo]) || 'Tu pareja';
-    if (sync.emitir) sync.emitir('cafe', { de: nombre });
+    if (sync.emitir) sync.emitir('cafe', { quien: nombre });
     if (window.avisarPareja) window.avisarPareja('cafe', `☕ ${nombre} te ha hecho un café`);
     return true;
   },
@@ -4347,7 +4347,7 @@ sync = new Sync({
     if (evento === 'toque') marcaToque(datos.x, datos.z, datos.de);
     if (evento === 'buenasnoches') pareja2.recibirBuenasNoches(datos.de);
     if (evento === 'golpes' && !UI.ocupado()) golpesVecino();
-    if (evento === 'cafe') { mostrarReaccion('☕'); ui.aviso(`☕ ${datos.de || 'Tu pareja'} te ha hecho un café`); }
+    if (evento === 'cafe') { mostrarReaccion('☕'); ui.aviso(`☕ ${(typeof datos.quien === 'string' && datos.quien) || 'Tu pareja'} te ha hecho un café`); }
     if (evento === 'estoy') {
       const nueva = !presencia.act || presencia.act === 'fuera' || Date.now() - presencia.t > 25000;
       presencia = { t: Date.now(), act: datos.act };
@@ -4356,6 +4356,7 @@ sync = new Sync({
     }
   }
 });
+avisos.usarSecreto(() => sync.secreto);
 
 const duo = new Duo({
   trabajoHecho: id => trabajos.marcarHecho(id),
@@ -4489,11 +4490,11 @@ const inicio = new Inicio({
     ponerMiNombre(nombre, yo);
     return instantanea();
   },
-  async conectar(codigo, yo, nombre, recienCreada) {
+  async conectar(codigo, yo, nombre, recienCreada, secreto) {
     if (recienCreada) {
-      sync.usar(codigo, yo, 1);
+      sync.usar(codigo, yo, 1, secreto);
     } else if (sync.codigo !== codigo || !sync.activo) {
-      const datos = await sync.unirse(codigo, yo);
+      const datos = await sync.unirse(codigo, yo, secreto);
       if (!datos) throw new Error('sin casa');
       aplicarRemoto(datos, false, true);
       if (nivelXp() >= 3 || (estado.recuerdos || []).length >= 3 || (estado.diasJugados || 0) >= 3 || nivelCasa() >= 1) {
@@ -4504,6 +4505,7 @@ const inicio = new Inicio({
     } else {
       sync.conf.yo = yo;
       sync.guardarConf();
+      sync.ponerSecreto(secreto);
       await sync.traer();
       sync.marcarCambio();
     }
@@ -4593,7 +4595,7 @@ function abrirTrabajar() {
     const id = ids[(hoy.getFullYear() * 400 + hoy.getMonth() * 31 + hoy.getDate()) % ids.length];
     const g = JUEGOS_DUO[id];
     const nombres = (estado.pareja && estado.pareja.nombres) || [];
-    duoOferta = { duo: id, id: `duo-${id}`, icono: g.icono, nombre: g.nombre, texto: `👫 Trabajo de dos: con ${nombres[1 - sync.yo] || 'tu pareja'}, cada uno desde su móvil. ${g.texto}` };
+    duoOferta = { duo: id, id: `duo-${id}`, icono: g.icono, nombre: g.nombre, texto: `👫 Trabajo de dos: con ${nombres[1 - sync.yo] || 'tu pareja'}, ${g.juntos ? 'juntos en persona (o en llamada), que hay que hablar' : 'cada uno desde su móvil'}. ${g.texto}` };
   }
   const hechos = Math.min(5, trabajos.datos().hoy.length);
   const pendientes = encargos.datos().activos.length;
@@ -4686,7 +4688,7 @@ function abrirTrabajar() {
   ventana.addEventListener('click', saltar);
   void ultimoTrabajo;
   const bDuo = cuerpo.querySelector('.tr-duo');
-  if (bDuo) bDuo.addEventListener('click', () => { window.__trabajoDuo = duoOferta.id; duo.invitar(duoOferta.duo); });
+  if (bDuo) bDuo.addEventListener('click', () => duo.elegir(duoOferta.duo, () => { window.__trabajoDuo = duoOferta.id; }));
   cuerpo.querySelector('[data-a="encargos"]').addEventListener('click', () => abrirEncargos());
 }
 

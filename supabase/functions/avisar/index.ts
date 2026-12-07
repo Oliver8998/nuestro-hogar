@@ -134,15 +134,18 @@ Deno.serve(async (req) => {
     return responder({ error: "datos" }, 400);
   }
 
+  if (accion === "quitar") {
+    if (cuerpo.endpoint) await db.from("push_subs").delete().eq("endpoint", cuerpo.endpoint);
+    return responder({ ok: true });
+  }
+
+  const { data: casa } = await db.from("hogares").select("secreto").eq("id", hogar).maybeSingle();
+  if (!casa || typeof cuerpo.s !== "string" || !cuerpo.s || casa.secreto !== cuerpo.s) return responder({ error: "permiso" }, 403);
+
   if (accion === "suscribir") {
     const sub = cuerpo.sub;
     if (!sub || typeof sub.endpoint !== "string" || (!sub.keys && typeof sub.fcm !== "string")) return responder({ error: "sub" }, 400);
     await db.from("push_subs").upsert({ endpoint: sub.endpoint, hogar, yo, sub, creado: new Date().toISOString() });
-    return responder({ ok: true });
-  }
-
-  if (accion === "quitar") {
-    if (cuerpo.endpoint) await db.from("push_subs").delete().eq("endpoint", cuerpo.endpoint);
     return responder({ ok: true });
   }
 

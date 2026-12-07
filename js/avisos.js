@@ -4,7 +4,13 @@ const URL_FUNCION = 'https://lekqmspkizhxsceyswzu.supabase.co/functions/v1/avisa
 const CLAVE_API = 'sb_publishable_voSDxyUttxgPjrF0l0MG7w_7XCPV2Dr';
 const CLAVE_LOCAL = 'hogar-avisos';
 
+let fuenteSecreto = () => '';
+export function usarSecreto(f) {
+  fuenteSecreto = f;
+}
+
 async function llamar(cuerpo) {
+  if (cuerpo.hogar && cuerpo.hogar !== 'XXXXXX') cuerpo = { ...cuerpo, s: fuenteSecreto() || '' };
   const r = await fetch(URL_FUNCION, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: CLAVE_API, Authorization: `Bearer ${CLAVE_API}` },

@@ -1711,3 +1711,12 @@ Prueba real con dos "móviles" (dos pestañas en orígenes distintos contra el S
 - Retos: al enviar, la máquina ya no pone "récord a batir: Tu pareja 0"; avisos de reto enviado / ganado / perdido, y quien acepta ve el resultado en Juntos. "Tú (tú)" corregido.
 - Juegos a dúo: "Cocina a dúo · a dúo" duplicado, nombres de platos que cuadran con los ingredientes, "1 plato servido". La cabecera de los minijuegos ya no aplasta el título en móvil. El aviso sin pareja apunta a Ajustes → Casa compartida.
 - App 1.0.8.
+
+## v253
+- Seguridad (Supabase): cada casa tiene un secreto que solo reciben sus dos miembros (funciones de cuenta). Casas, mensajes y fotos solo se leen y escriben con funciones que piden código + secreto (h_leer, h_guardar, m_nuevos, m_mandar, m_chat, f_*). Las visitas de amigos usan ver_casa (sin lo privado: recuerdos, notas, amigos, visitas…) y mandar_visita (limitado). Ranking por función. Canal en directo con el secreto en el nombre. Avisos push exigen el secreto. Fichero supabase/seguridad.sql (parte 1 nuevas funciones, parte 2 cierra las tablas).
+- Cuentas antiguas (usuario y contraseña) piden la contraseña una vez para conseguir el secreto.
+- Todo lo que llega de otros (sincronización, visitas, mensajes, directo) se limpia de < > " ` para evitar inyección de HTML.
+- Café: el nombre ya no sale como "0"/"1". Invitación a dúo: siempre el nombre de la pareja.
+- Adivina el dibujo: 300 palabras en 3 niveles (fácil, media, difícil) con versión en inglés, 6 rondas cada vez más difíciles (más tiempo y más puntos las difíciles), 14 colores, 3 grosores y goma. Los fallos del que adivina ya le salen al que dibuja.
+- Juegos a dúo marcados: "📱 Se puede jugar a distancia" o "🗣️ Juntos en persona o en llamada" (cocina y sofá), con confirmación antes de invitar y aviso en la invitación.
+- Juegos a dúo nuevos: Mente conectada, ¿Cuánto me conoces?, Parejas a dúo y Cuatro en raya.

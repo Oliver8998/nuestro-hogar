@@ -4824,3 +4824,48 @@ body:has(#dialogo.abierto) #colocar-pared { pointer-events: none; filter: bright
 .jg-cabecera > div:first-child { flex: 1 1 180px; min-width: 0; }
 .jg-cabecera > .cerrar { order: 2; }
 .jg-cabecera > .jg-premio { order: 3; margin-left: 0; margin-right: 0; white-space: normal; }
+
+/* v253 · juegos a dúo */
+.duo-juego strong { font-size: 11.5px; font-weight: 900; border-radius: 8px; padding: 2px 7px; align-self: flex-start; }
+.duo-juntos { background: #ffe3cf; color: #b55b1d; }
+.duo-lejos { background: #dff3e6; color: #2f7a4b; }
+.di-lienzo { height: 270px; }
+.di-colores { flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 340px; }
+.di-colores button { width: 30px; height: 30px; }
+.di-herramientas { display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.di-herramientas button { border: none; border-radius: 12px; height: 36px; min-width: 36px; padding: 0 10px; background: #fff; box-shadow: 0 3px 0 var(--borde); font-weight: 900; font-size: 13px; color: var(--texto); display: flex; align-items: center; justify-content: center; }
+.di-herramientas button.activo { background: #fff3d6; box-shadow: 0 0 0 3px #f2a03c; }
+.di-grosor i { display: block; width: var(--w); height: var(--w); border-radius: 50%; background: var(--texto); }
+.me-pista { font-size: 24px; font-weight: 900; text-align: center; background: #fff3d6; border-radius: 16px; padding: 14px 18px; box-shadow: inset 0 0 0 2px #f2a03c; width: 100%; }
+.me-quien { font-weight: 900; font-size: 14px; color: var(--suave); }
+.me-estado { font-weight: 800; font-size: 13.5px; color: var(--suave); text-align: center; min-height: 20px; }
+.me-revela { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; animation: duo-cuenta .35s ease-out; }
+.me-revela div { background: #fff; border-radius: 14px; padding: 10px; text-align: center; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.me-revela small { font-size: 11px; font-weight: 900; opacity: .6; }
+.me-revela b { font-size: 19px; }
+.me-revela p { grid-column: 1 / -1; margin: 4px 0 0; text-align: center; font-weight: 900; font-size: 19px; }
+.me-revela.bien p { color: #2f8a52; }
+.me-revela.mal p { color: #c0392b; }
+.cn-opciones { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cn-opciones button { border: none; border-radius: 14px; padding: 14px 8px; font: inherit; font-weight: 900; font-size: 15px; background: #fff; box-shadow: 0 4px 0 var(--borde); color: var(--texto); }
+.cn-opciones.cerrado button { pointer-events: none; }
+.cn-opciones button.elegida { background: #fff3d6; box-shadow: 0 0 0 3px #f2a03c; }
+.cn-opciones button.real { background: #c8edd5; box-shadow: 0 0 0 3px #6cc08a; }
+.cn-opciones button.fallo { background: #f7d4d4; text-decoration: line-through; }
+.mem-turno { font-weight: 900; font-size: 15px; padding: 4px 12px; border-radius: 12px; background: #f1ece5; }
+.mem-turno.mio { background: #dff3e6; color: #2f7a4b; animation: latido 1.2s infinite; }
+.mem-tablero { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.mem-tablero button { aspect-ratio: 1; border: none; border-radius: 14px; background: linear-gradient(135deg, #f2a03c, #e57373); box-shadow: 0 4px 0 rgba(0,0,0,.18); font-size: 32px; display: flex; align-items: center; justify-content: center; transition: transform .25s, background .25s; }
+.mem-tablero button span { opacity: 0; transition: opacity .15s; }
+.mem-tablero button.abierta { background: #fff; transform: rotateY(180deg) scaleX(-1); }
+.mem-tablero button.abierta span { opacity: 1; }
+.mem-tablero button.hecha { background: #dff3e6; box-shadow: none; }
+.c4-tablero { width: 100%; display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; padding: 8px; border-radius: 18px; background: #3f6fd1; box-shadow: 0 6px 0 #2c51a0; }
+.c4-tablero > div { aspect-ratio: 1; border-radius: 50%; background: #f4e9dc; display: flex; }
+.c4-tablero > div i { flex: 1; border-radius: 50%; }
+.c4-tablero > div.r i { background: radial-gradient(circle at 35% 35%, #ff8a80, #d32f2f); }
+.c4-tablero > div.a i { background: radial-gradient(circle at 35% 35%, #fff59d, #f9a825); }
+.c4-tablero > div.nueva i { animation: c4-cae .3s ease-in; }
+.c4-tablero > div.gana i { box-shadow: 0 0 0 3px #fff, 0 0 12px #fff; }
+.c4-tablero.mio { cursor: pointer; box-shadow: 0 6px 0 #2c51a0, 0 0 0 4px #6cc08a; }
+@keyframes c4-cae { from { transform: translateY(-160%); } to { transform: none; } }
