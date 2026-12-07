@@ -4819,3 +4819,8 @@ body:has(#dialogo.abierto) #modo-ampliar * { pointer-events: none !important; }
 body:has(#dialogo.abierto) #visita-barra,
 body:has(#dialogo.abierto) #colocar-cuadro,
 body:has(#dialogo.abierto) #colocar-pared { pointer-events: none; filter: brightness(.6); }
+/* Cabecera de minijuegos: el premio baja a otra línea en vez de aplastar el título */
+.jg-cabecera { flex-wrap: wrap; row-gap: 6px; }
+.jg-cabecera > div:first-child { flex: 1 1 180px; min-width: 0; }
+.jg-cabecera > .cerrar { order: 2; }
+.jg-cabecera > .jg-premio { order: 3; margin-left: 0; margin-right: 0; white-space: normal; }

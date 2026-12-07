@@ -100,7 +100,7 @@ export class Duo {
   abrir(volver = null) {
     const { ui } = this.ctx;
     if (!this.disponible()) {
-      ui.dialogo({ titulo: '🎮 Jugar juntos', texto: 'Para jugar a dúo tenéis que conectar vuestras casas (Más → Pareja) y estar los dos con el juego abierto.', botones: [{ texto: 'Vale', tipo: 'primario' }] });
+      ui.dialogo({ titulo: '🎮 Jugar juntos', texto: 'Para jugar a dúo tenéis que conectar vuestras casas (Ajustes → 💑 Casa compartida) y estar los dos con el juego abierto.', botones: [{ texto: 'Vale', tipo: 'primario' }] });
       return;
     }
     const cuerpo = ui.abrirGen('🎮 Jugar juntos', `
@@ -237,7 +237,7 @@ export class Duo {
     const est0 = this.ctx.estado;
     const yaHoy = est0.duoHoy && est0.duoHoy.dia === new Date().toDateString() ? est0.duoHoy.n : 0;
     juegos.ponerPremio(`hasta 🪙 ${Math.round(paga(250) * (yaHoy < 3 ? 1 : 0.3))} para la casa`);
-    const p = await juegos.custom(g.icono, `${g.nombre} · a dúo`, j => {
+    const p = await juegos.custom(g.icono, (/dúo/i.test(g.nombre) ? g.nombre : `${g.nombre} · a dúo`), j => {
       this.j = j;
       const previo = j.alTerminar;
       j.alTerminar = () => {
@@ -531,7 +531,11 @@ const JUEGOS = {
       const lista = ['pan'];
       for (let i = 0; i < n - 2; i++) lista.push(ing[1 + Math.floor(Math.random() * (ing.length - 1))]);
       lista.push(Math.random() < 0.7 ? 'pan' : ing[1 + Math.floor(Math.random() * (ing.length - 1))]);
-      return { nombre: NOMBRES[Math.floor(Math.random() * NOMBRES.length)], lista };
+      const n2 = k => lista.filter(x => x === k).length;
+      const carne = n2('carne'), bacon = n2('bacon'), huevo = n2('huevo');
+      const abierta = lista[lista.length - 1] !== 'pan';
+      const nombre = abierta ? 'Tosta loca' : carne >= 2 ? 'Burger doble' : carne ? 'Burger de la casa' : bacon && huevo ? 'Desayuno inglés' : !bacon ? 'Bocata veggie' : NOMBRES[Math.floor(Math.random() * 2) === 0 ? 0 : 4];
+      return { nombre, lista };
     };
     let st = { plato: [], servidos: 0, fallos: 0, n: 0 };
     let receta = api.host ? comanda() : null;
@@ -609,7 +613,7 @@ const JUEGOS = {
           difundir();
         }
       });
-      cronometro(j, SEG, null, () => api.terminar(st.servidos >= 6 ? '¡Cocina de cinco estrellas! ⭐' : `¡${st.servidos} platos servidos!`, limitar((st.servidos - st.fallos * 0.5) / 6)));
+      cronometro(j, SEG, null, () => api.terminar(st.servidos >= 6 ? '¡Cocina de cinco estrellas! ⭐' : `¡${st.servidos} ${st.servidos === 1 ? "plato servido" : "platos servidos"}!`, limitar((st.servidos - st.fallos * 0.5) / 6)));
     } else {
       j.info(`🧑‍🍳 Eres el pinche. ${api.otro} ve las comandas: escucha lo que te pide y pon los ingredientes en orden`);
       j.cuerpo.innerHTML = `<div class="t2 t2-cocina2"><div class="t2-marcador"></div>

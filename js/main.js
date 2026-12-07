@@ -873,6 +873,48 @@ function revisarRuidoAbajo(dt) {
   ruidoVecinoAbajo();
 }
 
+function fusionarLista(base = [], local = [], remota = [], clave) {
+  const k = d => (d && d[clave]) || null;
+  const b = new Map(base.filter(k).map(d => [k(d), JSON.stringify(d)]));
+  const l = new Map(local.filter(k).map(d => [k(d), d]));
+  const r = new Map(remota.filter(k).map(d => [k(d), d]));
+  const res = [];
+  for (const d of remota) {
+    const id = k(d);
+    if (!id) { res.push(d); continue; }
+    const remCambio = b.get(id) !== JSON.stringify(d);
+    if (b.has(id) && !l.has(id) && !remCambio) continue;
+    const ld = l.get(id);
+    if (ld && b.has(id) && JSON.stringify(ld) !== b.get(id) && !remCambio) res.push(ld);
+    else res.push(d);
+  }
+  for (const d of local) {
+    const id = k(d);
+    if (id && !b.has(id) && !r.has(id)) res.push(d);
+  }
+  return res;
+}
+
+function fusionarHabs(base, local, remota) {
+  const n = Math.max(base.length, local.length, remota.length);
+  const res = [];
+  for (let i = 0; i < n; i++) {
+    const b = base[i] || {}, l = local[i], r = remota[i];
+    if (!r) { res.push(l || b); continue; }
+    if (!l) { res.push(r); continue; }
+    const h = { ...r };
+    for (const key of new Set([...Object.keys(l), ...Object.keys(r)])) {
+      if (key === 'muebles') h.muebles = fusionarLista(b.muebles || [], l.muebles || [], r.muebles || [], 'uid');
+      else if (key === 'suciedad') h.suciedad = fusionarLista(b.suciedad || [], l.suciedad || [], r.suciedad || [], 'id');
+      else if (key === 'paredes' && Array.isArray(l.paredes) && Array.isArray(r.paredes)) {
+        h.paredes = r.paredes.map((p, j) => (JSON.stringify(l.paredes[j]) !== JSON.stringify((b.paredes || [])[j]) && JSON.stringify(p) === JSON.stringify((b.paredes || [])[j]) ? l.paredes[j] : p));
+      } else if (JSON.stringify(l[key]) !== JSON.stringify(b[key]) && JSON.stringify(r[key]) === JSON.stringify(b[key])) h[key] = l[key];
+    }
+    res.push(h);
+  }
+  return res;
+}
+
 function aplicarRemoto(datos, conflicto = false, inicial = false) {
   if (!datos || !datos.estado) return;
   if (visitando) {
@@ -887,8 +929,21 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
   const decorAntes = JSON.stringify(estado.decor || null);
   const preguntasLocal = estado.preguntas ? JSON.parse(JSON.stringify(estado.preguntas)) : null;
   const arcadeLocal = estado.arcade ? JSON.parse(JSON.stringify(estado.arcade)) : null;
+  const nombresLocal = estado.pareja && Array.isArray(estado.pareja.nombres) ? [...estado.pareja.nombres] : null;
   const baseAntes = baseSync;
   const locales = conflicto && baseAntes ? { monedas: estado.monedas - baseAntes.monedas, tickets: (estado.tickets || 0) - baseAntes.tickets, inv: inventario.serializar() } : null;
+  let habsFusionadas = false;
+  if (conflicto && baseAntes && baseAntes.est && baseAntes.est.habs && Array.isArray(datos.estado.habs)) {
+    try {
+      const localHabs = todasHabitaciones();
+      const localTxt = JSON.stringify(localHabs);
+      const remotoTxt = JSON.stringify(datos.estado.habs);
+      if (localTxt !== baseAntes.est.habs && remotoTxt !== baseAntes.est.habs && localTxt !== remotoTxt) {
+        datos = { ...datos, estado: { ...datos.estado, habs: fusionarHabs(JSON.parse(baseAntes.est.habs), localHabs, datos.estado.habs) } };
+        habsFusionadas = true;
+      }
+    } catch (e) {}
+  }
   const mios = {};
   if (locales && baseAntes.est) {
     for (const [k, v] of Object.entries(estado)) {
@@ -923,7 +978,18 @@ function aplicarRemoto(datos, conflicto = false, inicial = false) {
     a.mejor = a.mejor || {};
     for (const i of [0, 1]) a.mejor[i] = Math.max(a.mejor[i] || 0, (arcadeLocal.mejor || {})[i] || 0);
   }
-  if (JSON.stringify(estado.preguntas || null) !== JSON.stringify(datos.estado.preguntas || null) || JSON.stringify(estado.arcade || null) !== JSON.stringify(datos.estado.arcade || null)) {
+  let nombresCambiados = false;
+  if (nombresLocal && estado.pareja) {
+    if (!Array.isArray(estado.pareja.nombres)) estado.pareja.nombres = ['', ''];
+    for (const i of [0, 1]) {
+      const yoMismo = sync && sync.activo && sync.yo === i;
+      if (nombresLocal[i] && (!estado.pareja.nombres[i] || (yoMismo && estado.pareja.nombres[i] !== nombresLocal[i] && conflicto))) {
+        estado.pareja.nombres[i] = nombresLocal[i];
+        nombresCambiados = true;
+      }
+    }
+  }
+  if (habsFusionadas || nombresCambiados || JSON.stringify(estado.preguntas || null) !== JSON.stringify(datos.estado.preguntas || null) || JSON.stringify(estado.arcade || null) !== JSON.stringify(datos.estado.arcade || null)) {
     setTimeout(() => { if (sync && sync.activo) { sync.marcarCambio(); guardar(); } }, 500);
   }
   migrarTam(estado, datos.estado.tamV);

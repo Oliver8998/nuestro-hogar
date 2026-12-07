@@ -625,7 +625,8 @@ export class Arcade {
       g.fillText('◀ ▶  esquiva los muros · coge estrellas', W / 2, H * 0.67);
       g.fillStyle = '#ff9ff0';
       g.fillText('S = escudo · M = imán de estrellas', W / 2, H * 0.705);
-      const top = this.reto ? [{ n: this.reto.nombre, p: this.reto.record || 0 }] : this.datos().top.slice(0, 3);
+      const enviando = !!(this.reto && this.reto.duelo && this.reto.record === undefined);
+      const top = enviando ? [] : this.reto ? [{ n: this.reto.nombre, p: this.reto.record || 0 }] : this.datos().top.slice(0, 3);
       g.fillStyle = 'rgba(7,2,15,.6)';
       g.fillRect(W * 0.12, H * 0.1, W * 0.76, H * 0.29);
       g.strokeStyle = 'rgba(255,79,216,.7)';
@@ -634,12 +635,16 @@ export class Arcade {
       g.font = `900 ${Math.round(fs * 0.7)}px "Courier New", monospace`;
       g.fillStyle = '#ffe14d';
       g.shadowColor = '#ffe14d';
-      g.fillText(this.reto ? '- RÉCORD A BATIR -' : '- RÉCORDS -', W / 2, H * 0.145);
+      g.fillText(enviando ? '- RETO -' : this.reto ? '- RÉCORD A BATIR -' : '- RÉCORDS -', W / 2, H * 0.145);
       g.font = `900 ${Math.round(fs * 0.62)}px "Courier New", monospace`;
       const colores = ['#ffe14d', '#d9e6ff', '#ffb36b'];
       if (!top.length) {
         g.fillStyle = '#bff4ff';
-        g.fillText('¡SÉ EL PRIMERO!', W / 2, H * 0.26);
+        if (enviando) {
+          g.fillText('HAZ TU MEJOR MARCA', W / 2, H * 0.24);
+          g.font = `900 ${Math.round(fs * 0.45)}px "Courier New", monospace`;
+          g.fillText(`Y QUE ${String(this.reto.nombre || '').toUpperCase().slice(0, 12)} LA SUPERE`, W / 2, H * 0.31);
+        } else g.fillText('¡SÉ EL PRIMERO!', W / 2, H * 0.26);
       }
       top.forEach((x, i) => {
         const y = H * (0.205 + i * 0.065);

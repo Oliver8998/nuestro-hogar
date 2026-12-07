@@ -259,6 +259,12 @@ export class Juntos {
     if (recibido) {
       html += `<div class="jt-reto nuevo"><b>${otro} te ha retado a NEON RUN</b><p>Ha hecho <strong>${recibido.p}</strong> puntos. Tienes un solo intento para superarlo.</p><p class="jt-prenda">${esc(recibido.prenda)}</p><button class="primario" id="jt-aceptar">🕹️ Aceptar el reto</button></div>`;
     }
+    const o = this.otro();
+    if (!recibido && o && o.reto && d.resp && d.resp.id === o.reto.id && Date.now() - o.reto.t < 3 * 86400000) {
+      const mio = d.resp.p, suyo = o.reto.p;
+      const txt = mio > suyo ? `🏆 ¡Has superado el reto de ${otro}!` : mio < suyo ? `😅 No has podido con el reto de ${otro}` : '🤝 ¡Empate!';
+      html += `<div class="jt-reto"><b>${txt}</b><p>Tú ${mio} · ${otro} ${suyo}</p><p class="jt-prenda">${esc(o.reto.prenda)}</p></div>`;
+    }
     const res = this.resultadoMio();
     if (res) {
       const txt = res.mio > res.suyo ? `🏆 ¡Le has ganado a ${otro}!` : res.mio < res.suyo ? `😅 ${otro} te ha ganado` : '🤝 ¡Empate!';
@@ -294,7 +300,7 @@ export class Juntos {
     return `<h4 class="gen-sub">🏆 Marcador de la semana</h4>
       ${extra}
       <div class="jt-marcador">${filas.map(f => `<div class="jt-col${lider && (f.d.pts || 0) === max ? ' lider' : ''}">
-        <div class="jt-nombre">${lider && (f.d.pts || 0) === max ? '👑 ' : ''}${esc(f.i === yo ? `${this.nombre(f.i)} (tú)` : this.nombre(f.i))}</div>
+        <div class="jt-nombre">${lider && (f.d.pts || 0) === max ? '👑 ' : ''}${esc(f.i === yo ? (this.nombre(f.i) === 'Tú' ? 'Tú' : `${this.nombre(f.i)} (tú)`) : this.nombre(f.i))}</div>
         <div class="jt-pts">${f.d.pts || 0}<small> pts</small></div>
         <ul>${DETALLE.map(([k, ic, uno, varios]) => { const n = (f.d.det || {})[k] || 0; return `<li>${ic} ${n} ${n === 1 ? uno : varios}</li>`; }).join('')}</ul>
         <div class="jt-copas">🏆 ${f.d.copas || 0} ${f.d.copas === 1 ? 'semana ganada' : 'semanas ganadas'}</div>
@@ -357,6 +363,7 @@ export class Juntos {
         this.mio().reto = { id, prenda, p, t: Date.now() };
         this.ctx.guardar();
         this.ctx.avisarPareja('reto', `🕹️ Te ha retado a NEON RUN con ${p} puntos. ${prenda}`);
+        if (this.ctx.ui && this.ctx.ui.aviso) setTimeout(() => this.ctx.ui.aviso(`🕹️ Reto enviado: ${this.nombre(1 - this.yo())} tiene que superar ${p} puntos`), 400);
       }
     });
   }
@@ -375,6 +382,7 @@ export class Juntos {
         this.ctx.guardar();
         const txt = p > r.p ? `🏆 Te ha ganado el reto: ${p} a ${r.p}` : p < r.p ? `😅 Ha perdido tu reto: ${p} a ${r.p}. ¡Ganas tú!` : `🤝 Empate en el reto: ${p} a ${r.p}`;
         this.ctx.avisarPareja('reto', txt);
+        if (this.ctx.ui && this.ctx.ui.aviso) setTimeout(() => this.ctx.ui.aviso(p > r.p ? `🏆 ¡Has ganado el reto! ${p} a ${r.p}` : p < r.p ? `😅 Has perdido el reto: ${p} a ${r.p}. ${r.prenda}` : `🤝 Empate: ${p} a ${r.p}`), 400);
       }
     });
   }
