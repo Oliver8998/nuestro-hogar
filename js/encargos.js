@@ -188,7 +188,7 @@ export class Encargos {
   mostrarPlantado() {
     const d = this.datos();
     if (!d.plantados || !d.plantados.length) return;
-    if (document.querySelector('#dialogo.abierto') || document.querySelector('#minijuego.abierto') || document.querySelector('.hoja.abierta')) return;
+    if (document.querySelector('#dialogo.abierto') || document.querySelector('#minijuego.abierto:not(.oculto)') || document.querySelector('#juego.abierto:not(.oculto)') || document.querySelector('#arcade, .hoja.abierta, .pantalla.abierta')) return;
     let vistos = [];
     try { vistos = JSON.parse(localStorage.getItem('hogar-plantados') || '[]'); } catch (e) {}
     const p = d.plantados.find(x => !vistos.includes(x.id));

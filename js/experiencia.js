@@ -140,7 +140,8 @@ export class Experiencia {
     const gemas = (ahora - antes) * 3;
     e.gemas = (e.gemas || 0) + gemas;
     this.ctx.refrescarHud();
-    this.pendiente = { antes, ahora, monedas, tickets, gemas };
+    const p = this.pendiente;
+    this.pendiente = p ? { antes: Math.min(p.antes, antes), ahora: Math.max(p.ahora, ahora), monedas: p.monedas + monedas, tickets: (p.tickets || 0) + tickets, gemas: (p.gemas || 0) + gemas } : { antes, ahora, monedas, tickets, gemas };
     this.mostrarSubida();
   }
 
@@ -151,7 +152,9 @@ export class Experiencia {
   ocupado() {
     if (Date.now() < (this.retenidoHasta || 0)) return true;
     const dlg = document.getElementById('dialogo');
-    return (dlg && dlg.classList.contains('abierto')) || this.ctx.ocupado();
+    const ui = this.ctx.ui;
+    const enCola = !!(ui && ((ui.dialogosPendientes && ui.dialogosPendientes.some(d => !d.cancelado)) || (ui.colaAuto && ui.colaAuto.some(d => !d.cancelado))));
+    return (dlg && dlg.classList.contains('abierto')) || enCola || this.ctx.ocupado();
   }
 
   mostrarSubida() {

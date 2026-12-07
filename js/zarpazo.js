@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { SEGMENTOS, PIEZAS_PREMIO, COLOR_REGALO, poolDe } from './ruleta.js';
 import { RAREZAS, infoItem } from './catalogo.js';
-import { crearModeloMascota, ponerClip } from './modeloMascota.js';
+import { crearModeloMascota, ponerClip, ponerPelaje } from './modeloMascota.js';
 import { ESPECIES } from './mascotas.js';
 
 const G = -7.2;
@@ -175,10 +175,11 @@ function texturaMadera() {
 }
 
 export class Zarpazo {
-  constructor({ ev, ui, nombreGato }) {
+  constructor({ ev, ui, nombreGato, razaGato }) {
     this.ev = ev;
     this.ui = ui;
     this.nombreGato = nombreGato || 'Michi';
+    this.razaGato = razaGato || null;
     this.colisores = [];
     this.estado = 'apuntar';
     this.reparto = barajar(REPARTO);
@@ -504,6 +505,7 @@ export class Zarpazo {
   montarGato() {
     try {
       const p = crearModeloMascota('gato', ESPECIES);
+      if (this.razaGato) try { ponerPelaje(p, this.razaGato); } catch (e) {}
       this.gato = p;
       const alto = new THREE.Box3().setFromObject(p.raiz).getSize(new THREE.Vector3()).y || 1;
       p.raiz.scale.multiplyScalar(0.5 / alto);

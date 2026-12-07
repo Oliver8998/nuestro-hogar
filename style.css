@@ -3748,7 +3748,7 @@ body.colgando #lateral, body.colgando #chips-vida, body.colgando #menu-objeto, b
 .sueno-meta.hecha .sm-barra i { background: var(--verde); }
 .sueno-botones { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 
-body.modo-cine #hud, body.modo-cine #lateral, body.modo-cine #aviso, body.modo-cine #barra, body.modo-cine .chips { opacity: 0 !important; pointer-events: none !important; transition: opacity .6s; }
+body.modo-cine #hud, body.modo-cine #lateral, body.modo-cine #aviso, body.modo-cine #barra, body.modo-cine .chips, body.modo-cine #flechas-planta, body.modo-cine #btn-centrar, body.modo-cine #chip-reparto, body.modo-cine .aviso-suave, body.modo-cine #menu { opacity: 0 !important; pointer-events: none !important; transition: opacity .6s; }
 #final-sueno { position: fixed; inset: 0; z-index: 400; pointer-events: auto; animation: sf-entra .8s ease; }
 #final-sueno.saliendo { opacity: 0; transition: opacity .6s; }
 @keyframes sf-entra { from { opacity: 0; } }
@@ -4815,3 +4815,7 @@ body:has(#dialogo.abierto) #modo-ampliar * { pointer-events: none !important; }
 .jt-espera b { font-size: 17px; }
 .jt-espera p { color: #7a5a3a; font-weight: 600; line-height: 1.4; margin: 0; }
 .jt-espera .jt-codigo { background: #fff3e2; border-radius: 12px; padding: 10px 12px; }
+/* Con un diálogo abierto no se puede tocar lo que queda detrás (barra de visita, colocar cuadros) */
+body:has(#dialogo.abierto) #visita-barra,
+body:has(#dialogo.abierto) #colocar-cuadro,
+body:has(#dialogo.abierto) #colocar-pared { pointer-events: none; filter: brightness(.6); }

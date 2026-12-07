@@ -1,6 +1,6 @@
 {
   "name": "our-place",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "private": true,
   "scripts": {
     "app": "node app/construir.mjs && npx cap sync android",

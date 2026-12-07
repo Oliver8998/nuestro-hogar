@@ -1685,3 +1685,20 @@ Arreglos tras jugar una partida entera:
 - Juntos: hasta que entra la pareja/amigo enseña una pantalla explicando qué es y dónde está el código (flags `entro0`/`entro1`).
 - El alquiler del casero se fija al anunciarlo y es el que se cobra.
 - App 1.0.6.
+
+## v251
+Repaso completo hasta el final (nivel 30, todo el edificio, jardín, inmobiliaria, historia 10/10, 3 mascotas y escena final). Probados también los 25 trabajos, 36 favores, 18 minijuegos de reparar/limpiar, 5 juegos, los 46 usos de muebles y los 310 objetos de la tienda sin errores. Arreglado:
+- El sueño "Todas las obras hechas" era imposible (pedía 15 obras que ya no existen): ahora es "Todo el edificio vuestro" (3 plantas + azotea + jardín). El logro "¡Más espacio!" cuenta ampliar o comprar planta.
+- Mascotas contadas en toda la casa (no solo en la habitación actual) para el sueño de la familia, logros, misiones diarias y tarea de comer.
+- El jardín se ve al momento al terminar la obra (antes hacía falta recargar). Texto de la obra exterior: barro, no pintura.
+- Subidas de nivel: se juntan si llegan varias seguidas y ya no salen desordenadas ni repetidas.
+- Diálogos: no se puede tocar la barra de visita (ni la de colgar cuadros) por detrás de un diálogo; el "Regalo para Mamá" se quedaba abierto en casa.
+- Zarpazo: el gato de la estantería es de la raza de vuestro gato.
+- Favor "Cometa": error al perder la última vida. Los juegos paran sus bucles al llegar a la pantalla final. Avisos de favores caducados no salen en mitad de un trabajo.
+- Inmobiliaria: botón ‹ al volver tras alquilar; al vender con inquilino avisa y os da lo de la hucha.
+- Reto semanal "Entrad los dos 4 días" sin pareja: pasa a "Entrad 4 días".
+- Vecinos: ahora son "de la calle" con su portal (antes vivían en plantas que son vuestras).
+- Recuerdos de plantas bien escritos ("Compramos la 1ª planta", "Compramos el bajo").
+- Reformas: "las luces de la 3ª planta". El menú de la mascota/mueble se esconde con una hoja abierta. La escena final esconde flechas y chips, y el premio sale cuando acaba.
+- Más textos traducidos al inglés.
+- App 1.0.7.

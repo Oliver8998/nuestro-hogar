@@ -91,7 +91,7 @@ export const LOGROS = [
   { id: 'acogedor80', icono: '🕯️', nombre: 'Hogar, dulce hogar', texto: 'Llegad a 80 de acogedor', check: c => c.acogedor() >= 80 },
   { id: 'coleccion', icono: '📚', nombre: 'Completistas', texto: 'Completad una colección', check: c => c.colecciones() >= 1 },
   { id: 'colecciones4', icono: '🏆', nombre: 'Museo', texto: 'Completad 4 colecciones', check: c => c.colecciones() >= 4 },
-  { id: 'mudanza', icono: '🏗️', nombre: '¡Más espacio!', texto: 'Haced vuestra primera obra en casa', check: c => c.nivelCasa() >= 1 || c.obras() >= 1 },
+  { id: 'mudanza', icono: '🏗️', nombre: '¡Más espacio!', texto: 'Ampliad el piso o comprad una planta', check: c => c.nivelCasa() >= 1 || c.obras() >= 1 },
   { id: 'mansion', icono: '🏰', nombre: 'Vida de lujo', texto: 'Llegad al nivel 20', check: c => c.nivelCasa() >= 4 || c.nivelXp() >= 20 },
   { id: 'racha7', icono: '🔥', nombre: 'Constantes', texto: 'Entrad 7 días seguidos', check: c => c.racha() >= 7 },
   { id: 'ruleta', icono: '🎰', nombre: 'Con suerte', texto: 'Conseguid un objeto legendario', check: c => c.tieneLegendario() },

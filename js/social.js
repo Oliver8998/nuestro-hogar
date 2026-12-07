@@ -51,7 +51,7 @@ const BANO = (x = {}) => [
 
 export const VECINOS = {
   mama: {
-    nombre: 'Mamá', icono: '👵', piso: 'Casa de Mamá', planta: '5º', record: 640, likes: 31, nivel: 3,
+    nombre: 'Mamá', icono: '👵', piso: 'Casa de Mamá', planta: 'Nº 7 · 5º', record: 640, likes: 31, nivel: 3,
     saludo: '¡Ay, qué alegría que vengáis! Pasad, pasad, que tengo las plantas sedientas.',
     gracias: ['¡Qué detalle, cariño! Os lo guardo con mucho amor.', 'Uy, no hacía falta… ¡pero me encanta!'],
     habs: [
@@ -79,7 +79,7 @@ export const VECINOS = {
     suciedad: [['polvo', 0.4, 0.5], ['telarana', 0, 0]]
   },
   mateo: {
-    nombre: 'Mateo', icono: '🤓', piso: 'Piso de Mateo', planta: '2ºB', record: 1420, likes: 12, nivel: 1,
+    nombre: 'Mateo', icono: '🤓', piso: 'Piso de Mateo', planta: 'Nº 9 · 2ºB', record: 1420, likes: 12, nivel: 1,
     saludo: 'Hola, vecinos… perdonad el desorden. ¿Os atrevéis con mi récord en la recreativa?',
     gracias: ['Vaya… gracias. Nadie me regala nunca nada.', '¡Esto es justo lo que necesitaba! Bueno, creo.'],
     habs: [
@@ -102,7 +102,7 @@ export const VECINOS = {
     suciedad: [['polvo', -0.5, 0.4], ['barro', 0.3, -0.2], ['bichos', 0.5, 0.6]]
   },
   sol: {
-    nombre: 'Sol', icono: '🌻', piso: 'Estudio de Sol', planta: '4ºA', record: 980, likes: 57, nivel: 1, azoteaJardin: true,
+    nombre: 'Sol', icono: '🌻', piso: 'Estudio de Sol', planta: 'Nº 11 · 4ºA', record: 980, likes: 57, nivel: 1, azoteaJardin: true,
     saludo: '¡Bienvenidos a mi jungla! Si veis una planta mustia, salvadla, porfa 🌿',
     gracias: ['¡AAAH, me encanta! Ahora mismo lo pongo.', '¡Sois los mejores vecinos del mundo!'],
     habs: [
@@ -122,7 +122,7 @@ export const VECINOS = {
     suciedad: [['barro', -0.3, 0.3]]
   },
   amigos: {
-    nombre: 'Dani', icono: '🎮', piso: 'Piso de Dani', planta: '3ºC', record: 2150, likes: 22, nivel: 2,
+    nombre: 'Dani', icono: '🎮', piso: 'Piso de Dani', planta: 'Nº 9 · 3ºC', record: 2150, likes: 22, nivel: 2,
     saludo: '¡Ey! Mi casa es vuestra casa. Si me ganáis en la arcade os invito a algo.',
     gracias: ['¡Toma ya! Gracias, de verdad.', '¡Me flipa! Os debo una.'],
     habs: [
@@ -144,7 +144,7 @@ export const VECINOS = {
     suciedad: [['polvo', 0.2, 0.6], ['caca', -0.6, -0.4], ['barro', 0.6, -0.5], ['telarana', 0, 0]]
   },
   lola: {
-    nombre: 'Pilar', icono: '🛍️', piso: 'Casa de Pilar', planta: 'Bajo B', record: 760, likes: 44, nivel: 4,
+    nombre: 'Pilar', icono: '🛍️', piso: 'Casa de Pilar', planta: 'Nº 3 · Bajo B', record: 760, likes: 44, nivel: 4,
     saludo: '¡Hola, clientes favoritos! Aquí guardo lo que no cabe en la tienda… y alguna sorpresa.',
     gracias: ['¡Qué apañados! Esto lo pongo en el escaparate.', '¡Gracias, tesoros! Lo voy a cuidar un montón.'],
     habs: [
@@ -236,7 +236,7 @@ export class Social {
     }).join('');
     const cuerpo = ui.abrirGen('🏘️ Social', `
       <p class="gen-intro">Visitad a vuestros vecinos y amigos: dadles un me gusta, dejadles regalos, regadles las plantas, limpiad un poco o batid su récord en la arcade. Algunos días hay una 💎 escondida que solo encuentra quien visita…</p>
-      <h4 class="gen-sub">🏢 Vecinos del edificio</h4>
+      <h4 class="gen-sub">🏘️ Vecinos de la calle</h4>
       <div class="vecinos">${vecinos}</div>
       <h4 class="gen-sub">👫 Amigos</h4>
       <div class="codigo-propio">${sync.activo ? `Vuestro código para que os visiten:<b>${sync.codigo}</b>` : 'Conectad la casa desde el menú principal para que vuestros amigos os puedan visitar.'}</div>
@@ -496,7 +496,7 @@ export class Social {
     if (this.ctx.visitando && this.ctx.visitando()) this.volver(true);
     const { ui } = this.ctx;
     ui.cerrarHojas();
-    ui.aviso(`🛗 Subiendo al ${v.planta}…`);
+    ui.aviso(`🚶 Yendo a ${v.piso.toLowerCase().startsWith('casa') ? 'la' : 'el'} ${v.piso.charAt(0).toLowerCase() + v.piso.slice(1)}…`);
     const datos = { estado: this.estadoVecino(id) };
     this.visita = { codigo: `npc-${id}`, npc: id, datos, nombre: v.piso, hab: 0 };
     this.npc = { id, hab: 0, fig: null, ruta: [], est: 'idle', t: 4, tFuera: 0, llegar: false };

@@ -415,7 +415,7 @@ export function jugarPinball(j, s) {
   const lucesArriba = [0, 1, 2].map(i => ({ x: cx - 50 + i * 50, y: arriba + 46, on: false }));
   const dianas = [0, 1, 2].map(i => ({ x: izq + 4, y: arriba + 230 + i * 34, caida: false, luz: 0 }));
   let bola = null, bolas = 3, puntos = 0, multi = 1, tt = 0, fin = false, espera = 0.6, mensaje = null, salvar = 0;
-  const marcar = () => marcador(j, `🎱 ${puntos} · bolas: ${'●'.repeat(bolas)}${multi > 1 ? ` · ×${multi}` : ''}`);
+  const marcar = () => marcador(j, `🎱 ${puntos} · bolas: ${'●'.repeat(Math.max(0, bolas))}${multi > 1 ? ` · ×${multi}` : ''}`);
   marcar();
   const sumar = (n, x, y) => { puntos += n * multi; if (x !== undefined) L.flotar(x, y - 16, `+${n * multi}`, '#f2c15b'); marcar(); };
   const sacar = () => { bola = { x: (carril + der) / 2, y: abajo - 20, vx: 0, vy: -(1150 + Math.random() * 120) }; salvar = 6; s.sonido.ruido && s.sonido.ruido(0.25, { volumen: 0.06, freq: 500, q: 0.7 }); };

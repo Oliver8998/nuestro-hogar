@@ -340,6 +340,13 @@ function habsCasa(e = estado) {
   return lista;
 }
 
+function partesEdificio(e = estado) {
+  const habs = habsCasa(e);
+  const plantas = habs.filter((n, i) => i > 0 && n !== 'Azotea' && !EXTERIORES[n]).length;
+  const jardin = OBRAS.find(o => o.id === 'jardin');
+  return Math.min(3, plantas) + (habs.includes('Azotea') ? 1 : 0) + (jardin && obraHecha(jardin, e) ? 1 : 0);
+}
+
 function obraHecha(o, e = estado) {
   if (o.id === 'jardin') return !!e.azoteaJardin || e.patio === 'jardin';
   if (o.filas) return (e.salonFilas || 0) >= o.filas;
@@ -2122,7 +2129,7 @@ async function adoptar(especie, gratis = false, raza = null) {
   pista('🐾', `Adopción: ${nr}`);
   ui.cerrarHojas();
   const m = mascotas.adoptar(especie, nombre, raza);
-  pareja.recordar(mascotas.lista.length === 1 ? 'mascota' : null, '🐾', `Adoptamos a ${nombre} (${nr.toLowerCase()})`);
+  pareja.recordar(mascotas.todas().length === 1 ? 'mascota' : null, '🐾', `Adoptamos a ${nombre} (${nr.toLowerCase()})`);
   sonido.premio();
   ui.aviso(`🏠 ¡Bienvenido a casa, ${nombre}!`);
   seleccionarMascota(m);
@@ -2356,8 +2363,8 @@ const ui = new UI(miniaturas, {
     return ok;
   },
   alEstadoRuleta() {
-    const gato = mascotas.lista.find(m => m.especie === 'gato');
-    return { gratis: estado.gratis, tickets: estado.tickets, coste: costeTirada(), monedas: estado.monedas, nombreGato: gato ? gato.nombre : null };
+    const gato = mascotas.todas().find(m => m.especie === 'gato');
+    return { gratis: estado.gratis, tickets: estado.tickets, coste: costeTirada(), monedas: estado.monedas, nombreGato: gato ? gato.nombre : null, razaGato: gato ? gato.raza || null : null };
   },
   alGirar(indiceForzado, op = {}) {
     if (estado.gratis) estado.gratis = false;
@@ -2713,7 +2720,7 @@ function contexto() {
     arreglado: id => est.arreglos.includes(id),
     tieneMueble: id => gestor.muebles.some(m => m.userData.def.id === id || m.userData.def.como === id),
     paredesPintadas: () => Math.max(est.paredes.filter(p => p !== null && p !== undefined).length, sala.paredesPintadas()),
-    numMascotas: () => mascotas.lista.length,
+    numMascotas: () => mascotas.todas().length,
     numMuebles: () => idsEnCasa().filter(id => id !== 'colchon' && id !== 'caja').length,
     limpieza: () => suciedad.limpieza(),
     reformaCompleta: () => nivelCasa() > 0 || (estado.reforma || sala.progreso()).hechos >= (estado.reforma || sala.progreso()).total,
@@ -2724,7 +2731,7 @@ function contexto() {
     acogedor: () => acogedor().total,
     colecciones: () => (estado.colecciones || []).length,
     nivelCasa,
-    obras: () => (estado.obras || []).length,
+    obras: () => (estado.obras || []).length + partesEdificio() + (estado.tamSalon || estado.salonFilas ? 1 : 0),
     nivelXp: () => nivelXp(),
     racha: () => (estado.racha && estado.racha.n) || 0,
     hora: () => new Date().getHours(),
@@ -2841,9 +2848,9 @@ function hacerMiCuarto(i) {
   guardar();
 }
 
-function cambiarHabitacion(i) {
+function cambiarHabitacion(i, forzar = false) {
   const actual = estado.habActual || 0;
-  if (i === actual) return;
+  if (i === actual && !forzar) return;
   if (i === INV && !estado.inversion) return;
   if (controles.seleccionado) controles.seleccionar(null);
   mascotaSel = null;
@@ -2968,7 +2975,7 @@ function confirmarPlanta(n, nombre, precio) {
   estado.habs = todasHabitaciones();
   registrar('obra');
   if (experiencia) experiencia.ganar(80);
-  pareja.recordar(null, iconoHab(nombre), n === PLANTA_AZOTEA ? 'Compramos la azotea del edificio' : `Compramos la ${nombrePlanta(n)} planta para ${nombre.toLowerCase()}`);
+  pareja.recordar(null, iconoHab(nombre), n === PLANTA_AZOTEA ? 'Compramos la azotea del edificio' : `${n === 0 ? 'Compramos el bajo' : `Compramos la ${nombrePlanta(n)} planta`}${/^(planta \d+ª?|el bajo)$/i.test(nombre) ? '' : ` para ${nombre.toLowerCase()}`}`);
   sonido.premio();
   guardar();
   refrescarHud();
@@ -3442,7 +3449,7 @@ function abrirObras(atras = null) {
     const o = OBRAS.find(x => x.id === b.dataset.id);
     ui.dialogo({
       titulo: `${o.icono} ${o.nombre}`,
-      texto: `¿Hacemos la obra por 🪙 ${o.precio}? Llegará sin pintar y llena de polvo, así que tocará dejarla bonita.`,
+      texto: o.exterior ? `¿Hacemos la obra por 🪙 ${o.precio}? Los obreros lo dejarán todo lleno de barro, así que tocará limpiarlo.` : `¿Hacemos la obra por 🪙 ${o.precio}? Llegará sin pintar y llena de polvo, así que tocará dejarla bonita.`,
       botones: [
         { texto: 'Mejor luego', tipo: 'secundario' },
         { texto: `🏗️ Hacer obra · 🪙 ${o.precio}`, tipo: 'primario', accion: () => setTimeout(() => hacerObra(o.id), 250) }
@@ -3485,7 +3492,7 @@ function hacerObra(id) {
     }, 600 + k * 200);
   }
   if (i >= 0) {
-    cambiarHabitacion(i);
+    cambiarHabitacion(i, o.id === 'jardin');
     const sucio = o.exterior ? ['barro', 'barro', 'polvo', 'polvo'] : ['polvo', 'polvo', 'polvo', 'telarana', 'telarana', 'barro', 'bichos'];
     sucio.forEach((t, k) => setTimeout(() => {
       if ((estado.habActual || 0) === i) suciedad.anadir(t);
@@ -3658,7 +3665,7 @@ function revisarProgreso() {
 function asegurarDiarias() {
   const hoy = new Date().toDateString();
   if (!estado.diarias || estado.diarias.dia !== hoy) {
-    estado.diarias = { dia: hoy, lista: nuevasDiarias(mascotas.lista.length > 0) };
+    estado.diarias = { dia: hoy, lista: nuevasDiarias(mascotas.todas().length > 0) };
   }
 }
 
@@ -3726,9 +3733,14 @@ async function limpiarVentana() {
 const RETOS_SEMANA = [
   { id: 'monedas', icono: '🪙', texto: 'Ganad 600 monedas entre los dos', meta: 600, valor: s => s.monedas || 0 },
   { id: 'limpiar', icono: '🧹', texto: 'Limpiad 15 cosas entre los dos', meta: 15, valor: s => s.limpiar || 0 },
-  { id: 'dias', icono: '💑', texto: 'Entrad los dos 4 días esta semana', meta: 4, valor: s => (sync && sync.activo ? Math.min((s.dias[0] || []).length, (s.dias[1] || []).length) : (s.dias[0] || []).length) }
+  { id: 'dias', icono: '💑', texto: 'Entrad los dos 4 días esta semana', textoSolo: 'Entrad 4 días esta semana', meta: 4, valor: s => (sync && sync.activo && otroUnido() ? Math.min((s.dias[0] || []).length, (s.dias[1] || []).length) : (s.dias[sync && sync.activo ? sync.yo : 0] || []).length) }
 ];
 const PREMIO_RETO = { monedas: 150, tickets: 0 };
+
+function otroUnido() {
+  const otro = 1 - (sync && sync.activo ? sync.yo : 0);
+  return !!estado[`entro${otro}`];
+}
 
 function claveSemana(t = Date.now()) {
   const d = new Date(t);
@@ -3752,7 +3764,7 @@ function retosSemana() {
     const v = Math.min(r.meta, r.valor(s));
     const hecho = s.reclamados.includes(r.id);
     return {
-      icono: r.icono, texto: r.texto, progreso: v, meta: r.meta, premioTexto: textoPremio(PREMIO_RETO),
+      icono: r.icono, texto: r.textoSolo && !(sync && sync.activo && otroUnido()) ? r.textoSolo : r.texto, progreso: v, meta: r.meta, premioTexto: textoPremio(PREMIO_RETO),
       estado: hecho ? 'hecha' : v >= r.meta ? 'lista' : 'curso',
       accion: () => {
         if (s.reclamados.includes(r.id)) return;
@@ -4068,7 +4080,7 @@ async function llenarRegadera(m = null) {
 const arcade = new Arcade({ estado, sonido, get sync() { return sync; }, guardar: () => guardar() });
 const PLANTAS_TAREA = ['planta', 'cactus', 'jarron', 'cerezo', 'rosas', 'maceta-grande', 'monstera', 'bonsai', 'tulipanes'];
 function puedeTarea(ev) {
-  if (ev === 'comer') return mascotas.lista.length > 0;
+  if (ev === 'comer') return mascotas.todas().length > 0;
   if (ev === 'cocinar') return tieneCocinaEnCasa() || habsCasa().includes('Cocina');
   if (ev === 'regar') return (estado.habs || []).some(h => h && (h.muebles || []).some(m => PLANTAS_TAREA.includes(m.id)));
   return true;
@@ -4123,13 +4135,13 @@ const sueno = new Sueno({
   valores: () => {
     const conf = encargos ? Object.values(encargos.datos().conf) : [];
     return {
-      obras: OBRAS.filter(o => obraHecha(o)).length,
-      totalObras: OBRAS.length,
+      obras: partesEdificio(),
+      totalObras: 5,
       nivel: nivelXp(),
       acogedor: Math.max(estado.acogedorMax || 0, enPiso() ? 0 : acogedor().total),
       album: album.cuantas(),
       albumTotal: album.total(),
-      mascotas: mascotas.lista.length,
+      mascotas: mascotas.todas().length,
       recuerdos: (estado.recuerdos || []).length,
       queridos: conf.filter(c => c >= 80).length,
       dias: estado.diasJugados || 1,
@@ -4915,6 +4927,7 @@ casa2 = new Casa2({
   nivelCasa,
   multReforma: () => multOferta('reforma'),
   nombreHabitacion: () => nombreHab(estado.habActual || 0),
+  sitioHabitacion: () => ((estado.habActual || 0) === 0 ? sitioPrincipal() : `«${nombreHab(estado.habActual || 0)}»`),
   aplicarEstilo: () => aplicarEstiloCasa(),
   pedirReforma: (...a) => pedirReforma(...a),
   pedidosLlenos: () => pedidosLlenos(),
@@ -6152,6 +6165,10 @@ function colocarMenu(dt) {
     if (!paredObjs.puntoMenu(puntoMenu)) return;
   } else return;
   if (controles.modo === 'arrastrar' || controles.modo === 'gesto' || controles.modo === 'colocar' || controles.modo === 'pared') {
+    ui.posicionarMenu(null);
+    return;
+  }
+  if (ui.hojaAbierta || document.querySelector('.pantalla.abierta')) {
     ui.posicionarMenu(null);
     return;
   }

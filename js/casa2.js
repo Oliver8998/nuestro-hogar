@@ -545,7 +545,7 @@ export class Casa2 {
     const compras = this.datos().compras;
     const hab = this.ctx.nombreHabitacion();
     const cuerpo = ui.abrirGen('Reformas', `
-      <p class="gen-intro">${fuera ? 'Estáis fuera: aquí solo valen las bombillas. Entrad en una habitación para cambiar suelo, papel o ventana.' : `Cambiad el suelo, el papel, la ventana y las luces de <b>${hab}</b>. Lo que compréis se puede poner en todas las habitaciones.`}</p>
+      <p class="gen-intro">${fuera ? 'Estáis fuera: aquí solo valen las bombillas. Entrad en una habitación para cambiar suelo, papel o ventana.' : `Cambiad el suelo, el papel, la ventana y las luces de <b>${this.ctx.sitioHabitacion ? this.ctx.sitioHabitacion() : hab}</b>. Lo que compréis se puede poner en todas las habitaciones.`}</p>
       ${this.precio({ precio: 1000 }) < 1000 ? `<div class="oferta-banner"><span>🪵</span><div><b>🏷️ Oferta de hoy · -${Math.round((1 - this.precio({ precio: 1000 }) / 1000) * 100)}%</b><small>Todas las reformas están rebajadas solo hoy</small></div></div>` : ''}
       <div class="reforma-tabs">${CATS.map(c => `<button data-cat="${c.id}" class="${c.id === cat ? 'activa' : ''}">${c.icono}<small>${c.nombre}</small></button>`).join('')}</div>
       ${cat === 'marco' && !fuera ? `<button class="reforma-otra-ventana">➕ Añadir otra ventana · 🪙 ${PRECIO_VENTANA}<small>Mantened pulsada una ventana para moverla o cambiarle el tamaño</small></button>` : ''}

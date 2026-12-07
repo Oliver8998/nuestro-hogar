@@ -196,6 +196,11 @@ export class Juegos {
   }
 
   final(texto, puntos) {
+    if (this.alTerminar) {
+      const f = this.alTerminar;
+      this.alTerminar = null;
+      try { f(); } catch (e) {}
+    }
     clearInterval(this.reloj);
     this.reloj = null;
     this.tiempo(null);

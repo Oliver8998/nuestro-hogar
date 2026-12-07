@@ -77,7 +77,7 @@ const LISTA = {
     const estante = caja.querySelector('.ls-estante');
     let ronda = 0, vidas = 2, seq = [], paso = 0, fase = 'mira', completas = 0;
     let orden = PRODUCTOS.slice();
-    const pintar = () => marcador(j, `📝 Lista ${Math.min(ronda + 1, RONDAS)} de ${RONDAS} · ${'❤️'.repeat(vidas)}${'🤍'.repeat(2 - vidas)}`);
+    const pintar = () => marcador(j, `📝 Lista ${Math.min(ronda + 1, RONDAS)} de ${RONDAS} · ${'❤️'.repeat(Math.max(0, vidas))}${'🤍'.repeat(2 - vidas)}`);
     const montarEstante = () => {
       estante.innerHTML = orden.map(p => `<button data-p="${p}">${p}</button>`).join('');
       estante.querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); elegirP(b); }));

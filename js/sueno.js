@@ -4,7 +4,7 @@ import { idioma } from './i18n.js';
 const LOCAL = () => (idioma() === 'en' ? 'en-GB' : 'es-ES');
 
 export const METAS = [
-  { id: 'obras', icono: '🏗️', texto: 'Todas las obras hechas', meta: v => v.totalObras, valor: v => v.obras },
+  { id: 'obras', icono: '🏢', texto: 'Todo el edificio vuestro (plantas, azotea y jardín)', meta: v => v.totalObras, valor: v => v.obras },
   { id: 'nivel', icono: '⭐', texto: 'Llegar al nivel 30', meta: () => 30, valor: v => v.nivel },
   { id: 'acogedor', icono: '🛋️', texto: 'Una casa acogedora de verdad (90 puntos)', meta: () => 90, valor: v => v.acogedor },
   { id: 'album', icono: '📒', texto: 'El álbum casi lleno (80 %)', meta: v => Math.ceil(v.albumTotal * 0.8), valor: v => v.album },
@@ -183,7 +183,7 @@ export class Sueno {
       document.body.classList.remove('modo-cine');
       cam.zoomObj = zoomAntes || cam.zoomFit || 1;
       cam.libre = false;
-      if (primeraVez && !d.final) this.premioFinal();
+      if (primeraVez && !d.final) setTimeout(() => this.premioFinal(), 650);
     };
     const fin = setTimeout(terminar, 600 + frases.length * 3600 + 3500);
     capa.addEventListener('click', () => {

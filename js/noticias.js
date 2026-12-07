@@ -173,7 +173,7 @@ const TRUCOS_EXTRA = [
   ['📸', 'En modo foto podéis hacer que posen las mascotas antes de disparar.'],
   ['🎞️', 'Las fotos del día se guardan solas. Mirad cómo ha ido cambiando la casa.'],
   ['🧩', 'Las colecciones del álbum dan premio al completarlas.'],
-  ['⭐', 'Subir de nivel desbloquea nuevas plantas del edificio y más muebles en la tienda.'],
+  ['⭐', 'Subir de nivel desbloquea la inmobiliaria, el jardín y más muebles en la tienda.'],
   ['💼', 'Si os faltan monedas, un trabajo rápido siempre ayuda.'],
   ['🗓️', 'Las misiones del día se renuevan cada mañana.'],
   ['🌧️', 'Los días de lluvia la ventana se moja. ¡Buen día para quedarse en casa!'],

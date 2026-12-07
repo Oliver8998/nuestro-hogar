@@ -717,7 +717,7 @@ export class UI {
       this.cerrarHojas();
       const { Zarpazo } = await import('./zarpazo.js');
       const e = this.ev.alEstadoRuleta();
-      this.zarpazo = new Zarpazo({ ev: this.ev, ui: this, nombreGato: e.nombreGato });
+      this.zarpazo = new Zarpazo({ ev: this.ev, ui: this, nombreGato: e.nombreGato, razaGato: e.razaGato });
       this.zarpazo.alCerrar = () => { this.zarpazo = null; this.pintarBotonRuleta && this.pintarBotonRuleta(); };
       await this.zarpazo.abrir();
       return;

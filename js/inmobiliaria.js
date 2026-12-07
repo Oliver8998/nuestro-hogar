@@ -164,9 +164,11 @@ export class Inmobiliaria {
     if (!p) return;
     const valor = this.valorVenta();
     const ganancia = valor - p.precio;
+    const inq = p.inquilino ? INQUILINOS.find(x => x.id === p.inquilino.id) : null;
+    const hucha = this.hucha();
     ui.dialogo({
       titulo: `🏷️ Vender ${p.calle}`,
-      texto: `Os dan 🪙 ${valor} (lo comprasteis por 🪙 ${p.precio}, ${ganancia >= 0 ? `ganáis ${ganancia}` : `perdéis ${-ganancia}`}). Los muebles se quedan en el piso. ¿Vendemos?`,
+      texto: `Os dan 🪙 ${valor} (lo comprasteis por 🪙 ${p.precio}, ${ganancia >= 0 ? `ganáis ${ganancia}` : `perdéis ${-ganancia}`}). Los muebles se quedan en el piso.${inq ? ` ${inq.nombre} tendrá que buscarse otro sitio${hucha > 0 ? ` (os lleváis también los 🪙 ${hucha} de la hucha)` : ''}.` : ''} ¿Vendemos?`,
       botones: [
         { texto: 'Todavía no', tipo: 'secundario' },
         {
@@ -174,8 +176,9 @@ export class Inmobiliaria {
             if (!this.piso) return;
             this.ctx.salir();
             this.ctx.limpiarRastro();
+            const extra = this.hucha();
             this.estado.inversion = null;
-            this.estado.monedas += valor;
+            this.estado.monedas += valor + extra;
             this.estado.pisosVendidos = (this.estado.pisosVendidos || 0) + 1;
             this.ctx.ganarXp(Math.max(60, Math.round(Math.max(0, ganancia) / 10)));
             this.ctx.registrar('venta');
@@ -336,6 +339,8 @@ export class Inmobiliaria {
   }
 
   abrir(atras = null) {
+    if (atras) this.atras = atras;
+    else atras = this.atras || null;
     const { ui } = this.ctx;
     const p = this.piso;
     if (!this.desbloqueada()) {

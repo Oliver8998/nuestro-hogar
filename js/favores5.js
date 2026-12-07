@@ -1351,13 +1351,13 @@ function cometa(j, s) {
   const { g, W, H } = L;
   const x = W * 0.28, suelo = H - 30;
   let y = H / 2, vy = 0, vidas = 3, puntos = 0, inmune = 1, tubos = [], sig = 0.8, t = 0, empezado = false, cola2 = [];
-  const marcar = () => marcador(j, `🪁 ${puntos} huecos · ${'❤️'.repeat(vidas)}`);
+  const marcar = () => marcador(j, `🪁 ${puntos} huecos · ${'❤️'.repeat(Math.max(0, vidas))}`);
   marcar();
   const subir = () => { empezado = true; vy = -330; s.sonido.tono && s.sonido.tono(700, 0, 0.06, { hasta: 900, volumen: 0.03 }); };
   L.abajo = subir;
   j.bot = () => { if (!empezado) return subir(); const tb = tubos.find(q => q.x > x - 30); const meta = tb ? tb.centro + 12 : H / 2; if (y > meta && vy > -60) subir(); };
   const terminar = () => fin(j, parar, vidas > 0 ? `¡${puntos} huecos! La cometa sigue volando` : `Se enredó en un árbol… ${puntos} huecos`, Math.min(1, puntos / 16) * (vidas > 0 ? 1 : 0.8));
-  const perder = () => { vidas--; inmune = 1.4; s.sonido.error(); marcar(); if (vidas <= 0) terminar(); };
+  const perder = () => { if (vidas <= 0) return; vidas--; inmune = 1.4; s.sonido.error(); marcar(); if (vidas <= 0) terminar(); };
   const parar = bucle(j, dt => {
     if (!empezado) dt = 0;
     t += dt;
@@ -1773,7 +1773,7 @@ function lista(j, s) {
   let ronda = 0, vidas = 2, seq = [], paso = 0, fase = 'mira', completas = 0, muestra = -1, tt = 0, frase = '', esperas = [], botT = 0, carro = [];
   const top = H * 0.36, cs = (W - 30) / 3, chh = Math.min(80, (H - top - 60) / 3);
   let orden = PRODUCTOS_L.slice();
-  const marcar = () => marcador(j, `📝 Lista ${Math.min(ronda + 1, RONDAS)} de ${RONDAS} · ${'❤️'.repeat(vidas)}${'🤍'.repeat(2 - vidas)}`);
+  const marcar = () => marcador(j, `📝 Lista ${Math.min(ronda + 1, RONDAS)} de ${RONDAS} · ${'❤️'.repeat(Math.max(0, vidas))}${'🤍'.repeat(2 - vidas)}`);
   const luego = (fn, ms) => esperas.push(setTimeout(() => { if (!j._fin) fn(); }, ms));
   const prev = j.alTerminar;
   j.alTerminar = () => { esperas.forEach(clearTimeout); if (prev) prev(); };
