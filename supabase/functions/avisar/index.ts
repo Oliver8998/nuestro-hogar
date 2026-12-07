@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
     return responder({ ok: true });
   }
 
-  const { data: casa } = await db.from("hogares").select("secreto").eq("id", hogar).maybeSingle();
+  const { data: casa } = await db.from("hogares").select("secreto, silencios").eq("id", hogar).maybeSingle();
   if (!casa || typeof cuerpo.s !== "string" || !cuerpo.s || casa.secreto !== cuerpo.s) return responder({ error: "permiso" }, 403);
 
   if (accion === "suscribir") {
@@ -176,6 +176,7 @@ Deno.serve(async (req) => {
     const ahora = Date.now();
     if ((ultimos.get(clave) || 0) > ahora - 20000) return responder({ ok: true, saltado: true });
     ultimos.set(clave, ahora);
+    if (Array.isArray(casa.silencios) && casa.silencios.includes(1 - yo)) return responder({ ok: true, silenciado: true });
     const titulo = String(cuerpo.titulo || "Our Place").slice(0, 60);
     const texto = String(cuerpo.texto || "").slice(0, 160);
     const { data: subs } = await db.from("push_subs").select("endpoint, sub").eq("hogar", hogar).neq("yo", yo);

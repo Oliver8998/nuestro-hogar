@@ -58,6 +58,7 @@ export class Sync {
     this.ultimoMensaje = this.conf ? this.conf.ultimoMensaje || new Date(Date.now() - 86400000).toISOString() : null;
     this.ultimaRemota = 0;
     this.error = false;
+    this.sinPermiso = 0;
     this.tPoll = 0;
     this.tEnvio = 0;
   }
@@ -217,8 +218,23 @@ export class Sync {
         this.guardarConf();
       }
       this.error = false;
+      this.sinPermiso = 0;
     } catch (e) {
       this.error = true;
+      if (/42501|sin_permiso/.test(String(e && e.message)) && ++this.sinPermiso >= 2 && this.ev.expulsado) {
+        if (this.conf) this.conf.s = '';
+        this.ev.expulsado();
+      }
+    }
+  }
+
+  async silenciar(on) {
+    if (!this.activo || !this.secreto) return false;
+    try {
+      await this.rpc('h_silenciar', { p_hogar: this.codigo, p_s: this.secreto, p_yo: this.yo, p_on: !!on });
+      return true;
+    } catch (e) {
+      return false;
     }
   }
 

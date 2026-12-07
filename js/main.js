@@ -4332,7 +4332,12 @@ sync = new Sync({
   turnoPerdido: c => perderTurno(c),
   enviado: d => { baseSync = basePara(d); entregas.marcarVistos(d.pedidos); },
   aplicar: (datos, conflicto) => aplicarRemoto(datos, conflicto),
+  expulsado: () => expulsadoDeCasa(),
   mensaje: m => {
+    if (otroSilenciado() && m.tipo !== 'visita') {
+      if (m.tipo === 'chat' && chat) chat.recibir(m.datos, false);
+      return;
+    }
     if (m.tipo === 'chat' && chat) chat.recibir(m.datos);
     if (m.tipo === 'reaccion' && m.datos && Date.now() - Date.parse(m.creado) < 60000) mostrarReaccion(m.datos.emoji, m.datos.de);
     if (m.tipo === 'buenasnoches' && m.datos && Date.now() - Date.parse(m.creado) < 600000) pareja2.recibirBuenasNoches(m.datos.de);
@@ -4340,6 +4345,10 @@ sync = new Sync({
     if (m.tipo === 'duo' && m.datos && Date.now() - Date.parse(m.creado) < 90000 && duo) duo.recibir(m.datos);
   },
   directo: (evento, datos) => {
+    if (otroSilenciado() && evento !== 'estoy') {
+      if (evento === 'chat' && chat) chat.recibir(datos, false);
+      return;
+    }
     if (evento === 'chat' && chat) chat.recibir(datos);
     if (evento === 'escribiendo' && chat) chat.escribiendo(datos.de);
     if (evento === 'duo' && duo) duo.recibir(datos);
@@ -4357,6 +4366,35 @@ sync = new Sync({
   }
 });
 avisos.usarSecreto(() => sync.secreto);
+
+function claveSilencio() {
+  return `hogar-silencio-${sync.codigo || ''}`;
+}
+function otroSilenciado() {
+  try {
+    return !!sync.codigo && localStorage.getItem(claveSilencio()) === '1';
+  } catch (e) {
+    return false;
+  }
+}
+async function silenciarOtro(on) {
+  try {
+    if (on) localStorage.setItem(claveSilencio(), '1');
+    else localStorage.removeItem(claveSilencio());
+  } catch (e) {}
+  return sync.silenciar(on);
+}
+let avisoExpulsion = false;
+function expulsadoDeCasa() {
+  if (avisoExpulsion) return;
+  avisoExpulsion = true;
+  try { inicio.olvidarPartidaActual(); } catch (e) {}
+  ui.dialogo({
+    titulo: '🚪 Ya no estás en esta casa',
+    texto: 'Quien creó la casa te ha sacado de ella. Desde el menú principal puedes crear una casa nueva o unirte a otra con su código.',
+    botones: [{ texto: 'Ir al menú', tipo: 'primario', accion: () => inicio.ctx.olvidarCasa() }]
+  });
+}
 
 const duo = new Duo({
   trabajoHecho: id => trabajos.marcarHecho(id),
@@ -4446,6 +4484,12 @@ usos.ctx.pareja2 = pareja2;
 usos.ctx.pintarCuadro = () => mas.pintarNuevo();
 usos.ctx.libro = () => sueno.libro(null);
 mas.ctx.abrirPareja = () => pareja.abrir();
+pareja.ctx.gestion = {
+  silenciado: () => otroSilenciado(),
+  silenciar: on => silenciarOtro(on),
+  necesitaClave: () => inicio.necesitaClave(),
+  gestionar: (accion, op) => inicio.gestionarOtro(accion, op)
+};
 pintarBotonReaccion();
 sync.conectarDirecto();
 

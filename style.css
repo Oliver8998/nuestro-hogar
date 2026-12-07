@@ -4869,3 +4869,10 @@ body:has(#dialogo.abierto) #colocar-pared { pointer-events: none; filter: bright
 .c4-tablero > div.gana i { box-shadow: 0 0 0 3px #fff, 0 0 12px #fff; }
 .c4-tablero.mio { cursor: pointer; box-shadow: 0 6px 0 #2c51a0, 0 0 0 4px #6cc08a; }
 @keyframes c4-cae { from { transform: translateY(-160%); } to { transform: none; } }
+
+/* v254 · gestionar a la otra persona */
+.gen-cuerpo .pj-peligro { color: #c0392b; }
+.pj-check { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; margin: 8px 0; text-align: left; }
+.pj-check input { width: 20px; height: 20px; accent-color: #e57373; }
+.pj-clave { width: 100%; border: 2px solid var(--borde); border-radius: 14px; padding: 12px 14px; font: inherit; font-size: 16px; margin-top: 6px; box-sizing: border-box; }
+.visitas-recibidas .vis-bloquear { display: inline-block; margin-top: 4px; border: none; background: #f7e6e6; color: #c0392b; border-radius: 10px; padding: 4px 8px; font: inherit; font-size: 12px; font-weight: 900; }

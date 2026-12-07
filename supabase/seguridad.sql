@@ -236,3 +236,119 @@ alter publication supabase_realtime drop table hogares;
 alter publication supabase_realtime drop table mensajes;
 revoke execute on function registrar_cuenta(text, text, text) from anon, authenticated, public;
 revoke execute on function mi_cuenta(), crear_cuenta_auth(text), vincular_cuenta(text, text) from anon, public;
+
+
+-- ===== PARTE 3 (v254): gestionar a la otra persona de la casa =====
+alter table hogares add column if not exists vetados text[] not null default '{}';
+alter table hogares add column if not exists silencios int[] not null default '{}';
+
+-- Echar a la otra persona (solo quien creó la casa). Cambia el secreto para que su móvil pierda el acceso.
+create or replace function expulsar(p_usuario text, p_clave text, p_hogar text, p_vetar boolean) returns json
+language plpgsql security definer set search_path to 'public', 'extensions' as $function$
+declare c cuentas; mi_yo int; otro text; nuevo text;
+begin
+  select * into c from cuentas where usuario = lower(p_usuario);
+  if c.usuario is null or not cuenta_valida(c, p_clave) then return json_build_object('error', 'clave'); end if;
+  select m.yo into mi_yo from miembros_hogar(upper(p_hogar)) m where m.usuario = c.usuario limit 1;
+  if mi_yo is null then return json_build_object('error', 'no_miembro'); end if;
+  if mi_yo <> 0 then return json_build_object('error', 'no_duena'); end if;
+  select m.usuario into otro from miembros_hogar(upper(p_hogar)) m where m.usuario <> c.usuario limit 1;
+  if otro is null then return json_build_object('error', 'solo'); end if;
+  update cuentas set hogar = null, yo = null where usuario = otro and hogar = upper(p_hogar);
+  delete from partidas_extra where usuario = otro and hogar = upper(p_hogar);
+  delete from push_subs where hogar = upper(p_hogar) and yo <> 0;
+  nuevo := encode(extensions.gen_random_bytes(16), 'hex');
+  update hogares set secreto = nuevo, silencios = '{}',
+    vetados = case when p_vetar then array(select distinct unnest(vetados || otro)) else vetados end
+    where id = upper(p_hogar);
+  return json_build_object('ok', true, 's', nuevo);
+end $function$;
+
+create or replace function quitar_vetos(p_usuario text, p_clave text, p_hogar text) returns json
+language plpgsql security definer set search_path to 'public', 'extensions' as $function$
+declare c cuentas; mi_yo int;
+begin
+  select * into c from cuentas where usuario = lower(p_usuario);
+  if c.usuario is null or not cuenta_valida(c, p_clave) then return json_build_object('error', 'clave'); end if;
+  select m.yo into mi_yo from miembros_hogar(upper(p_hogar)) m where m.usuario = c.usuario limit 1;
+  if mi_yo is distinct from 0 then return json_build_object('error', 'no_duena'); end if;
+  update hogares set vetados = '{}' where id = upper(p_hogar);
+  return json_build_object('ok', true);
+end $function$;
+
+-- Silenciar a la otra persona: sus avisos al móvil dejan de llegarte.
+create or replace function h_silenciar(p_hogar text, p_s text, p_yo int, p_on boolean) returns boolean
+language plpgsql security definer set search_path to 'public' as $function$
+begin
+  if not es_miembro(p_hogar, p_s) or p_yo not in (0, 1) then raise exception 'sin_permiso' using errcode = '42501'; end if;
+  update hogares set silencios = case when p_on then array(select distinct unnest(silencios || p_yo)) else array_remove(silencios, p_yo) end where id = p_hogar;
+  return p_on;
+end $function$;
+
+-- Para que un vetado no pueda volver a entrar con el código
+create or replace function no_vetado(h text, u text) returns boolean
+language sql stable security definer set search_path to 'public' as $$
+  select not exists (select 1 from hogares where id = upper(h) and lower(u) = any(vetados))
+$$;
+revoke all on function no_vetado(text, text) from anon, authenticated, public;
+
+create or replace function asignar_hogar(p_usuario text, p_clave text, p_hogar text, p_datos jsonb) returns json
+language plpgsql security definer set search_path to 'public', 'extensions' as $function$
+declare c cuentas; n int; mi_yo int;
+begin
+  select * into c from cuentas where usuario = lower(p_usuario);
+  if c.usuario is null or not cuenta_valida(c, p_clave) then return json_build_object('error', 'clave'); end if;
+  if c.hogar is not null then return json_build_object('error', 'ya_tiene', 'hogar', c.hogar, 'yo', c.yo, 's', secreto_de(c.hogar)); end if;
+  if p_datos is not null then
+    if upper(p_hogar) !~ '^[A-Z0-9]{6}$' then return json_build_object('error', 'codigo'); end if;
+    if exists (select 1 from hogares where id = upper(p_hogar)) then return json_build_object('error', 'existe'); end if;
+    insert into hogares(id, datos, version, autor) values (upper(p_hogar), p_datos, 1, lower(p_usuario));
+    mi_yo := 0;
+  else
+    if not exists (select 1 from hogares where id = upper(p_hogar)) then return json_build_object('error', 'no_existe'); end if;
+    if not no_vetado(p_hogar, c.usuario) then return json_build_object('error', 'vetado'); end if;
+    if exists (select 1 from miembros_hogar(upper(p_hogar)) m where m.usuario = lower(p_usuario)) then return json_build_object('error', 'ya_dentro'); end if;
+    select count(*) into n from miembros_hogar(upper(p_hogar));
+    if n >= 2 then return json_build_object('error', 'llena'); end if;
+    mi_yo := case when exists (select 1 from miembros_hogar(upper(p_hogar)) m where m.yo = 0) then 1 else 0 end;
+  end if;
+  update cuentas set hogar = upper(p_hogar), yo = mi_yo where usuario = lower(p_usuario);
+  return json_build_object('ok', true, 'hogar', upper(p_hogar), 'yo', mi_yo, 's', secreto_de(upper(p_hogar)));
+end $function$;
+
+create or replace function asignar_partida(p_usuario text, p_clave text, p_hueco int, p_hogar text, p_datos jsonb) returns json
+language plpgsql security definer set search_path to 'public', 'extensions' as $function$
+declare c cuentas; n int; mi_yo int; ya partidas_extra;
+begin
+  if p_hueco = 0 then return asignar_hogar(p_usuario, p_clave, p_hogar, p_datos); end if;
+  if p_hueco not in (1, 2) then return json_build_object('error', 'hueco'); end if;
+  select * into c from cuentas where usuario = lower(p_usuario);
+  if c.usuario is null or not cuenta_valida(c, p_clave) then return json_build_object('error', 'clave'); end if;
+  select * into ya from partidas_extra where usuario = c.usuario and hueco = p_hueco;
+  if ya is not null and ya.hogar is not null then return json_build_object('error', 'ya_tiene', 'hogar', ya.hogar, 'yo', ya.yo, 's', secreto_de(ya.hogar)); end if;
+  if p_datos is not null then
+    if upper(p_hogar) !~ '^[A-Z0-9]{6}$' then return json_build_object('error', 'codigo'); end if;
+    if exists (select 1 from hogares where id = upper(p_hogar)) then return json_build_object('error', 'existe'); end if;
+    insert into hogares(id, datos, version, autor) values (upper(p_hogar), p_datos, 1, c.usuario);
+    mi_yo := 0;
+  else
+    if not exists (select 1 from hogares where id = upper(p_hogar)) then return json_build_object('error', 'no_existe'); end if;
+    if not no_vetado(p_hogar, c.usuario) then return json_build_object('error', 'vetado'); end if;
+    if exists (select 1 from miembros_hogar(upper(p_hogar)) m where m.usuario = c.usuario) then return json_build_object('error', 'ya_dentro'); end if;
+    select count(*) into n from miembros_hogar(upper(p_hogar));
+    if n >= 2 then return json_build_object('error', 'llena'); end if;
+    mi_yo := case when exists (select 1 from miembros_hogar(upper(p_hogar)) m where m.yo = 0) then 1 else 0 end;
+  end if;
+  insert into partidas_extra(usuario, hueco, hogar, yo) values (c.usuario, p_hueco, upper(p_hogar), mi_yo);
+  return json_build_object('ok', true, 'hogar', upper(p_hogar), 'yo', mi_yo, 's', secreto_de(upper(p_hogar)));
+end $function$;
+
+create or replace function ver_casa(p_hogar text) returns jsonb
+language sql stable security definer set search_path to 'public' as $$
+  select jsonb_build_object(
+    'estado', (datos -> 'estado') - array['amigos','likesDados','gemasVisita','ayudas','ayudasAmigo','visitas','ultimoVisitante','preguntas','notas','recuerdos','correo','planes','deseos','historia','votos','viajes','historial','capsulas','regalos','album','quiz','metas','proximaVez','anuncios','parejaDia','paredFotos','cuadros','bloqueados'],
+    'muebles', datos -> 'muebles', 'sala', datos -> 'sala', 'suciedad', datos -> 'suciedad', 'mascotas', datos -> 'mascotas')
+  from hogares where id = upper(p_hogar) and upper(p_hogar) ~ '^[A-Z0-9]{4,8}$'
+$$;
+
+grant execute on function expulsar(text, text, text, boolean), quitar_vetos(text, text, text), h_silenciar(text, text, int, boolean) to anon, authenticated;

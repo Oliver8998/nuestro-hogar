@@ -654,6 +654,7 @@ export class Inicio {
       if (r.error === 'llena') return this.error('Esa casa ya tiene a dos personas');
       if (r.error === 'no_existe') return this.error('No existe ninguna casa con ese código');
       if (r.error === 'ya_dentro') return this.error('Ya estás en esa casa en otra partida');
+      if (r.error === 'vetado') return this.error('No puedes entrar en esa casa');
       if ((r.error && r.error !== 'ya_tiene') || !r.hogar) return this.error('No se pudo, prueba otra vez');
       this.cuenta.partidas[hueco] = { hogar: r.hogar, yo: r.yo, s: r.s || null };
       this.normalizarPartidas();
@@ -725,6 +726,40 @@ export class Inicio {
     } finally {
       this.ocupado(b, false);
     }
+  }
+
+  olvidarPartidaActual() {
+    if (!this.cuenta || !Array.isArray(this.cuenta.partidas)) return;
+    this.cuenta.partidas[HUECO] = null;
+    this.normalizarPartidas();
+    this.guardarCuenta();
+  }
+
+  necesitaClave() {
+    return !!this.cuenta && !this.cuenta.auth;
+  }
+
+  async gestionarOtro(accion, { vetar = false, clave = '' } = {}) {
+    if (!this.cuenta) return { error: 'cuenta' };
+    const hogar = this.ctx.sync.codigo;
+    let r;
+    try {
+      r = accion === 'expulsar'
+        ? await this.rpcCuenta('expulsar', { p_usuario: this.cuenta.usuario, p_clave: clave || this.clave || '', p_hogar: hogar, p_vetar: !!vetar })
+        : await this.rpcCuenta('quitar_vetos', { p_usuario: this.cuenta.usuario, p_clave: clave || this.clave || '', p_hogar: hogar });
+    } catch (e) {
+      return { error: 'red' };
+    }
+    if (!r || r.error) return r || { error: 'red' };
+    if (clave) this.clave = clave;
+    if (r.s) {
+      const p = this.cuenta.partidas[HUECO];
+      if (p) p.s = r.s;
+      this.normalizarPartidas();
+      this.guardarCuenta();
+      this.ctx.sync.ponerSecreto(r.s);
+    }
+    return r;
   }
 
   pedirClaveSecreto(b, recienCreada) {

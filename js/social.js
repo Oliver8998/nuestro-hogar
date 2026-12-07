@@ -246,7 +246,8 @@ export class Social {
         <button class="fila-accion" id="ver-ranking"><span>🏆</span><div><b>Ranking de casas</b><small>Las casas más acogedoras de vuestros amigos</small></div></button>
         <button class="fila-accion" id="montar-fiesta"><span>🎉</span><div><b>Montar una fiesta</b><small>${this.puedeFiesta() ? 'Invitad gente: cuentan la comida, la música y las luces' : 'Ya habéis hecho fiesta hoy. ¡Mañana más!'}</small></div></button>
       </div>
-      ${recibidas.length ? `<h4 class="gen-sub">Os han visitado</h4><div class="visitas-recibidas">${recibidas.map(v => `<div><b>${v.like ? '❤️' : '📝'} ${escapar(v.de || 'Alguien')}</b>${v.nota ? `<small>"${escapar(v.nota)}"</small>` : ''}</div>`).join('')}</div>` : ''}
+      ${recibidas.length ? `<h4 class="gen-sub">Os han visitado</h4><div class="visitas-recibidas">${recibidas.map(v => `<div><b>${v.like ? '❤️' : '📝'} ${escapar(v.de || 'Alguien')}</b>${v.nota ? `<small>"${escapar(v.nota)}"</small>` : ''}${v.codigo && /^[A-Z0-9]{4,8}$/.test(v.codigo) ? `<button class="vis-bloquear" data-bloquear="${v.codigo}" data-nombre="${escapar(v.de || 'Alguien')}">🚫 Bloquear</button>` : ''}</div>`).join('')}</div>` : ''}
+      ${(this.estado.bloqueados || []).length ? `<button class="enlace" id="ver-bloqueados">🚫 Casas bloqueadas (${this.estado.bloqueados.length})</button>` : ''}
       <p class="gen-intro">❤️ ${this.estado.likes || 0} me gusta en vuestra casa</p>`, () => this.ctx.abrirMas());
     const input = cuerpo.querySelector('#cod-visita');
     cuerpo.querySelector('#ir-visita').addEventListener('click', () => this.visitar(input.value.trim().toUpperCase()));
@@ -257,6 +258,9 @@ export class Social {
       this.abrir();
     }));
     cuerpo.querySelectorAll('[data-vecino]').forEach(b => b.addEventListener('click', () => this.visitarVecino(b.dataset.vecino)));
+    cuerpo.querySelectorAll('[data-bloquear]').forEach(b => b.addEventListener('click', () => this.bloquear(b.dataset.bloquear, b.dataset.nombre)));
+    const vb = cuerpo.querySelector('#ver-bloqueados');
+    if (vb) vb.addEventListener('click', () => this.verBloqueados());
     cuerpo.querySelector('#ver-ranking').addEventListener('click', () => this.ranking());
     cuerpo.querySelector('#montar-fiesta').addEventListener('click', () => this.prepararFiesta());
   }
@@ -1094,8 +1098,42 @@ export class Social {
     if (!silencio) this.ctx.sonido.pop();
   }
 
+  bloquear(codigo, nombre) {
+    const { ui } = this.ctx;
+    ui.dialogo({
+      titulo: `🚫 ¿Bloquear a ${nombre}?`,
+      texto: 'No os llegarán más notas, me gusta, regalos ni ayudas de esa casa. Lo podéis deshacer cuando queráis.',
+      botones: [
+        { texto: 'Cancelar', tipo: 'secundario' },
+        {
+          texto: 'Bloquear', tipo: 'rosa', accion: () => {
+            if (!this.estado.bloqueados) this.estado.bloqueados = [];
+            if (!this.estado.bloqueados.some(x => x.codigo === codigo)) this.estado.bloqueados.push({ codigo, nombre: String(nombre).slice(0, 30) });
+            this.estado.visitas = (this.estado.visitas || []).filter(v => v.codigo !== codigo);
+            this.estado.amigos = this.amigos().filter(a => a.codigo !== codigo);
+            this.ctx.guardar();
+            ui.aviso(`🚫 ${nombre} bloqueado`);
+            this.abrir();
+          }
+        }
+      ]
+    });
+  }
+
+  verBloqueados() {
+    const lista = this.estado.bloqueados || [];
+    const cuerpo = this.ctx.ui.abrirGen('🚫 Casas bloqueadas', lista.length ? `<div class="amigos">${lista.map(b => `<div class="amigo"><span>🚫</span><div><b>${escapar(b.nombre || b.codigo)}</b><small>${escapar(b.codigo)}</small></div><button data-desbloquear="${escapar(b.codigo)}">Desbloquear</button></div>`).join('')}</div>` : '<p class="gen-intro">No habéis bloqueado a nadie.</p>', () => this.abrir());
+    cuerpo.querySelectorAll('[data-desbloquear]').forEach(b => b.addEventListener('click', () => {
+      this.estado.bloqueados = (this.estado.bloqueados || []).filter(x => x.codigo !== b.dataset.desbloquear);
+      this.ctx.guardar();
+      this.ctx.ui.aviso('Desbloqueado');
+      this.verBloqueados();
+    }));
+  }
+
   recibir(m) {
     const d = m.datos || {};
+    if (d.codigo && (this.estado.bloqueados || []).some(b => b.codigo === d.codigo)) return;
     if (d.ayuda && d.sid && this.ctx.quitarSuciedadRemota) this.ctx.quitarSuciedadRemota(d.hab || 0, d.sid);
     if (d.ayuda && d.uid && this.ctx.regarRemoto) this.ctx.regarRemoto(d.hab || 0, d.uid);
     if (d.ayuda && d.silencio) {
@@ -1110,7 +1148,7 @@ export class Social {
       }
       if (!this.estado.visitas) this.estado.visitas = [];
       const texto = d.regalo ? `os ha dejado un regalo: ${this.ctx.infoItem(d.regalo.id) ? this.ctx.infoItem(d.regalo.id).nombre : 'algo'}` : d.ayuda === 'regar' ? 'os ha regado las plantas' : d.ayuda === 'limpiar' ? 'os ha limpiado un poco la casa' : `ha batido vuestro récord de la arcade${d.puntos ? ` con ${d.puntos}` : ''}`;
-      this.estado.visitas.push({ de: quien, like: false, nota: texto, fecha: Date.parse(m.creado) || Date.now() });
+      this.estado.visitas.push({ de: quien, like: false, nota: texto, fecha: Date.parse(m.creado) || Date.now(), codigo: typeof d.codigo === 'string' ? d.codigo : null });
       this.estado.visitas = this.estado.visitas.slice(-20);
       this.ctx.sonido.mascota();
       this.ctx.ui.aviso(`${d.regalo ? '🎁' : d.ayuda === 'arcade' ? '🕹️' : '🤝'} ${quien} ${texto}`);
@@ -1118,7 +1156,7 @@ export class Social {
       return;
     }
     if (!this.estado.visitas) this.estado.visitas = [];
-    this.estado.visitas.push({ de: d.de, like: !!d.like, nota: d.nota || null, fecha: Date.parse(m.creado) || Date.now() });
+    this.estado.visitas.push({ de: d.de, like: !!d.like, nota: d.nota || null, fecha: Date.parse(m.creado) || Date.now(), codigo: typeof d.codigo === 'string' ? d.codigo : null });
     this.estado.visitas = this.estado.visitas.slice(-20);
     if (d.like) this.estado.likes = (this.estado.likes || 0) + 1;
     this.ctx.registrar('like-recibido');

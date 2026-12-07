@@ -455,6 +455,104 @@ export class Pareja {
     }
   }
 
+  hayOtro() {
+    const otro = 1 - this.sync.yo;
+    const nombres = (this.estado.pareja && this.estado.pareja.nombres) || [];
+    return !!(this.estado[`entro${otro}`] || nombres[otro]);
+  }
+
+  htmlGestion() {
+    const g = this.ctx.gestion;
+    if (!g || !this.hayOtro()) return '';
+    const otro = escapar(this.otro());
+    const duena = this.sync.yo === 0;
+    let vetos = false;
+    try { vetos = localStorage.getItem(`hogar-vetos-${this.sync.codigo}`) === '1'; } catch (e) {}
+    return `<div class="seccion-titulo">👤 ${otro}</div>
+      <button id="pj-silencio" class="secundario">${g.silenciado() ? `🔔 Volver a recibir avisos de ${otro}` : `🔕 Silenciar a ${otro}`}</button>
+      ${duena ? `<button id="pj-echar" class="secundario pj-peligro">🚪 Echar a ${otro} de la casa</button>` : '<p class="nota">Si quieres irte de esta casa: menú principal → ⋯ en la partida → Salir.</p>'}
+      ${duena && vetos ? '<button id="pj-vetos" class="secundario">🔓 Dejar que vuelva a entrar quien eché</button>' : ''}`;
+  }
+
+  enlazarGestion(cuerpo) {
+    const g = this.ctx.gestion;
+    if (!g) return;
+    const { ui, sonido } = this.ctx;
+    const otro = this.otro();
+    const bSil = cuerpo.querySelector('#pj-silencio');
+    if (bSil) bSil.addEventListener('click', async () => {
+      const on = !g.silenciado();
+      await g.silenciar(on);
+      ui.aviso(on ? `🔕 ${otro} silenciado: no te llegarán sus mensajes ni avisos (el chat lo puedes seguir leyendo)` : `🔔 Vuelves a recibir los avisos de ${otro}`);
+      this.abrir();
+    });
+    const campoClave = () => (g.necesitaClave() ? '<input type="password" class="pj-clave" placeholder="Tu contraseña" autocomplete="current-password">' : '');
+    const bEchar = cuerpo.querySelector('#pj-echar');
+    if (bEchar) bEchar.addEventListener('click', () => {
+      sonido.tocar();
+      ui.dialogo({
+        titulo: `🚪 ¿Echar a ${escapar(otro)}?`,
+        texto: `Dejará de poder entrar en esta casa y en vuestro chat al momento. La casa, los muebles y el dinero se quedan aquí contigo.`,
+        html: `<label class="pj-check"><input type="checkbox" class="pj-vetar" checked> No dejar que vuelva a entrar con el código</label>${campoClave()}<p class="inicio-error pj-error oculto"></p>`,
+        botones: [
+          { texto: 'Cancelar', tipo: 'secundario' },
+          {
+            texto: 'Echar', tipo: 'rosa', mantener: true, accion: async caja => {
+              const err = caja.querySelector('.pj-error');
+              const fallo = t => { err.textContent = t; err.classList.remove('oculto'); sonido.error(); };
+              const campo = caja.querySelector('.pj-clave');
+              const clave = campo ? campo.value : '';
+              if (campo && !clave) return fallo('Escribe tu contraseña');
+              const vetar = caja.querySelector('.pj-vetar').checked;
+              const r = await g.gestionar('expulsar', { vetar, clave });
+              if (r.error === 'clave') return fallo(g.necesitaClave() ? 'Contraseña incorrecta' : 'Tu sesión ha caducado: vuelve a entrar');
+              if (r.error === 'no_duena') return fallo('Solo quien creó la casa puede echar a alguien');
+              if (r.error === 'solo') return fallo('Ahora mismo no hay nadie más en la casa');
+              if (r.error === 'red') return fallo('No hay conexión. Prueba otra vez.');
+              if (r.error) return fallo('No se pudo, prueba otra vez');
+              const o = 1 - this.sync.yo;
+              if (this.estado.pareja && Array.isArray(this.estado.pareja.nombres)) this.estado.pareja.nombres[o] = '';
+              this.estado[`entro${o}`] = false;
+              try {
+                if (vetar) localStorage.setItem(`hogar-vetos-${this.sync.codigo}`, '1');
+              } catch (e) {}
+              await g.silenciar(false);
+              this.ctx.guardar();
+              if (this.sync.marcarCambio) this.sync.marcarCambio();
+              if (ui.cerrarDialogoActual) ui.cerrarDialogoActual();
+              sonido.arreglo();
+              ui.aviso(`🚪 ${otro} ya no está en la casa`);
+              this.abrir();
+            }
+          }
+        ]
+      });
+    });
+    const bVetos = cuerpo.querySelector('#pj-vetos');
+    if (bVetos) bVetos.addEventListener('click', () => {
+      ui.dialogo({
+        titulo: '🔓 ¿Dejar que vuelva?',
+        texto: 'Quien echaste podrá volver a entrar si tiene el código de la casa.',
+        html: `${campoClave()}<p class="inicio-error pj-error oculto"></p>`,
+        botones: [
+          { texto: 'Cancelar', tipo: 'secundario' },
+          {
+            texto: 'Sí, dejarle', tipo: 'primario', mantener: true, accion: async caja => {
+              const err = caja.querySelector('.pj-error');
+              const campo = caja.querySelector('.pj-clave');
+              const r = await g.gestionar('vetos', { clave: campo ? campo.value : '' });
+              if (r.error) { err.textContent = r.error === 'clave' ? 'Contraseña incorrecta' : 'No se pudo, prueba otra vez'; err.classList.remove('oculto'); return; }
+              try { localStorage.removeItem(`hogar-vetos-${this.sync.codigo}`); } catch (e) {}
+              if (ui.cerrarDialogoActual) ui.cerrarDialogoActual();
+              ui.aviso('🔓 Listo: puede volver a entrar con el código');
+              this.abrir();
+            }
+          }
+        ]
+      });
+    });
+  }
+
   abrir() {
     const { ui } = this.ctx;
     if (!this.sync.activo) {
@@ -482,7 +580,9 @@ export class Pareja {
       <button id="pj-planes" class="secundario">📅 Nuestros planes (${(this.estado.planes || []).filter(p => p.fecha >= this.hoyISO()).length})</button>
       <button id="pj-recuerdos" class="secundario">🌳 Nuestros recuerdos (${(this.estado.recuerdos || []).length})</button>
       <p class="gen-intro">🎁 Para hacer un regalo o proponer una compra, elegid el objeto en la tienda y usad los botones <b>🎁</b>, <b>🗳️</b> y <b>❤️</b>.</p>
+      ${this.htmlGestion()}
       `, () => this.ctx.abrirMas());
+    this.enlazarGestion(cuerpo);
     cuerpo.querySelector('#pj-compartir').addEventListener('click', async () => {
       const texto = `Únete a nuestra casa en Our Place 🏠💕 Código: ${this.sync.codigo}\nhttps://oliver8998.github.io/nuestro-hogar/`;
       try {
