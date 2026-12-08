@@ -1730,4 +1730,5 @@ Prueba real con dos "móviles" (dos pestañas en orígenes distintos contra el S
   - 🔓 Dejar que vuelva quien eché.
 - Visitas: botón 🚫 Bloquear en "Os han visitado" (por código de casa), lista de casas bloqueadas para desbloquear. `ver_casa` ya no enseña la lista de bloqueados.
 - SQL: supabase/seguridad.sql PARTE 3. Función `avisar`: no manda push a quien ha silenciado.
-- App 1.0.10.
+- Aplicado en Supabase (parte 3) y función avisar redesplegada. Probado en el servidor real: quien no creó la casa no puede echar, contraseña mala falla, silenciar guarda, echar cambia el secreto, saca a la otra cuenta y la veta (al intentar volver: vetado), y tras 'dejar volver' puede entrar. En el móvil echado sale 'Ya no estás en esta casa' (también se detecta al guardar). Casa y cuentas de prueba borradas.
+- App 1.0.11.
