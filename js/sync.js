@@ -196,8 +196,18 @@ export class Sync {
     } catch (e) {
       this.error = true;
       this.pendiente = true;
+      this.revisarPermiso(e);
     }
     this.enviando = false;
+  }
+
+  revisarPermiso(e) {
+    if (!/42501|sin_permiso/.test(String(e && e.message))) return;
+    if (++this.sinPermiso >= 2 && this.ev.expulsado) {
+      if (this.conf) this.conf.s = '';
+      this.pendiente = false;
+      this.ev.expulsado();
+    }
   }
 
   async traer(conflicto = false) {
@@ -221,10 +231,7 @@ export class Sync {
       this.sinPermiso = 0;
     } catch (e) {
       this.error = true;
-      if (/42501|sin_permiso/.test(String(e && e.message)) && ++this.sinPermiso >= 2 && this.ev.expulsado) {
-        if (this.conf) this.conf.s = '';
-        this.ev.expulsado();
-      }
+      this.revisarPermiso(e);
     }
   }
 
