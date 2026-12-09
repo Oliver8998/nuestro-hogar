@@ -1746,3 +1746,6 @@ Prueba real con dos "móviles" (dos pestañas en orígenes distintos contra el S
 
 ## v258
 - Icono y pantallas de inicio: el edificio se centra por su masa (no por el recuadro, que incluía los arbustos de la izquierda) y queda al 77%. App 1.0.15.
+
+## v259
+- Versión de noche del dibujo (icons/fuente/icono-noche.png) en las pantallas de inicio del APK cuando el móvil está en modo oscuro (drawable-*-night): fondo azul noche y "Our Place" en crema. App 1.0.16.
