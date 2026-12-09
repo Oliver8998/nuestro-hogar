@@ -1737,3 +1737,6 @@ Prueba real con dos "móviles" (dos pestañas en orígenes distintos contra el S
 - Puerta del ascensor siempre limpia: la humedad del piso inicial pasa al otro lado de la pared izquierda, el polvo/barro/bichos no salen delante de la puerta (y si había alguno guardado ahí, se recoloca) y las telarañas ya no usan las dos esquinas junto al ascensor.
 - Icono nuevo: edificio de pisos al atardecer (azotea con guirnalda, sombrilla y árbol, ventanas con gato, perro, amigos, plantas, librería, una a oscuras con la luna, balcón con flores, tienda con toldo en el bajo, árbol con fruta en el jardín y ciudad de fondo). Aplicado a la app Android (normal, redondo, adaptativo), web (192/512, maskable, apple, favicon), icono de notificación y badge (silueta de edificio) y pantallas de inicio del APK. Fuente en icons/fuente/.
 - Pantalla de carga con 🏢. App 1.0.12.
+
+## v256
+- Icono hecho por otra IA a partir de un prompt (edificio en corte tipo casa de muñecas al atardecer, icons/fuente/icono-ia.png). Puesto en el icono Android (normal, redondo y adaptativo: la imagen va de capa delantera con fondo de color), web (192/512, maskable con fondo difuminado, apple, favicon) y pantallas de inicio del APK (imagen con esquinas redondeadas + "Our Place"). El icono de notificación sigue siendo la silueta blanca del edificio. App 1.0.13.
