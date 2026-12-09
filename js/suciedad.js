@@ -28,6 +28,7 @@ const HUECOS_TELARANA = [
   { pared: 1, pos: [-2.6, 2.3, 2.9], rot: Math.PI },
   { pared: 3, pos: [2.9, 2.3, -2.6], rot: -Math.PI / 2 }
 ];
+const JUNTO_ASCENSOR = [0, 2];
 
 function mat(color, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra });
@@ -229,10 +230,18 @@ export class Suciedad {
       if (bloq.has(i * nz + j)) continue;
       const x = (i - nx / 2 + 0.5) * 0.5 + (Math.random() - 0.5) * 0.2;
       const z = (j - nz / 2 + 0.5) * 0.5 + (Math.random() - 0.5) * 0.2;
+      if (this.junto_ascensor(x, z)) continue;
       if (this.lista.some(d => d.tipo !== 'telarana' && Math.hypot(d.x - x, d.z - z) < 0.5)) continue;
       return { x, z };
     }
     return null;
+  }
+
+  junto_ascensor(x, z) {
+    const lx = this.mascotas.muebles.lx;
+    const lz = this.mascotas.muebles.lz;
+    const zPuerta = -(lz / 2 - 1.0);
+    return x < -lx / 2 + 1.3 && Math.abs(z - zPuerta) < 1.1;
   }
 
   cuenta(tipo) {
@@ -242,8 +251,8 @@ export class Suciedad {
   anadir(tipo, datos = null, animado = true) {
     let d;
     if (tipo === 'telarana') {
-      const libres = HUECOS_TELARANA.map((h, i) => i).filter(i => !this.lista.some(x => x.tipo === 'telarana' && x.hueco === i));
-      const hueco = datos && datos.hueco !== undefined ? datos.hueco : libres[Math.floor(Math.random() * libres.length)];
+      const libres = HUECOS_TELARANA.map((h, i) => i).filter(i => !JUNTO_ASCENSOR.includes(i) && !this.lista.some(x => x.tipo === 'telarana' && x.hueco === i));
+      const hueco = datos && datos.hueco !== undefined && !JUNTO_ASCENSOR.includes(datos.hueco) ? datos.hueco : libres[Math.floor(Math.random() * libres.length)];
       if (hueco === undefined) return null;
       const h = HUECOS_TELARANA[hueco];
       const hx = this.mascotas.muebles.lx * 0.5;
@@ -252,7 +261,7 @@ export class Suciedad {
       const pz = Math.sign(h.pos[2]) * (hz - (3 - Math.abs(h.pos[2])));
       d = { tipo, hueco, pared: h.pared, x: px, y: h.pos[1], z: pz, rot: h.rot };
     } else {
-      const p = datos && datos.x !== undefined ? datos : this.posicionLibre();
+      const p = datos && datos.x !== undefined && !this.junto_ascensor(datos.x, datos.z) ? datos : this.posicionLibre();
       if (!p) return null;
       d = { tipo, x: p.x, y: 0, z: p.z, rot: Math.random() * Math.PI * 2 };
     }

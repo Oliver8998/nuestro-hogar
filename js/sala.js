@@ -340,7 +340,7 @@ export function crearSala(escena) {
   paredes[0].userData.requisito = desGrietas;
 
   const humedades = [];
-  [[0.9, 0.4, 0.5, 0.45], [1.3, 0.25, 0.35, 0.35], [0.5, 0.75, 0.3, 0.3], [-1.4, 2.1, 0.4, 0.3]].forEach(([x, y, r, o]) => {
+  [[-0.9, 0.45, 0.5, 0.45], [-1.35, 0.3, 0.35, 0.35], [-0.5, 0.8, 0.3, 0.3], [-1.5, 2.1, 0.4, 0.3]].forEach(([x, y, r, o]) => {
     const m = mancha(r, 0x6e6b4c, o);
     m.position.set(x, y, cara + humedades.length * 0.002);
     m.renderOrder = 2 + humedades.length;

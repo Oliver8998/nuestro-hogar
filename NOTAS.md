@@ -1732,3 +1732,8 @@ Prueba real con dos "móviles" (dos pestañas en orígenes distintos contra el S
 - SQL: supabase/seguridad.sql PARTE 3. Función `avisar`: no manda push a quien ha silenciado.
 - Aplicado en Supabase (parte 3) y función avisar redesplegada. Probado en el servidor real: quien no creó la casa no puede echar, contraseña mala falla, silenciar guarda, echar cambia el secreto, saca a la otra cuenta y la veta (al intentar volver: vetado), y tras 'dejar volver' puede entrar. En el móvil echado sale 'Ya no estás en esta casa' (también se detecta al guardar). Casa y cuentas de prueba borradas.
 - App 1.0.11.
+
+## v255
+- Puerta del ascensor siempre limpia: la humedad del piso inicial pasa al otro lado de la pared izquierda, el polvo/barro/bichos no salen delante de la puerta (y si había alguno guardado ahí, se recoloca) y las telarañas ya no usan las dos esquinas junto al ascensor.
+- Icono nuevo: edificio de pisos al atardecer (azotea con guirnalda, sombrilla y árbol, ventanas con gato, perro, amigos, plantas, librería, una a oscuras con la luna, balcón con flores, tienda con toldo en el bajo, árbol con fruta en el jardín y ciudad de fondo). Aplicado a la app Android (normal, redondo, adaptativo), web (192/512, maskable, apple, favicon), icono de notificación y badge (silueta de edificio) y pantallas de inicio del APK. Fuente en icons/fuente/.
+- Pantalla de carga con 🏢. App 1.0.12.

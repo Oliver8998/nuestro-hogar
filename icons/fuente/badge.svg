@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 96 96">
+<defs><mask id="m"><rect width="96" height="96" fill="#fff"/>
+<g fill="#000">
+<rect x="31" y="26" width="9" height="10" rx="1.5"/><rect x="44" y="26" width="9" height="10" rx="1.5"/><rect x="57" y="26" width="9" height="10" rx="1.5"/>
+<rect x="31" y="41" width="9" height="10" rx="1.5"/><rect x="44" y="41" width="9" height="10" rx="1.5"/><rect x="57" y="41" width="9" height="10" rx="1.5"/>
+<rect x="31" y="56" width="9" height="10" rx="1.5"/><rect x="44" y="56" width="9" height="10" rx="1.5"/><rect x="57" y="56" width="9" height="10" rx="1.5"/>
+<rect x="43" y="72" width="11" height="14" rx="2"/>
+</g></mask></defs>
+<g fill="#fff">
+<rect x="25" y="20" width="47" height="66" rx="3" mask="url(#m)"/>
+<rect x="22" y="16" width="53" height="6" rx="2"/>
+<rect x="24" y="8" width="49" height="2.5" rx="1"/>
+<rect x="25" y="8" width="2.5" height="9"/><rect x="36" y="8" width="2.5" height="9"/><rect x="47.5" y="8" width="2.5" height="9"/><rect x="59" y="8" width="2.5" height="9"/><rect x="70" y="8" width="2.5" height="9"/>
+</g></svg>
