@@ -1743,3 +1743,6 @@ Prueba real con dos "móviles" (dos pestañas en orígenes distintos contra el S
 
 ## v257
 - Icono con el edificio de la IA sin fondo (icons/fuente/edificio-transparente.png): capa delantera del icono adaptativo con el edificio al 80% y capa de fondo con degradado de atardecer (melocotón → rosa → lila). Iconos normales, redondo, web y maskable con esa misma composición. Pantallas de inicio del APK con el edificio suelto sobre crema + "Our Place". App 1.0.14.
+
+## v258
+- Icono y pantallas de inicio: el edificio se centra por su masa (no por el recuadro, que incluía los arbustos de la izquierda) y queda al 77%. App 1.0.15.
