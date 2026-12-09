@@ -1740,3 +1740,6 @@ Prueba real con dos "móviles" (dos pestañas en orígenes distintos contra el S
 
 ## v256
 - Icono hecho por otra IA a partir de un prompt (edificio en corte tipo casa de muñecas al atardecer, icons/fuente/icono-ia.png). Puesto en el icono Android (normal, redondo y adaptativo: la imagen va de capa delantera con fondo de color), web (192/512, maskable con fondo difuminado, apple, favicon) y pantallas de inicio del APK (imagen con esquinas redondeadas + "Our Place"). El icono de notificación sigue siendo la silueta blanca del edificio. App 1.0.13.
+
+## v257
+- Icono con el edificio de la IA sin fondo (icons/fuente/edificio-transparente.png): capa delantera del icono adaptativo con el edificio al 80% y capa de fondo con degradado de atardecer (melocotón → rosa → lila). Iconos normales, redondo, web y maskable con esa misma composición. Pantallas de inicio del APK con el edificio suelto sobre crema + "Our Place". App 1.0.14.
