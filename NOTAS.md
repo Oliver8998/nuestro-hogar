@@ -1749,3 +1749,6 @@ Prueba real con dos "móviles" (dos pestañas en orígenes distintos contra el S
 
 ## v259
 - Versión de noche del dibujo (icons/fuente/icono-noche.png) en las pantallas de inicio del APK cuando el móvil está en modo oscuro (drawable-*-night): fondo azul noche y "Our Place" en crema. App 1.0.16.
+
+## v260
+- Icono de la app y de la web: versión simple del edificio (icons/fuente/icono-simple.png: 3 plantas, ventanas grandes, toldo y luces), que se lee a 48 px. El dibujo detallado se queda en la pantalla de inicio del APK (claro) y el de noche en modo oscuro. App 1.0.17.
